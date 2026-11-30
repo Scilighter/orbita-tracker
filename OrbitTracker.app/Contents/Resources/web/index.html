@@ -96,10 +96,10 @@
         <!-- Orbit Regime Switcher -->
         <div class="seg-group glass-pill">
           <button class="seg-btn active" data-orbit="-1" data-i18n="orbit_all">Все высоты</button>
-          <button class="seg-btn" data-orbit="0" title="Низкая околоземная орбита (< 2000 км)">LEO</button>
-          <button class="seg-btn" data-orbit="1" title="Средняя орбита (ГЛОНАСС / GPS)">MEO</button>
-          <button class="seg-btn" data-orbit="2" title="Геостационарный пояс (~35 786 км)">GEO</button>
-          <button class="seg-btn" data-orbit="3" data-i18n="orbit_heo" title="Высокоэллиптическая орбита «Молния» / «Арктика-М»">HEO · Молния</button>
+          <button class="seg-btn" data-orbit="0" data-i18n-title="title_leo" title="Низкая околоземная орбита (< 2000 км)">LEO</button>
+          <button class="seg-btn" data-orbit="1" data-i18n-title="title_meo" title="Средняя орбита (ГЛОНАСС / GPS)">MEO</button>
+          <button class="seg-btn" data-orbit="2" data-i18n-title="title_geo" title="Геостационарный пояс (~35 786 км)">GEO</button>
+          <button class="seg-btn" data-orbit="3" data-i18n="orbit_heo" data-i18n-title="title_heo" title="Высокоэллиптическая орбита «Молния» / «Арктика-М»">HEO · Молния</button>
         </div>
 
         <button id="btn-quick-follow" class="btn-pill glass-pill accent" data-i18n="btn_quick_follow">
@@ -212,10 +212,11 @@
         <span data-i18n="set_sat_detail">Детализация 3D-спутников</span>
       </div>
       <div class="seg-group glass-pill full">
-        <button class="seg-btn active" data-cfg-detail="high" data-i18n="opt_high">Высокая</button>
-        <button class="seg-btn" data-cfg-detail="low" data-i18n="opt_low">Низкая</button>
+        <button class="seg-btn" data-cfg-detail="normal" data-i18n="opt_normal">Обычная</button>
+        <button class="seg-btn" data-cfg-detail="high" data-i18n="opt_high">Высокая</button>
+        <button class="seg-btn active" data-cfg-detail="max" data-i18n="opt_max">Максимальная</button>
       </div>
-      <div class="setting-note" data-i18n="set_hangar_note">В «3D Ангаре» модели всегда отображаются в максимальном качестве</div>
+      <div class="setting-note" data-i18n="set_hangar_note">Максимум включает микродетали PBR и космонавта «Орлан-МКС» на орбите МКС; в «3D Ангаре» всегда Максимум</div>
     </div>
 
     <div class="setting-row">
@@ -428,8 +429,8 @@
       <div id="pin-weather-card" class="pin-weather-card">
         <div class="pin-weather-top">
           <div>
-            <div id="pin-sky-status" class="pin-sky-status">Загрузка метеосводки облачности...</div>
-            <div id="pin-cloud-detail" class="pin-cloud-detail">Модели ECMWF / ICON / MET Nordic (3 яруса облаков)</div>
+            <div id="pin-sky-status" class="pin-sky-status" data-i18n="pin_sky_loading">Загрузка метеосводки облачности...</div>
+            <div id="pin-cloud-detail" class="pin-cloud-detail" data-i18n="pin_cloud_models">Сверка 4 моделей: ECMWF / ICON / GFS / MET Norway</div>
           </div>
           <a id="pin-yandex-radar" href="https://yandex.ru/pogoda/maps/nowcast" target="_blank" rel="noopener noreferrer" class="pin-radar-link" data-i18n="pin_radar">
             🌧 Радар туч ↗
@@ -493,7 +494,7 @@
     <div class="sky-dome-header">
       <div>
         <div class="hangar-header-title" data-i18n="skydome_title">КУПОЛ ЗВЁЗДНОГО НЕБА</div>
-        <div id="sky-dome-subtitle" class="sky-dome-sub">Центр — зенит над головой · Край — горизонт</div>
+        <div id="sky-dome-subtitle" class="sky-dome-sub" data-i18n="skydome_sub_default">Центр — зенит над головой · Край — горизонт</div>
       </div>
       <div style="display:flex; gap:6px;">
         <button id="btn-skydome-size" class="insp-close" title="Увеличить / уменьшить карту неба">⤢</button>
@@ -522,11 +523,19 @@
 
   <!-- 3D HANGAR SHOWCASE OVERLAY -->
   <section id="hangar-panel" class="hangar-panel glass-panel">
-    <div>
-      <div class="hangar-header-title" data-i18n="hangar_title">3D-АНГАР ПЛАТФОРМ</div>
-      <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;" data-i18n="hangar_sub">
-        Максимальная детализация с металлической обшивкой — вращайте и приближайте модель
+    <div class="hangar-head-row">
+      <div style="min-width:0; flex:1;">
+        <div class="hangar-header-title" data-i18n="hangar_title">3D-АНГАР ПЛАТФОРМ</div>
+        <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;" data-i18n="hangar_sub">
+          Редактируемые .glb-модели · Вращайте и приближайте · Перетащите свой .glb для предпросмотра
+        </div>
       </div>
+    </div>
+    <div class="hangar-glb-bar">
+      <button id="btn-hangar-glb" class="btn-action" data-i18n="hangar_drop_btn" style="width:100%;">
+        📂 Предпросмотр своего .glb
+      </button>
+      <input id="hangar-glb-input" type="file" accept=".glb" style="display:none;" />
     </div>
     <div id="hangar-list" class="hangar-list"></div>
     <div id="hangar-specs" class="hangar-specs"></div>
@@ -566,7 +575,7 @@
     </div>
 
     <div class="bottom-center">
-      <div class="seg-group glass-pill" title="Скорость хода орбитального времени">
+      <div class="seg-group glass-pill" data-i18n-title="title_speed" title="Скорость хода орбитального времени">
         <button class="seg-btn active" data-speed="1" data-i18n="spd_1">1× Реал</button>
         <button class="seg-btn" data-speed="20">20×</button>
         <button class="seg-btn" data-speed="100">100×</button>
@@ -578,9 +587,9 @@
     <div class="timeline-spark-wrap">
       <canvas id="sparkline-canvas"></canvas>
       <div class="spark-years">
-        <span>1957 · Спутник-1</span>
+        <span data-i18n="spark_1957">1957 · Спутник-1</span>
         <span>1980</span>
-        <span>2000 · МКС</span>
+        <span data-i18n="spark_2000">2000 · МКС</span>
         <span>2020</span>
         <span>2026</span>
       </div>
@@ -590,45 +599,47 @@
   <!-- INSTALL & SHARE WITH FRIEND MODAL -->
   <div id="install-modal" class="modal-backdrop">
     <div class="modal-box glass-panel">
-      <h2>УСТАНОВКА И ОТПРАВКА ДРУГУ</h2>
-      <p>
-        Приложение <strong>ORBITA</strong> полностью автономно (0 внешних зависимостей) и работает на <strong>macOS, Windows и Linux</strong> даже без интернета, а при наличии сети подгружает 4K-текстуры NASA и свежие TLE-орбиты с CelesTrak.
+      <h2 data-i18n="inst_title">УСТАНОВКА И ОТПРАВКА ДРУГУ</h2>
+      <p data-i18n="inst_sub">
+        Приложение <strong>ORBITA</strong> полностью автономно (0 внешних зависимостей) и работает на <strong>macOS, Windows и Linux</strong> даже без интернета, а при наличии сети подгружает 8K-текстуры NASA и свежие TLE-орбиты с CelesTrak.
       </p>
 
       <div style="margin-bottom:12px;">
-        <button id="btn-pwa-direct" class="btn-pill glass-pill accent" style="display:none; padding:9px 16px; font-size:13px;">
+        <button id="btn-pwa-direct" class="btn-pill glass-pill accent" data-i18n="btn_pwa_direct" style="display:none; padding:9px 16px; font-size:13px;">
           ✨ Установить как настольное PWA-приложение в 1 клик
         </button>
       </div>
 
       <div class="install-steps">
-        <div class="install-step">
+        <div class="install-step" data-i18n-html="inst_mac_html">
           <strong>🍎 На macOS (Нативное приложение):</strong><br />
           В папке проекта собрано универсальное приложение <code>OrbitTracker.app</code> (Apple Silicon + Intel). Запустите его или дважды нажмите <code>Установить_на_Mac.command</code>, чтобы добавить иконку в «Программы».
         </div>
-        <div class="install-step">
+        <div class="install-step" data-i18n-html="inst_win_html">
           <strong>🪟 На Windows 10 / 11:</strong><br />
           Дважды запустите <code>Launch_Windows.bat</code> для открытия в отдельном окне без адресной строки или <code>Install_Windows_Shortcut.bat</code> для создания ярлыка на Рабочем столе.
         </div>
-        <div class="install-step">
+        <div class="install-step" data-i18n-html="inst_web_html">
           <strong>🌐 Веб-страница / Скинуть другу:</strong><br />
           Заархивируйте папку <code>orbit_tracker</code> в ZIP и отправьте другу — внутри файл <code>web/index.html</code> открывается двойным кликом в любом браузере! Либо загрузите папку <code>web/</code> на GitHub Pages / Vercel / Netlify.
         </div>
       </div>
 
       <div style="display:flex; justify-content:flex-end;">
-        <button id="btn-close-install" class="btn-pill glass-pill">Понятно</button>
+        <button id="btn-close-install" class="btn-pill glass-pill" data-i18n="btn_close_inst">Понятно</button>
       </div>
     </div>
   </div>
 
-  <!-- Self-contained scripts -->
-  <script src="./assets/earth_textures.js"></script>
+  <!-- Self-contained scripts (ordered, zero external dependencies, 100% file:// compatible) -->
   <script src="./data/catalog.js"></script>
+  <script src="./data/spacecraft_specs.js"></script>
   <script src="./js/propagator.js"></script>
   <script src="./js/tle_sync.js"></script>
   <script src="./js/space_audio.js"></script>
   <script src="./js/spacecraft_models.js"></script>
+  <script src="./js/glb_loader.js"></script>
+  <script src="./js/shaders.js"></script>
   <script src="./js/observer_sky_comm.js"></script>
   <script src="./js/filter_dossiers.js"></script>
   <script src="./js/i18n.js"></script>

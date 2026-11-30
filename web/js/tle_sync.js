@@ -28,6 +28,7 @@
   }
 
   async function syncLiveCatalog(orbitalSystem, forceRefresh = false, onStatus = null) {
+    const isEn = () => !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
     const notify = (state, msg) => {
       if (typeof onStatus === "function") onStatus(state, msg);
     };
@@ -42,7 +43,8 @@
             const items = window.OrbitalMath.parseTleText(parsed.tle);
             if (items.length > 50) {
               const res = orbitalSystem.applyLiveTles(items);
-              notify("live", `LIVE TLE · Кэш CelesTrak (${res.updated + res.added} КА)`);
+              const n = res.updated + res.added;
+              notify("live", isEn() ? `LIVE TLE · CelesTrak Cache (${n} sats)` : `LIVE TLE · Кэш CelesTrak (${n} КА)`);
               return { source: "cache", ...res };
             }
           }
@@ -53,7 +55,7 @@
     }
 
     // 2. Fetch live from CelesTrak
-    notify("syncing", "Синхронизация орбит с CelesTrak...");
+    notify("syncing", isEn() ? "Syncing orbits with CelesTrak..." : "Синхронизация орбит с CelesTrak...");
     const chunks = [];
     for (const url of ENDPOINTS) {
       try {
@@ -67,14 +69,14 @@
     }
 
     if (chunks.length === 0) {
-      notify("offline", "Автономный каталог · 2026");
+      notify("offline", isEn() ? "Offline Catalog · 2026" : "Автономный каталог · 2026");
       return { source: "offline", updated: 0, added: 0 };
     }
 
     const combined = chunks.join("\n");
     const items = window.OrbitalMath.parseTleText(combined);
     if (items.length === 0) {
-      notify("offline", "Автономный каталог · 2026");
+      notify("offline", isEn() ? "Offline Catalog · 2026" : "Автономный каталог · 2026");
       return { source: "offline", updated: 0, added: 0 };
     }
 
@@ -88,7 +90,8 @@
       // Quota exceeded — ignore cleanly
     }
 
-    notify("live", `LIVE TLE · CelesTrak (${orbitalSystem.count.toLocaleString("ru-RU")} КА)`);
+    const cntStr = orbitalSystem.count.toLocaleString(isEn() ? "en-US" : "ru-RU");
+    notify("live", isEn() ? `LIVE TLE · CelesTrak (${cntStr} sats)` : `LIVE TLE · CelesTrak (${cntStr} КА)`);
     return { source: "network", ...res };
   }
 

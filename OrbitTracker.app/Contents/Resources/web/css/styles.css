@@ -120,6 +120,7 @@ button, input {
   height: 100vh;
   display: block;
   cursor: grab;
+  touch-action: none;
   z-index: 1;
 }
 
@@ -139,7 +140,10 @@ button, input {
 
 .alt-scale-tag {
   position: absolute;
-  transform: translate(6px, -50%);
+  left: 0;
+  top: 0;
+  will-change: transform;
+  transform: translate3d(-9999px, -9999px, 0);
   font-family: var(--font-sans);
   font-size: 10.5px;
   letter-spacing: 0.03em;
@@ -203,6 +207,8 @@ button, input {
 body.zen-mode .hud-top,
 body.zen-mode .hud-bottom,
 body.zen-mode .inspector-card,
+body.zen-mode .filter-info-card,
+body.zen-mode .filter-group-popover,
 body.zen-mode .hangar-panel,
 body.zen-mode .pin-panel,
 body.zen-mode .sky-dome-card,
@@ -1008,21 +1014,35 @@ body.zen-mode .zen-toggle-btn:hover {
   padding: 17px;
   display: none;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
   overflow-y: auto;
+  contain: layout style;
   scrollbar-width: thin;
   opacity: 0;
   pointer-events: none;
   transform: translateX(-24px) scale(0.97);
   transition:
     opacity var(--anim-panel) var(--ease-spring),
-    transform var(--anim-panel) var(--ease-spring);
+    transform var(--anim-panel) var(--ease-spring),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .hangar-panel.open {
   opacity: 1;
   pointer-events: auto;
   transform: translateX(0) scale(1);
+}
+
+.hangar-panel.drag-over {
+  border-color: rgba(0, 229, 255, 0.85);
+  box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.35), var(--lg-shadow);
+}
+
+.hangar-glb-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .hangar-header-title {
@@ -1543,6 +1563,7 @@ body.zen-mode .zen-toggle-btn:hover {
   flex-direction: column;
   gap: 9px;
   overflow-y: auto;
+  contain: layout style;
   scrollbar-width: thin;
   opacity: 0;
   pointer-events: none;
@@ -1703,17 +1724,6 @@ body.zen-mode .zen-toggle-btn:hover {
   background: rgba(0, 229, 255, 0.18);
   border-color: rgba(90, 238, 255, 0.48);
   color: #ffffff;
-}
-
-.pin-filter-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.pin-filter-lbl {
-  font-size: 11px;
-  color: var(--text-secondary);
 }
 
 .pin-weather-card {

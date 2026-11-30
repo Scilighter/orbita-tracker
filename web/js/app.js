@@ -5,6 +5,15 @@
 (function () {
   "use strict";
 
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   const COUNTRY_NAMES = {
     RU: "🇷🇺 Россия",
     US: "🇺🇸 США",
@@ -114,12 +123,46 @@
 
     const userSettings = {
       preset: "max",
-      satDetail: "high",
+      satDetail: "max",
       modelDistance: "far",
       earthDetail: "ultra",
       opticalFx: "on",
       uiStyle: "liquid"
     };
+
+    const SETTINGS_STORAGE_KEY = "orbita_settings_v1";
+    function loadSavedSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+    function saveCurrentSettings() {
+      try {
+        const volEl = document.getElementById("music-vol-slider");
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+          userSettings,
+          layers: engine.layers,
+          musicVol: volEl ? parseInt(volEl.value, 10) : 22
+        }));
+      } catch (_) {}
+    }
+
+    const savedState = loadSavedSettings();
+    if (savedState && savedState.userSettings) {
+      const s = savedState.userSettings;
+      if (s.satDetail === "low") userSettings.satDetail = "normal";
+      else if (s.satDetail === "normal" || s.satDetail === "high" || s.satDetail === "max") userSettings.satDetail = s.satDetail;
+      if (s.modelDistance === "near" || s.modelDistance === "medium" || s.modelDistance === "far") userSettings.modelDistance = s.modelDistance;
+      if (s.earthDetail === "standard" || s.earthDetail === "ultra") userSettings.earthDetail = s.earthDetail;
+      if (s.opticalFx === "on" || s.opticalFx === "off") userSettings.opticalFx = s.opticalFx;
+      if (s.uiStyle === "liquid" || s.uiStyle === "classic") userSettings.uiStyle = s.uiStyle;
+    }
+
+    let forcePropagateOnce = true;
 
     function showToast(text) {
       const el = document.getElementById("toast-msg");
@@ -172,12 +215,22 @@
       document.querySelectorAll(".chip.menu-open").forEach((b) => b.classList.remove("menu-open"));
     }
 
+    function isEn() {
+      return !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
+    }
+    function nLoc() {
+      return isEn() ? "en-US" : "ru-RU";
+    }
+    function dispSatName(raw) {
+      return window.OrbitaI18n ? window.OrbitaI18n.satName(raw) : raw;
+    }
+
     function toggleZenMode() {
       const isZen = document.body.classList.toggle("zen-mode");
       zenBtn.textContent = isZen ? "👁" : "⛶";
       zenBtn.title = isZen
-        ? "Вернуть интерфейс (клавиша H или Esc)"
-        : "Чистый экран — скрыть интерфейс (клавиша H)";
+        ? (isEn() ? "Restore UI (H or Esc)" : "Вернуть интерфейс (клавиша H или Esc)")
+        : (isEn() ? "Clean View — Hide UI (H)" : "Чистый экран — скрыть интерфейс (клавиша H)");
       if (isZen) {
         setPanelOpen(morePopover, false, "flex");
         setPanelOpen(layersPopover, false, "flex");
@@ -250,43 +303,62 @@
       }
     });
 
-    // Wire up Layers checkboxes
-    const bindLayerToggle = (id, layerProp) => {
+    // Wire up Layers checkboxes (restore saved state first if present)
+    const layerInputs = [
+      ["lyr-alt-scale", "altitudeScale"],
+      ["lyr-models3d", "models3D"],
+      ["lyr-clouds", "clouds"],
+      ["lyr-night", "nightLights"],
+      ["lyr-terminator", "terminatorRing"],
+      ["lyr-graticule", "graticule"]
+    ];
+    if (savedState && savedState.layers) {
+      engine.setLayersConfig(savedState.layers);
+    }
+    for (const [id, layerProp] of layerInputs) {
       const el = document.getElementById(id);
+      if (!el) continue;
+      if (savedState && savedState.layers && typeof savedState.layers[layerProp] === "boolean") {
+        el.checked = savedState.layers[layerProp];
+      }
       el.addEventListener("change", () => {
         engine.setLayersConfig({ [layerProp]: el.checked });
+        saveCurrentSettings();
       });
-    };
-    bindLayerToggle("lyr-alt-scale", "altitudeScale");
-    bindLayerToggle("lyr-models3d", "models3D");
-    bindLayerToggle("lyr-clouds", "clouds");
-    bindLayerToggle("lyr-night", "nightLights");
-    bindLayerToggle("lyr-terminator", "terminatorRing");
-    bindLayerToggle("lyr-graticule", "graticule");
+    }
 
     // Wire up Calm Space Ambient Music controls inside ⋯ menu
+    let musicUserEnabled = true;
     document.querySelectorAll("[data-music]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const turnOn = btn.dataset.music === "on";
+        musicUserEnabled = turnOn;
         document.querySelectorAll("[data-music]").forEach((b) => {
           b.classList.toggle("active", b.dataset.music === btn.dataset.music);
         });
         if (window.SpaceAudio) {
           window.SpaceAudio.setEnabled(turnOn);
         }
-        showToast(turnOn ? "🎵 Фоновая музыка Space Ambient включена" : "🔇 Фоновая музыка выключена");
+        showToast(turnOn
+          ? (isEn() ? "🎵 Space Ambient music enabled" : "🎵 Фоновая музыка Space Ambient включена")
+          : (isEn() ? "🔇 Background music muted" : "🔇 Фоновая музыка выключена"));
       });
     });
 
     const volSlider = document.getElementById("music-vol-slider");
+    if (savedState && typeof savedState.musicVol === "number" && Number.isFinite(savedState.musicVol)) {
+      volSlider.value = String(Math.max(2, Math.min(55, savedState.musicVol)));
+      if (window.SpaceAudio) window.SpaceAudio.setVolume(parseInt(volSlider.value, 10) / 100.0);
+    }
     volSlider.addEventListener("input", () => {
       if (window.SpaceAudio) {
         window.SpaceAudio.setVolume(parseInt(volSlider.value, 10) / 100.0);
       }
+      saveCurrentSettings();
     });
 
-    // Graphics Presets & Individual Settings
-    function syncSettingsToEngineAndDOM() {
+    // Graphics Presets & Individual Settings (3-tier 3D detail: normal / high / max)
+    function syncSettingsToEngineAndDOM(persist = false) {
       engine.setGraphicsConfig({
         satDetail: userSettings.satDetail,
         modelDistance: userSettings.modelDistance,
@@ -296,14 +368,14 @@
       document.body.classList.toggle("classic-ui", userSettings.uiStyle === "classic");
 
       const isMax =
-        userSettings.satDetail === "high" &&
+        userSettings.satDetail === "max" &&
         userSettings.modelDistance === "far" &&
         userSettings.earthDetail === "ultra" &&
         userSettings.opticalFx === "on" &&
         userSettings.uiStyle === "liquid";
 
       const isStd =
-        userSettings.satDetail === "low" &&
+        userSettings.satDetail === "normal" &&
         userSettings.modelDistance === "medium" &&
         userSettings.earthDetail === "standard" &&
         userSettings.opticalFx === "off";
@@ -328,26 +400,27 @@
       document.querySelectorAll("[data-cfg-ui]").forEach((b) => {
         b.classList.toggle("active", b.dataset.cfgUi === userSettings.uiStyle);
       });
+      if (persist) saveCurrentSettings();
     }
 
     document.querySelectorAll("[data-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const p = btn.dataset.preset;
         if (p === "max") {
-          userSettings.satDetail = "high";
+          userSettings.satDetail = "max";
           userSettings.modelDistance = "far";
           userSettings.earthDetail = "ultra";
           userSettings.opticalFx = "on";
           userSettings.uiStyle = "liquid";
-          syncSettingsToEngineAndDOM();
-          showToast("Включён максимальный пресет детализации");
+          syncSettingsToEngineAndDOM(true);
+          showToast(isEn() ? "Maximum detail preset enabled" : "Включён максимальный пресет детализации");
         } else if (p === "standard") {
-          userSettings.satDetail = "low";
+          userSettings.satDetail = "normal";
           userSettings.modelDistance = "medium";
           userSettings.earthDetail = "standard";
           userSettings.opticalFx = "off";
-          syncSettingsToEngineAndDOM();
-          showToast("Включён стандартный пресет графики");
+          syncSettingsToEngineAndDOM(true);
+          showToast(isEn() ? "Standard graphics preset enabled" : "Включён стандартный пресет графики");
         } else {
           userSettings.preset = "custom";
           document.querySelectorAll("[data-preset]").forEach((b) => {
@@ -361,7 +434,7 @@
       document.querySelectorAll(`[${attr}]`).forEach((btn) => {
         btn.addEventListener("click", () => {
           userSettings[prop] = btn.getAttribute(attr);
-          syncSettingsToEngineAndDOM();
+          syncSettingsToEngineAndDOM(true);
         });
       });
     };
@@ -383,6 +456,18 @@
       updateBottomCounter();
       updateFilterInfoCard();
       updateFollowButtonUI();
+      if (engine.selectedIdx >= 0 && inspector.classList.contains("open")) {
+        populateInspectorStatic(engine.selectedIdx);
+        const st = sys.getSatelliteState(engine.selectedIdx, window.OrbitalMath.msToJulianDate(simTimeMs));
+        updateInspectorLive(st);
+      }
+      if (statusText && statusText.textContent) {
+        if (isEn() && statusText.textContent.includes("Автономный каталог")) {
+          statusText.textContent = "Offline Catalog · 2026";
+        } else if (!isEn() && statusText.textContent.includes("Offline Catalog")) {
+          statusText.textContent = "Автономный каталог · 2026";
+        }
+      }
       if (typeof renderPinPresetChips === "function") renderPinPresetChips();
       if (currentTopView === "pin") {
         updatePinHeaderUI();
@@ -420,12 +505,15 @@
 
     btnMyLoc.addEventListener("click", () => {
       const applyCoords = (lat, lon, label) => {
+        const dispLabel = window.OrbitaI18n ? window.OrbitaI18n.cityLabel(label) : label;
         setPinLocation(lat, lon, label, true);
         if (currentTopView !== "pin") {
           switchTopView("pin");
         }
         btnMyLoc.classList.add("loc-active");
-        showToast(`📍 Булавка установлена: ${label} (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`);
+        showToast(isEn()
+          ? `📍 Pin set: ${dispLabel} (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`
+          : `📍 Булавка установлена: ${dispLabel} (${lat.toFixed(2)}°, ${lon.toFixed(2)}°)`);
       };
 
       if ("geolocation" in navigator && location.protocol !== "file:") {
@@ -447,7 +535,7 @@
       const jdNow = window.OrbitalMath.msToJulianDate(simTimeMs);
       engine.resetOrientation(jdNow);
       updateFollowButtonUI();
-      showToast("🧭 Ориентация Земли выровнена по Северу");
+      showToast(isEn() ? "🧭 Earth orientation aligned to North" : "🧭 Ориентация Земли выровнена по Северу");
     });
 
     // -------------------------------------------------------------------------
@@ -689,27 +777,42 @@
       setPanelOpen(filterGroupPopover, true, "flex");
     }
 
-    function renderChips() {
+    function computeQuickChipCounts(overheadSet) {
+      let cAll = 0, cBuro = 0, cStations = 0;
+      for (let i = 0; i < sys.count; i++) {
+        if (activeOrbit >= 0 && sys.orbitClass[i] !== activeOrbit) continue;
+        if (!matchesPinScope(i, overheadSet)) continue;
+        cAll++;
+        const gk = sys.groupKeys[i];
+        if (gk === "buro1440") cBuro++;
+        else if (gk === "stations") cStations++;
+      }
+      return { all: cAll, buro1440: cBuro, stations: cStations };
+    }
+
+    function renderChips(overheadSetArg = undefined) {
       const quickPills = [
         { key: "all",      label: "Все спутники",       color: "#ffffff", cls: "" },
         { key: "buro1440", label: "Бюро 1440 · Рассвет", color: "#00e5ff", cls: "featured-buro" },
         { key: "stations", label: "МКС и станции",      color: "#ffdb3d", cls: "" }
       ];
 
+      const overheadSet = overheadSetArg === undefined ? buildPinScopeSet() : overheadSetArg;
+      const quickCounts = computeQuickChipCounts(overheadSet);
       chipsContainer.innerHTML = "";
 
       // 1. Quick 1-click pills
       const i18n = window.OrbitaI18n;
       const loc = i18n && i18n.isEn() ? "en-US" : "ru-RU";
       for (const d of quickPills) {
-        const cnt = countMatching(d.key, activeOrbit);
+        const cnt = quickCounts[d.key] || 0;
         const lbl = i18n ? i18n.filterItemLabel(d.key, d.label) : d.label;
         const btn = document.createElement("button");
         btn.className = `chip glass-pill ${d.cls} ${activeFilter === d.key ? "active" : ""}`;
         btn.innerHTML = `
           <span class="chip-dot" style="background:${d.color}; box-shadow: 0 0 8px ${d.color}"></span>
           <span>${lbl}</span>
-          <span class="chip-count">${cnt.toLocaleString(loc)}</span>
+          <span class="chip-count" data-chip-cnt="${d.key}">${cnt.toLocaleString(loc)}</span>
         `;
         btn.addEventListener("click", () => selectFilterKey(d.key));
         chipsContainer.appendChild(btn);
@@ -723,7 +826,7 @@
         const grpTitle = i18n ? i18n.filterGroupTitle(grp.id, grp.title) : grp.title;
         const subLabel = activeSub ? (i18n ? i18n.filterItemLabel(activeSub.key, activeSub.label) : activeSub.label) : "";
         const labelHtml = activeSub
-          ? `<span class="chip-dot" style="background:${activeSub.color}; box-shadow: 0 0 8px ${activeSub.color}"></span><span>${subLabel}</span><span class="chip-count">${visibleIndices.length.toLocaleString(loc)}</span>`
+          ? `<span class="chip-dot" style="background:${activeSub.color}; box-shadow: 0 0 8px ${activeSub.color}"></span><span>${subLabel}</span><span class="chip-count" data-chip-cnt="__active_sub">${visibleIndices.length.toLocaleString(loc)}</span>`
           : `<span>${grpTitle}</span>`;
         btn.innerHTML = `${labelHtml}<span class="chip-caret">▾</span>`;
         btn.addEventListener("click", (e) => {
@@ -734,7 +837,18 @@
       }
     }
 
-    function applyFilters() {
+    function updateChipCountsInPlace(overheadSet) {
+      const quickCounts = computeQuickChipCounts(overheadSet);
+      const loc = nLoc();
+      chipsContainer.querySelectorAll("[data-chip-cnt]").forEach((el) => {
+        const k = el.dataset.chipCnt;
+        const val = k === "__active_sub" ? visibleIndices.length : (quickCounts[k] || 0);
+        const txt = val.toLocaleString(loc);
+        if (el.textContent !== txt) el.textContent = txt;
+      });
+    }
+
+    function applyFilters(inPlaceChips = false) {
       visibleIndices = [];
       const overheadSet = buildPinScopeSet();
       for (let i = 0; i < sys.count; i++) {
@@ -746,7 +860,11 @@
         if (vis > 0.5) visibleIndices.push(i);
       }
       engine.updateVisibilityBuffer();
-      renderChips();
+      if (inPlaceChips && chipsContainer.children.length > 0) {
+        updateChipCountsInPlace(overheadSet);
+      } else {
+        renderChips(overheadSet);
+      }
       updateBottomCounter();
       updateFilterInfoCard();
       if (document.getElementById("analytics-overlay").classList.contains("open")) {
@@ -793,11 +911,13 @@
         engine.setMode("hangar");
         renderHangarPanel(engine.hangarModelKey);
       } else if (mode === "analytics") {
-        if (engine.viewMode === "hangar") engine.setMode("globe");
+        if (engine.viewMode === "hangar" || engine.viewMode === "follow") engine.setMode("globe");
+        forcePropagateOnce = true;
         renderAnalyticsCharts();
       } else if (mode === "pin") {
         setPanelOpen(document.getElementById("inspector-card"), false, "block");
         engine.setMode("globe");
+        forcePropagateOnce = true;
         if (!engine.userLocation) {
           engine.userLocation = { latDeg: pinState.lat, lonDeg: pinState.lon };
         }
@@ -809,6 +929,7 @@
         refreshPinFullAnalysis();
       } else {
         engine.setMode("globe");
+        forcePropagateOnce = true;
       }
       applyFilters();
       updateFollowButtonUI();
@@ -829,14 +950,16 @@
         tooltip.style.display = "none";
         return;
       }
-      const gInfo = sys.groups[sys.groupKeys[idx]];
+      const gKey = sys.groupKeys[idx];
+      const gInfo = sys.groups[gKey];
+      const gLbl = gInfo ? (window.OrbitaI18n ? window.OrbitaI18n.groupLabel(gKey, gInfo.label) : gInfo.label) : "";
       const alt = Math.round((Math.hypot(
         sys.positions[idx * 3],
         sys.positions[idx * 3 + 1],
         sys.positions[idx * 3 + 2]
       ) - 1.0) * window.OrbitalMath.R_EARTH_KM);
-      document.getElementById("tt-name").textContent = sys.names[idx];
-      document.getElementById("tt-sub").textContent = `NORAD ${sys.norad[idx]} · ${alt.toLocaleString("ru-RU")} км · ${gInfo ? gInfo.label : ""}`;
+      document.getElementById("tt-name").textContent = dispSatName(sys.names[idx]);
+      document.getElementById("tt-sub").textContent = `NORAD ${sys.norad[idx]} · ${alt.toLocaleString(nLoc())} ${isEn() ? "km" : "км"} · ${gLbl}`;
       tooltip.style.left = clientX + "px";
       tooltip.style.top = clientY + "px";
       tooltip.style.display = "block";
@@ -869,56 +992,84 @@
     }
 
     function populateInspectorStatic(idx) {
+      const i18n = window.OrbitaI18n;
+      const en = isEn();
       const jd = window.OrbitalMath.msToJulianDate(simTimeMs);
       const st = sys.getSatelliteState(idx, jd);
       const gInfo = sys.groups[st.group] || { label: st.group, hex: "#00e5ff", desc: "" };
-      const mdlSpec = window.SpacecraftLibrary.MODEL_SPECS[st.model] || window.SpacecraftLibrary.MODEL_SPECS.buro1440;
+      const gLabel = i18n ? i18n.groupLabel(st.group, gInfo.label) : gInfo.label;
+      const gDesc = i18n ? i18n.groupDesc(st.group, gInfo.desc) : gInfo.desc;
+      const rawMdlSpec = window.SpacecraftLibrary.MODEL_SPECS[st.model] || window.SpacecraftLibrary.MODEL_SPECS.buro1440;
+      const mdlSpec = i18n ? i18n.modelSpec(rawMdlSpec.id, rawMdlSpec) : rawMdlSpec;
+      const countryStr = i18n ? i18n.countryName(st.country, COUNTRY_NAMES[st.country] || st.country) : (COUNTRY_NAMES[st.country] || st.country);
 
       document.getElementById("insp-badge").innerHTML = `
         <span class="chip-dot" style="background:${gInfo.hex}"></span>
-        <span>${gInfo.label}</span>
+        <span>${gLabel}</span>
       `;
-      document.getElementById("insp-title").textContent = st.name;
-      document.getElementById("insp-norad").textContent =
-        `NORAD ID: ${st.norad} · ${COUNTRY_NAMES[st.country] || st.country} · Запуск: ${st.launchYear} г.`;
+      document.getElementById("insp-title").textContent = dispSatName(st.name);
+      document.getElementById("insp-norad").textContent = en
+        ? `NORAD ID: ${st.norad} · ${countryStr} · Launch: ${st.launchYear}`
+        : `NORAD ID: ${st.norad} · ${countryStr} · Запуск: ${st.launchYear} г.`;
 
       const dossier = document.getElementById("insp-dossier");
       if (st.meta) {
-        dossier.innerHTML = `
-          <div><strong>Оператор:</strong> ${st.meta.operator}</div>
-          <div><strong>Запуск:</strong> ${st.meta.date} · ${st.meta.site}</div>
-          <div><strong>3D-платформа:</strong> ${mdlSpec.title}</div>
-          <div style="margin-top:5px;">${st.meta.role}</div>
-        `;
+        const meta = i18n ? i18n.satMeta(st.meta) : st.meta;
+        dossier.innerHTML = en
+          ? `
+            <div><strong>Operator:</strong> ${meta.operator}</div>
+            <div><strong>Launch:</strong> ${meta.date} · ${meta.site}</div>
+            <div><strong>3D Platform:</strong> ${mdlSpec.title}</div>
+            <div style="margin-top:5px;">${meta.role}</div>
+          `
+          : `
+            <div><strong>Оператор:</strong> ${meta.operator}</div>
+            <div><strong>Запуск:</strong> ${meta.date} · ${meta.site}</div>
+            <div><strong>3D-платформа:</strong> ${mdlSpec.title}</div>
+            <div style="margin-top:5px;">${meta.role}</div>
+          `;
       } else {
-        dossier.innerHTML = `
-          <div><strong>Страна / Регион:</strong> ${COUNTRY_NAMES[st.country] || st.country}</div>
-          <div><strong>3D-платформа:</strong> ${mdlSpec.title}</div>
-          <div style="margin-top:5px;">${gInfo.desc}</div>
-        `;
+        dossier.innerHTML = en
+          ? `
+            <div><strong>Country / Region:</strong> ${countryStr}</div>
+            <div><strong>3D Platform:</strong> ${mdlSpec.title}</div>
+            <div style="margin-top:5px;">${gDesc}</div>
+          `
+          : `
+            <div><strong>Страна / Регион:</strong> ${countryStr}</div>
+            <div><strong>3D-платформа:</strong> ${mdlSpec.title}</div>
+            <div style="margin-top:5px;">${gDesc}</div>
+          `;
       }
 
       const posInVis = visibleIndices.indexOf(idx);
       document.getElementById("insp-step-pos").textContent =
         posInVis >= 0
-          ? `КА ${posInVis + 1} из ${visibleIndices.length.toLocaleString("ru-RU")}`
-          : "Выбран КА";
+          ? (en
+              ? `Sat ${posInVis + 1} of ${visibleIndices.length.toLocaleString("en-US")}`
+              : `КА ${posInVis + 1} из ${visibleIndices.length.toLocaleString("ru-RU")}`)
+          : (en ? "Selected Sat" : "Выбран КА");
     }
 
     function updateInspectorLive(st) {
       if (!st || !inspector.classList.contains("open")) return;
+      const en = isEn();
       document.getElementById("tele-alt").innerHTML =
-        `${st.altKm.toFixed(1)} <span class="tele-unit">км</span>`;
+        `${st.altKm.toFixed(1)} <span class="tele-unit">${en ? "km" : "км"}</span>`;
       document.getElementById("tele-vel").innerHTML =
-        `${st.speedKmS.toFixed(2)} <span class="tele-unit">км/с</span>`;
+        `${st.speedKmS.toFixed(2)} <span class="tele-unit">${en ? "km/s" : "км/с"}</span>`;
       document.getElementById("tele-period").innerHTML =
-        `${st.periodMin.toFixed(1)} <span class="tele-unit">мин</span>`;
+        `${st.periodMin.toFixed(1)} <span class="tele-unit">${en ? "min" : "мин"}</span>`;
       document.getElementById("tele-inc").innerHTML =
         `${st.incDeg.toFixed(2)}<span class="tele-unit">°</span>`;
       document.getElementById("tele-apsides").innerHTML =
-        `${Math.round(st.perigeeKm)} / ${Math.round(st.apogeeKm)} <span class="tele-unit">км</span>`;
-      const latS = st.latDeg >= 0 ? `${st.latDeg.toFixed(2)}° с.ш.` : `${(-st.latDeg).toFixed(2)}° ю.ш.`;
-      const lonS = st.lonDeg >= 0 ? `${st.lonDeg.toFixed(2)}° в.д.` : `${(-st.lonDeg).toFixed(2)}° з.д.`;
+        `${Math.round(st.perigeeKm)} / ${Math.round(st.apogeeKm)} <span class="tele-unit">${en ? "km" : "км"}</span>`;
+      const latS = st.latDeg >= 0
+        ? `${st.latDeg.toFixed(2)}° ${en ? "N" : "с.ш."}`
+        : `${(-st.latDeg).toFixed(2)}° ${en ? "S" : "ю.ш."}`;
+      const lonS = st.lonDeg >= 0
+        ? `${st.lonDeg.toFixed(2)}° ${en ? "E" : "в.д."}`
+        : `${(-st.lonDeg).toFixed(2)}° ${en ? "W" : "з.д."}`;
       document.getElementById("tele-coords").textContent = `${latS}, ${lonS}`;
     }
 
@@ -926,7 +1077,9 @@
       const btnFollow = document.getElementById("btn-insp-follow");
       const isFollowing = engine.viewMode === "follow";
       btnFollow.classList.toggle("following", isFollowing);
-      btnFollow.textContent = isFollowing ? "🌍 Открепить камеру (Глобус)" : "🎥 Лететь рядом (3D Орбита)";
+      btnFollow.textContent = isFollowing
+        ? (isEn() ? "🌍 Unpin Camera (Globe)" : "🌍 Открепить камеру (Глобус)")
+        : (isEn() ? "🎥 Follow Alongside (3D Orbit)" : "🎥 Лететь рядом (3D Орбита)");
     }
 
     document.getElementById("btn-insp-follow").addEventListener("click", () => {
@@ -1014,15 +1167,18 @@
       const matches = [];
       for (let i = 0; i < sys.count && matches.length < 18; i++) {
         const nmUp = sys.names[i].toUpperCase();
+        const dispUp = dispSatName(sys.names[i]).toUpperCase();
         const nidStr = String(sys.norad[i]);
-        if (nmUp.includes(qUp) || nidStr.startsWith(raw) || (aliasUp && nmUp.includes(aliasUp))) {
+        if (nmUp.includes(qUp) || dispUp.includes(qUp) || nidStr.startsWith(raw) || (aliasUp && nmUp.includes(aliasUp))) {
           matches.push(i);
         }
       }
 
       if (matches.length === 0) {
-        searchResults.innerHTML = `<div class="search-item"><span class="search-meta">Ничего не найдено по запросу «${raw}»</span></div>`;
+        const safeRaw = escapeHtml(raw);
+        searchResults.innerHTML = `<div class="search-item"><span class="search-meta">${isEn() ? `No satellites found for "${safeRaw}"` : `Ничего не найдено по запросу «${safeRaw}»`}</span></div>`;
       } else {
+        const kmUnit = isEn() ? "km" : "км";
         searchResults.innerHTML = matches.map((idx) => {
           const g = sys.groups[sys.groupKeys[idx]] || { hex: "#fff" };
           const alt = Math.round(sys.perigeeKm[idx]);
@@ -1030,9 +1186,9 @@
             <div class="search-item" data-idx="${idx}">
               <div class="search-item-left">
                 <span class="search-dot" style="background:${g.hex}"></span>
-                <span class="search-name">${sys.names[idx]}</span>
+                <span class="search-name">${escapeHtml(dispSatName(sys.names[idx]))}</span>
               </div>
-              <span class="search-meta">#${sys.norad[idx]} · ~${alt} км</span>
+              <span class="search-meta">#${sys.norad[idx]} · ~${alt} ${kmUnit}</span>
             </div>
           `;
         }).join("");
@@ -1061,37 +1217,50 @@
     });
 
     // -------------------------------------------------------------------------
-    // 8. 3D HANGAR SHOWCASE PANEL (MINI-ARTICLES + WIKIPEDIA LINK + COSMONAUT!)
+    // 8. 3D HANGAR SHOWCASE PANEL (MINI-ARTICLES + WIKIPEDIA LINK + .GLB PREVIEW!)
     // -------------------------------------------------------------------------
     function renderHangarPanel(selectedKey) {
       engine.hangarModelKey = selectedKey;
-      engine.targetDist = selectedKey === "iss" ? 4.65 : 3.50;
+      engine.targetDist = selectedKey === "iss" ? 4.65 : (selectedKey === "tiangong" ? 4.20 : 3.50);
+      const i18n = window.OrbitaI18n;
+      const en = isEn();
       const listEl = document.getElementById("hangar-list");
       const specsEl = document.getElementById("hangar-specs");
       const specsMap = window.SpacecraftLibrary.MODEL_SPECS;
 
-      listEl.innerHTML = Object.values(specsMap).map((sp) => `
-        <div class="hangar-item ${sp.id === selectedKey ? "active" : ""}" data-mkey="${sp.id}">
-          <div class="hangar-item-title">${sp.title}</div>
-          <div class="hangar-item-sub">${sp.subtitle}</div>
-        </div>
-      `).join("");
+      listEl.innerHTML = Object.values(specsMap).map((rawSp) => {
+        const sp = i18n ? i18n.modelSpec(rawSp.id, rawSp) : rawSp;
+        return `
+          <div class="hangar-item ${sp.id === selectedKey ? "active" : ""}" data-mkey="${sp.id}">
+            <div class="hangar-item-title">${sp.title}</div>
+            <div class="hangar-item-sub">${sp.subtitle}</div>
+          </div>
+        `;
+      }).join("");
 
       listEl.querySelectorAll(".hangar-item").forEach((el) => {
         el.addEventListener("click", () => renderHangarPanel(el.dataset.mkey));
       });
 
-      const cur = specsMap[selectedKey] || specsMap.iss;
-      const evaCnt = selectedKey === "iss" ? Math.round((meshes._eva_cosmonaut?.vertexCount || 0) / 3) : 0;
-      const triCnt = Math.round((meshes[cur.id]?.high.vertexCount || 0) / 3) + evaCnt;
+      const rawCur = specsMap[selectedKey] || specsMap.iss;
+      const cur = i18n ? i18n.modelSpec(rawCur.id, rawCur) : rawCur;
+      let evaVerts = 0;
+      if (selectedKey === "iss" && engine.evaRigVAOs) {
+        for (const p of Object.values(engine.evaRigVAOs)) evaVerts += p.count || 0;
+      }
+      const mainVerts = engine.meshVAOsMax?.[cur.id]?.count || meshes[cur.id]?.max?.vertexCount || meshes[cur.id]?.high?.vertexCount || 0;
+      const triCnt = Math.round((mainVerts + evaVerts) / 3);
+      const glbName = rawCur.glbFile || `${cur.id}.glb`;
       const evaBadge = selectedKey === "iss"
-        ? `<div style="margin-top:6px; font-size:11.5px; color:#8ef5ff;">👨‍🚀 Снаружи станции у фермы S0 и модуля Destiny работает космонавт в скафандре «Орлан-МКС» (приблизьте камеру!)</div>`
+        ? `<div style="margin-top:6px; font-size:11.5px; color:#8ef5ff;">${en
+            ? "👨‍🚀 Outside the station near the S0 truss and Destiny module, a cosmonaut in an Orlan-MKS spacesuit is performing an EVA spacewalk (zoom in to watch!)"
+            : "👨‍🚀 Снаружи станции у фермы S0 и модуля Destiny работает космонавт в скафандре «Орлан-МКС» (приблизьте камеру!)"}</div>`
         : "";
 
       specsEl.innerHTML = `
         <div class="hangar-spec-heading">${cur.title}</div>
         <div style="color:#6ceeff; font-size:11.5px; margin-top:3px;">
-          ${cur.orbitInfo} · ${cur.mass} · ${triCnt.toLocaleString("ru-RU")} полигонов
+          ${cur.orbitInfo} · ${cur.mass} · ${triCnt.toLocaleString(nLoc())} ${en ? "polygons" : "полигонов"} · <span style="opacity:0.85;">${glbName}</span>
         </div>
         ${evaBadge}
         <div class="hangar-story">${cur.story || ""}</div>
@@ -1100,10 +1269,58 @@
         </ul>
         <div class="wiki-btn-wrap">
           <a href="${cur.wikiUrl}" target="_blank" rel="noopener noreferrer" class="btn-action primary" style="width:100%;">
-            📖 Читать подробнее в Википедии ↗
+            ${en ? "📖 Read more on Wikipedia ↗" : "📖 Читать подробнее в Википедии ↗"}
           </a>
         </div>
       `;
+    }
+
+    // Custom .glb live preview (File picker + Drag-and-Drop onto 3D Hangar!)
+    async function handleCustomGlbFile(file) {
+      if (!file || !window.OrbitaGlbLoader) return;
+      if (!file.name.toLowerCase().endsWith(".glb")) {
+        showToast(isEn() ? "Please drop a binary .glb (glTF 2.0) file" : "Поддерживаются бинарные файлы .glb (glTF 2.0)");
+        return;
+      }
+      try {
+        const res = await window.OrbitaGlbLoader.previewCustomGlbFile(
+          file, engine.hangarModelKey, engine, window.SpacecraftLibrary.MODEL_SPECS
+        );
+        if (currentTopView !== "hangar") switchTopView("hangar");
+        else renderHangarPanel(engine.hangarModelKey);
+        showToast(isEn()
+          ? `✅ Loaded ${file.name} (${res.triangles.toLocaleString("en-US")} tris)`
+          : `✅ Загружена модель ${file.name} (${res.triangles.toLocaleString("ru-RU")} полигонов)`);
+      } catch (err) {
+        showToast(isEn() ? `GLB load error: ${err.message}` : `Ошибка чтения .glb: ${err.message}`);
+      }
+    }
+
+    const btnHangarGlb = document.getElementById("btn-hangar-glb");
+    const hangarGlbInput = document.getElementById("hangar-glb-input");
+    if (btnHangarGlb && hangarGlbInput) {
+      btnHangarGlb.addEventListener("click", () => hangarGlbInput.click());
+      hangarGlbInput.addEventListener("change", () => {
+        if (hangarGlbInput.files && hangarGlbInput.files[0]) {
+          handleCustomGlbFile(hangarGlbInput.files[0]);
+          hangarGlbInput.value = "";
+        }
+      });
+    }
+    for (const dropTarget of [hangarPanel, canvas]) {
+      dropTarget.addEventListener("dragover", (e) => {
+        if (currentTopView !== "hangar") return;
+        e.preventDefault();
+        hangarPanel.classList.add("drag-over");
+      });
+      dropTarget.addEventListener("dragleave", () => hangarPanel.classList.remove("drag-over"));
+      dropTarget.addEventListener("drop", (e) => {
+        if (currentTopView !== "hangar") return;
+        e.preventDefault();
+        hangarPanel.classList.remove("drag-over");
+        const f = e.dataTransfer?.files?.[0];
+        if (f) handleCustomGlbFile(f);
+      });
     }
 
     // -------------------------------------------------------------------------
@@ -1153,17 +1370,19 @@
     }
 
     function renderAnalyticsCharts() {
+      const en = isEn();
       const barsEl = document.getElementById("constellation-bars");
       const items = [
         { key: "starlink",   label: "SpaceX Starlink", color: "#d6e6ff" },
-        { key: "other_comms",label: "Коммерческая связь (GEO / Kuiper / Qianfan)", color: "#57a3ff" },
+        { key: "other_comms",label: en ? "Commercial Comms (GEO / Kuiper / Qianfan)" : "Коммерческая связь (GEO / Kuiper / Qianfan)", color: "#57a3ff" },
         { key: "oneweb",     label: "Eutelsat OneWeb", color: "#ff9e38" },
-        { key: "science",    label: "Наука, Погода и ДЗЗ", color: "#c27aff" },
-        { key: "russia_all", label: "🇷🇺 Российская группировка (всего)", color: "#ff5c57" },
-        { key: "gnss",       label: "Глобальная навигация (ГЛОНАСС / GPS / Galileo / BeiDou)", color: "#3df094" },
-        { key: "buro1440",   label: "⚡ Бюро 1440 («Рассвет-1/2/3»)", color: "#00e5ff" },
-        { key: "stations",   label: "Пилотируемые станции (МКС / Тяньгун)", color: "#ffdb3d" }
+        { key: "science",    label: en ? "Science, Weather & Earth Observation" : "Наука, Погода и ДЗЗ", color: "#c27aff" },
+        { key: "russia_all", label: en ? "🇷🇺 Russian Fleet (total)" : "🇷🇺 Российская группировка (всего)", color: "#ff5c57" },
+        { key: "gnss",       label: en ? "Global Navigation (GLONASS / GPS / Galileo / BeiDou)" : "Глобальная навигация (ГЛОНАСС / GPS / Galileo / BeiDou)", color: "#3df094" },
+        { key: "buro1440",   label: en ? "⚡ Buro 1440 (Rassvet-1/2/3)" : "⚡ Бюро 1440 («Рассвет-1/2/3»)", color: "#00e5ff" },
+        { key: "stations",   label: en ? "Crewed Space Stations (ISS / Tiangong)" : "Пилотируемые станции (МКС / Тяньгун)", color: "#ffdb3d" }
       ];
+      const satUnit = en ? "sats" : "КА";
       barsEl.innerHTML = items.map((it) => {
         const cnt = countMatching(it.key, -1);
         const pct = Math.max(1.2, (cnt / sys.count) * 100);
@@ -1171,7 +1390,7 @@
           <div class="cbar-row" data-fkey="${it.key}">
             <div class="cbar-head">
               <span style="color:#eef4ff">${it.label}</span>
-              <span style="font-family:var(--font-mono); color:${it.color}">${cnt.toLocaleString("ru-RU")} КА</span>
+              <span style="font-family:var(--font-mono); color:${it.color}">${cnt.toLocaleString(nLoc())} ${satUnit}</span>
             </div>
             <div class="cbar-track">
               <div class="cbar-fill" style="width:${pct}%; background:${it.color}"></div>
@@ -1243,7 +1462,7 @@
     // 10. TIME-WARP CONTROLS, CLOCK & COUNTER
     // -------------------------------------------------------------------------
     function updateBottomCounter() {
-      document.getElementById("active-count").textContent = visibleIndices.length.toLocaleString("ru-RU");
+      document.getElementById("active-count").textContent = visibleIndices.length.toLocaleString(nLoc());
       const labelMap = {
         all: "активных спутников на орбите",
         buro1440: "спутников Бюро 1440 («Рассвет»)",
@@ -1307,6 +1526,7 @@
       simTimeMs = Date.now();
       speedMult = 1.0;
       isPaused = false;
+      forcePropagateOnce = true;
       playBtn.textContent = "❚❚";
       document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", b.dataset.speed === "1"));
     });
@@ -1316,19 +1536,30 @@
     // -------------------------------------------------------------------------
     const statusDot = document.getElementById("tle-status-dot");
     const statusText = document.getElementById("tle-status-text");
+    let tleSyncInFlight = false;
 
     async function triggerTleSync(force = false) {
-      const res = await window.TleSync.syncLiveCatalog(sys, force, (state, msg) => {
-        statusDot.classList.toggle("syncing", state === "syncing");
-        statusText.textContent = msg;
-      });
-      if (res.updated > 0 || res.added > 0) {
-        engine.syncCatalogBuffers();
-        applyFilters();
-        drawSparkline();
-        if (force) showToast(`Орбиты синхронизированы: ${sys.count.toLocaleString("ru-RU")} КА`);
-      } else if (force) {
-        showToast("Используется актуальный встроенный каталог");
+      if (tleSyncInFlight) return;
+      tleSyncInFlight = true;
+      try {
+        const res = await window.TleSync.syncLiveCatalog(sys, force, (state, msg) => {
+          statusDot.classList.toggle("syncing", state === "syncing");
+          statusText.textContent = msg;
+        });
+        if (res.updated > 0 || res.added > 0) {
+          forcePropagateOnce = true;
+          engine.syncCatalogBuffers();
+          applyFilters();
+          drawSparkline();
+          if (currentTopView === "pin" && engine.userLocation) refreshPinFullAnalysis();
+          if (force) showToast(isEn()
+            ? `Orbits synced: ${sys.count.toLocaleString("en-US")} sats`
+            : `Орбиты синхронизированы: ${sys.count.toLocaleString("ru-RU")} КА`);
+        } else if (force) {
+          showToast(isEn() ? "Using up-to-date built-in catalog" : "Используется актуальный встроенный каталог");
+        }
+      } finally {
+        tleSyncInFlight = false;
       }
     }
 
@@ -1378,7 +1609,9 @@
         document.getElementById("sky-dome-canvas"),
         (satIdx) => {
           selectSatellite(satIdx, false, false);
-          showToast(`🛰️ Выбран в небе: ${sys.names[satIdx]}`);
+          showToast(isEn()
+            ? `🛰️ Selected in sky: ${dispSatName(sys.names[satIdx])}`
+            : `🛰️ Выбран в небе: ${dispSatName(sys.names[satIdx])}`);
         }
       );
 
@@ -1405,17 +1638,19 @@
       renderPinPresetChips();
     }
 
-    function formatLocalTimeRu(ms, lonDeg) {
-      // Accurate Russian civil UTC offsets (SPb, Moscow, Simferopol, Murmansk = UTC+3; Vladivostok = UTC+10)
+    function formatLocalTimeRu(ms, lonDeg, latDeg = 55) {
+      // Accurate Russian & Eurasian civil UTC offsets (Kaliningrad UTC+2, SPb/Moscow UTC+3, Yakutsk/Tiksi/Vostochny/Tokyo UTC+9, Vladivostok UTC+10)
       let tzOffsetHours = Math.round(lonDeg / 15);
-      if (lonDeg >= 27.0 && lonDeg < 44.0) tzOffsetHours = 3;
+      if (lonDeg >= 19.5 && lonDeg < 27.0 && latDeg >= 53.0) tzOffsetHours = 2;
+      else if (lonDeg >= 27.0 && lonDeg < 44.0) tzOffsetHours = 3;
       else if (lonDeg >= 44.0 && lonDeg < 52.0) tzOffsetHours = 4;
       else if (lonDeg >= 52.0 && lonDeg < 66.0) tzOffsetHours = 5;
       else if (lonDeg >= 66.0 && lonDeg < 80.0) tzOffsetHours = 6;
       else if (lonDeg >= 80.0 && lonDeg < 97.0) tzOffsetHours = 7;
       else if (lonDeg >= 97.0 && lonDeg < 114.0) tzOffsetHours = 8;
-      else if (lonDeg >= 114.0 && lonDeg < 127.0) tzOffsetHours = 9;
-      else if (lonDeg >= 127.0 && lonDeg < 142.0) tzOffsetHours = 10;
+      else if (lonDeg >= 114.0 && lonDeg < 130.5) tzOffsetHours = 9;
+      else if (lonDeg >= 130.5 && lonDeg < 146.0 && latDeg < 41.0) tzOffsetHours = 9;
+      else if (lonDeg >= 130.5 && lonDeg < 142.0) tzOffsetHours = 10;
       else if (lonDeg >= 142.0 && lonDeg < 155.0) tzOffsetHours = 11;
       else if (lonDeg >= 155.0 && lonDeg <= 180.0) tzOffsetHours = 12;
 
@@ -1432,10 +1667,13 @@
         localDate.getUTCMonth() === tomorrow.getUTCMonth() &&
         localDate.getUTCDate() === tomorrow.getUTCDate();
 
-      const months = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+      const en = isEn();
+      const months = en
+        ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        : ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
       const dayLabel = sameDay
-        ? "Сегодня"
-        : (isTomorrow ? "Завтра" : `${localDate.getUTCDate()} ${months[localDate.getUTCMonth()]}`);
+        ? (en ? "Today" : "Сегодня")
+        : (isTomorrow ? (en ? "Tomorrow" : "Завтра") : `${localDate.getUTCDate()} ${months[localDate.getUTCMonth()]}`);
       const sign = tzOffsetHours >= 0 ? `+${tzOffsetHours}` : `${tzOffsetHours}`;
       return {
         dayLabel,
@@ -1445,17 +1683,24 @@
     }
 
     function updatePinHeaderUI() {
+      const en = isEn();
       const hasPin = !!engine.userLocation;
       btnPinClear.style.display = hasPin ? "inline-flex" : "none";
       if (!hasPin) {
-        pinPlaceTitle.textContent = "Булавка не установлена";
-        pinPlaceCoords.textContent = "Выберите город, адрес или кликните на карту";
+        pinPlaceTitle.textContent = en ? "No pin placed" : "Булавка не установлена";
+        pinPlaceCoords.textContent = en
+          ? "Choose a city, address, or click on the 3D globe"
+          : "Выберите город, адрес или кликните на карту";
         pinPresetChips.querySelectorAll(".pin-preset-chip").forEach((c) => c.classList.remove("active"));
         return;
       }
-      pinPlaceTitle.textContent = pinState.title;
-      const ns = pinState.lat >= 0 ? `${pinState.lat.toFixed(2)}° с.ш.` : `${(-pinState.lat).toFixed(2)}° ю.ш.`;
-      const ew = pinState.lon >= 0 ? `${pinState.lon.toFixed(2)}° в.д.` : `${(-pinState.lon).toFixed(2)}° з.д.`;
+      pinPlaceTitle.textContent = window.OrbitaI18n ? window.OrbitaI18n.cityLabel(pinState.title) : pinState.title;
+      const ns = pinState.lat >= 0
+        ? `${pinState.lat.toFixed(2)}° ${en ? "N" : "с.ш."}`
+        : `${(-pinState.lat).toFixed(2)}° ${en ? "S" : "ю.ш."}`;
+      const ew = pinState.lon >= 0
+        ? `${pinState.lon.toFixed(2)}° ${en ? "E" : "в.д."}`
+        : `${(-pinState.lon).toFixed(2)}° ${en ? "W" : "з.д."}`;
       pinPlaceCoords.textContent = `${ns}, ${ew}`;
 
       if (weatherService) {
@@ -1479,7 +1724,7 @@
       document.getElementById("sky-dome-pass-banner").style.display = "none";
       updatePinHeaderUI();
       applyFilters();
-      showToast("📍 Булавка убрана с 3D-глобуса");
+      showToast(isEn() ? "📍 Pin removed from 3D globe" : "📍 Булавка убрана с 3D-глобуса");
     }
 
     btnPinClear.addEventListener("click", clearPinLocation);
@@ -1508,7 +1753,9 @@
       engine.pinPickMode = !engine.pinPickMode;
       btnPinPickGlobe.classList.toggle("picking", engine.pinPickMode);
       if (engine.pinPickMode) {
-        showToast("📌 Кликните в любое место на 3D-Земле, чтобы поставить булавку");
+        showToast(isEn()
+          ? "📌 Click anywhere on the 3D Earth to place your pin"
+          : "📌 Кликните в любое место на 3D-Земле, чтобы поставить булавку");
       }
     });
 
@@ -1517,7 +1764,7 @@
       btnPinPickGlobe.classList.remove("picking");
       const prelim = window.ObserverSkyComm.nearestOfflinePlaceLabel(latDeg, lonDeg);
       setPinLocation(latDeg, lonDeg, prelim, false);
-      showToast(`📍 Булавка установлена: ${prelim}`);
+      showToast(isEn() ? `📍 Pin placed: ${prelim}` : `📍 Булавка установлена: ${prelim}`);
       const exactTitle = await window.ObserverSkyComm.reverseGeocodeLabel(latDeg, lonDeg);
       if (Math.hypot(pinState.lat - latDeg, pinState.lon - lonDeg) < 0.02) {
         pinState.title = exactTitle;
@@ -1527,36 +1774,41 @@
 
     btnPinMyGps.addEventListener("click", () => btnMyLoc.click());
 
-    // Address / City Search Input with Debounce
+    // Address / City Search Input with Debounce + Stale-Response Guard
     let addrTimer = null;
+    let addrReqId = 0;
     pinAddrInput.addEventListener("input", () => {
       const q = pinAddrInput.value.trim();
       if (addrTimer) clearTimeout(addrTimer);
+      addrReqId++;
       if (q.length < 1) {
         pinAddrResults.classList.remove("open");
         return;
       }
+      const reqToken = addrReqId;
       addrTimer = setTimeout(async () => {
         const hits = await window.ObserverSkyComm.searchPlaces(q);
+        if (reqToken !== addrReqId || pinAddrInput.value.trim() !== q) return;
         if (!hits.length) {
-          pinAddrResults.innerHTML = `<div class="search-item"><span class="search-meta">Адрес не найден</span></div>`;
+          pinAddrResults.innerHTML = `<div class="search-item"><span class="search-meta">${isEn() ? "Location not found" : "Адрес не найден"}</span></div>`;
         } else {
           pinAddrResults.innerHTML = hits.map((h, i) => `
             <div class="search-item" data-hidx="${i}">
               <div class="search-item-left">
                 <span>📍</span>
-                <span class="search-name">${h.name}</span>
+                <span class="search-name">${escapeHtml(h.name)}</span>
               </div>
-              <span class="search-meta">${h.sub || ""}</span>
+              <span class="search-meta">${escapeHtml(h.sub || "")}</span>
             </div>
           `).join("");
           pinAddrResults.querySelectorAll(".search-item[data-hidx]").forEach((el) => {
             el.addEventListener("click", () => {
               const item = hits[parseInt(el.dataset.hidx, 10)];
+              addrReqId++;
               pinAddrInput.value = "";
               pinAddrResults.classList.remove("open");
               setPinLocation(item.lat, item.lon, item.name, true);
-              showToast(`📍 Выбрана точка: ${item.name}`);
+              showToast(isEn() ? `📍 Location selected: ${item.name}` : `📍 Выбрана точка: ${item.name}`);
             });
           });
         }
@@ -1628,7 +1880,9 @@
       const exp = skyDomeCard.classList.toggle("expanded");
       const btn = document.getElementById("btn-skydome-size");
       btn.textContent = exp ? "⤡" : "⤢";
-      btn.title = exp ? "Свернуть карту неба" : "Увеличить карту неба";
+      btn.title = exp
+        ? (isEn() ? "Collapse sky map" : "Свернуть карту неба")
+        : (isEn() ? "Expand sky map" : "Увеличить карту неба");
       smoothRedrawSkyDomeDuringTransition();
     });
 
@@ -1656,10 +1910,12 @@
       }
 
       // 2. Fetch 7-day 3-layer Cloud & Precipitation Forecast + Compute 7-day Visible Passes
-      document.getElementById("pin-sky-status").textContent = "Обновление прогноза облачности и расчёт пролётов...";
+      document.getElementById("pin-sky-status").textContent = isEn()
+        ? "Updating cloud forecast & computing passes..."
+        : "Обновление прогноза облачности и расчёт пролётов...";
       const latSnapshot = pinState.lat, lonSnapshot = pinState.lon;
       const weather = weatherService ? await weatherService.fetch7DayHourly(latSnapshot, lonSnapshot) : null;
-      if (Math.hypot(pinState.lat - latSnapshot, pinState.lon - lonSnapshot) > 0.05) return;
+      if (!engine.userLocation || Math.hypot(pinState.lat - latSnapshot, pinState.lon - lonSnapshot) > 0.05) return;
 
       pinState.weather = weather;
       pinState.passes7d = window.ObserverSkyComm.computeVisiblePasses7Days(
@@ -1671,27 +1927,81 @@
     }
 
     function renderWeatherCardUI() {
+      const en = isEn();
       const statusEl = document.getElementById("pin-sky-status");
       const detailEl = document.getElementById("pin-cloud-detail");
       const winEl = document.getElementById("pin-clear-windows");
       const scan = pinState.lastScan;
 
-      const sunTxt = scan
-        ? (scan.sunElDeg < -12
-            ? "🌑 Ночь (идеально для наблюдений)"
-            : scan.sunElDeg < -4.5
-              ? "🌆 Сумерки (отлично видны яркие КА)"
-              : "☀️ Светлое время суток (глазом не видно)")
-        : "";
+      const isNight = scan ? scan.sunElDeg < -12 : false;
+      const isTwilight = scan ? (scan.sunElDeg >= -12 && scan.sunElDeg < -4.5) : false;
+      const isDay = scan ? scan.sunElDeg >= -4.5 : false;
+
+      const timeOfDayTxt = !scan
+        ? ""
+        : (isNight
+            ? (en ? "🌑 Night" : "🌑 Ночь")
+            : isTwilight
+              ? (en ? "🌆 Twilight" : "🌆 Сумерки")
+              : (en ? "☀️ Daytime" : "☀️ Светлое время суток"));
 
       if (pinState.weather && pinState.weather.online) {
         const wNow = pinState.weather.getAtMs(simTimeMs) || pinState.weather.getAtMs(Date.now());
         if (wNow) {
-          const skyIcon = wNow.eff <= 30 ? "🌟 Ясно" : (wNow.eff <= 68 ? "🌤 Переменная облачность" : "☁️ Пасмурно");
-          statusEl.textContent = `${skyIcon} (${wNow.eff}%) · ${wNow.temp >= 0 ? "+" : ""}${wNow.temp}°C · ${sunTxt}`;
-          detailEl.textContent = `Нижний ярус туч: ${wNow.low}% · Осадки: ${wNow.precip}% (модель ECMWF / ICON)`;
+          const skyIcon = wNow.eff <= 22
+            ? (isDay ? (en ? "☀️ Clear" : "☀️ Ясно") : (en ? "🌟 Clear" : "🌟 Ясно"))
+            : (wNow.eff <= 68
+                ? (en ? "🌤 Partly cloudy" : "🌤 Переменная облачность")
+                : (en ? "☁️ Overcast" : "☁️ Пасмурно"));
+
+          // Unified, non-contradictory viewing verdict combining BOTH Sun elevation AND verified cloud cover + precip!
+          let verdict = "";
+          if (isDay) {
+            verdict = en ? "not visible to naked eye" : "глазом не видно";
+          } else if (wNow.precip >= 45) {
+            verdict = en
+              ? "🌧 precipitation & dense clouds — viewing blocked"
+              : "🌧 осадки и плотные облака — наблюдение невозможно";
+          } else if (wNow.eff >= 75) {
+            verdict = en
+              ? "⛔ sky overcast — satellites obscured"
+              : "⛔ небо затянуто — спутники не видны";
+          } else if (wNow.eff >= 45) {
+            verdict = en
+              ? "⚠️ limited visibility (cloud breaks only)"
+              : "⚠️ видимость ограниченная (только в просветах)";
+          } else if (wNow.eff >= 22) {
+            verdict = isTwilight
+              ? (en ? "👀 bright sats visible (light clouds)" : "👀 видны яркие КА (лёгкая облачность)")
+              : (en ? "👀 good viewing (light clouds)" : "👀 хорошие условия (лёгкая облачность)");
+          } else {
+            verdict = isTwilight
+              ? (en ? "✨ bright sats clearly visible" : "✨ отлично видны яркие КА")
+              : (en ? "✨ excellent viewing (clear dark sky)" : "✨ отличные условия для наблюдений");
+          }
+
+          statusEl.textContent = `${skyIcon} (${wNow.eff}%) · ${wNow.temp >= 0 ? "+" : ""}${wNow.temp}°C${timeOfDayTxt ? ` · ${timeOfDayTxt} (${verdict})` : ""}`;
+
+          // Multi-source verification summary
+          const srcs = Array.isArray(wNow.sources) ? wNow.sources : [];
+          const srcList = srcs.map((s) => `${s.name} ${s.eff}%`).join(", ");
+          const srcPrefix = srcs.length >= 2
+            ? (en
+                ? `Verified by ${srcs.length} models (${srcList})`
+                : `Сверено по ${srcs.length} моделям (${srcList})`)
+            : (srcs.length === 1
+                ? (en ? `Source: ${srcList}` : `Источник: ${srcList}`)
+                : (en ? "ECMWF / ICON / GFS" : "Модели ECMWF / ICON / GFS"));
+          const divNote = wNow.divergent
+            ? (en ? " · ⚠️ models diverge (conservative)" : " · ⚠️ модели расходятся (осторожный прогноз)")
+            : "";
+          detailEl.textContent = en
+            ? `${srcPrefix} · Low clouds: ${wNow.low}% · Precip: ${wNow.precip}%${divNote}`
+            : `${srcPrefix} · Нижний ярус: ${wNow.low}% · Осадки: ${wNow.precip}%${divNote}`;
         } else {
-          statusEl.textContent = `Метеопрогноз загружен · ${sunTxt}`;
+          statusEl.textContent = en
+            ? `Weather loaded${timeOfDayTxt ? ` · ${timeOfDayTxt}` : ""}`
+            : `Метеопрогноз загружен${timeOfDayTxt ? ` · ${timeOfDayTxt}` : ""}`;
         }
 
         const clearWins = window.ObserverSkyComm.findClearNightWindows(
@@ -1699,22 +2009,36 @@
         );
         if (clearWins.length > 0) {
           const items = clearWins.slice(0, 3).map((cw) => {
-            const t0 = formatLocalTimeRu(cw.startMs, pinState.lon);
-            const t1 = formatLocalTimeRu(cw.endMs, pinState.lon);
-            return `<strong>${t0.dayLabel} ${t0.hhmm}–${t1.hhmm}</strong> (облака ~${cw.minCloud}%)`;
+            const t0 = formatLocalTimeRu(cw.startMs, pinState.lon, pinState.lat);
+            const t1 = formatLocalTimeRu(cw.endMs, pinState.lon, pinState.lat);
+            return en
+              ? `<strong>${t0.dayLabel} ${t0.hhmm}–${t1.hhmm}</strong> (clouds ~${cw.minCloud}%)`
+              : `<strong>${t0.dayLabel} ${t0.hhmm}–${t1.hhmm}</strong> (облака ~${cw.minCloud}%)`;
           });
-          winEl.innerHTML = `✨ <strong>Ближайшие ночные прояснения:</strong> ${items.join(" · ")}`;
+          winEl.innerHTML = en
+            ? `✨ <strong>Upcoming clear night windows:</strong> ${items.join(" · ")}`
+            : `✨ <strong>Ближайшие ночные прояснения:</strong> ${items.join(" · ")}`;
         } else {
-          winEl.innerHTML = `☁️ На ближайшие ночи плотная облачность — ловите редкие просветы по радару осадков.`;
+          winEl.innerHTML = en
+            ? `☁️ Dense cloud cover over the next few nights — watch for brief clearings on the live radar.`
+            : `☁️ На ближайшие ночи плотная облачность — ловите редкие просветы по радару осадков.`;
         }
       } else {
-        statusEl.textContent = sunTxt || "Автономный астрономический расчёт";
-        detailEl.textContent = "Оффлайн-режим: расчёт пролётов без онлайн-сводки облачности";
+        const offlineNote = isDay
+          ? (en ? "not visible to naked eye" : "глазом не видно")
+          : (en ? "dark sky — check clouds locally" : "тёмное небо — проверьте облачность");
+        statusEl.textContent = timeOfDayTxt
+          ? `${timeOfDayTxt} (${offlineNote})`
+          : (en ? "Offline astronomical calculation" : "Автономный астрономический расчёт");
+        detailEl.textContent = en
+          ? "Offline mode: pass predictions computed without live multi-source cloud check"
+          : "Оффлайн-режим: расчёт пролётов без онлайн-проверки облачности";
         winEl.innerHTML = "";
       }
     }
 
     function renderPasses7dList() {
+      const en = isEn();
       const listEl = document.getElementById("pin-passes-list");
       let passes = pinState.passes7d || [];
       if (pinState.onlyClearPasses) {
@@ -1726,8 +2050,12 @@
           <div class="pin-sat-row" style="cursor:default;">
             <div class="pin-row-meta">
               ${pinState.onlyClearPasses
-                ? "В ближайшие 7 дней нет ночных пролётов с ясной погодой — снимите галочку «Только с прояснением», чтобы увидеть все пролёты."
-                : "В ближайшие 7 дней над этой широтой нет ночных освещённых пролётов ярких КА (например, идёт полярный день или полярная ночь)."}
+                ? (en
+                    ? "No clear-sky night passes in the next 7 days — uncheck \"Clear skies only\" to view all passes."
+                    : "В ближайшие 7 дней нет ночных пролётов с ясной погодой — снимите галочку «Только с прояснением», чтобы увидеть все пролёты.")
+                : (en
+                    ? "No illuminated night passes of bright satellites over this latitude in the next 7 days (e.g., polar day or polar night)."
+                    : "В ближайшие 7 дней над этой широтой нет ночных освещённых пролётов ярких КА (например, идёт полярный день или полярная ночь).")}
             </div>
           </div>
         `;
@@ -1735,27 +2063,40 @@
       }
 
       listEl.innerHTML = passes.slice(0, 26).map((p, idx) => {
-        const tMax = formatLocalTimeRu(p.maxMs, pinState.lon);
-        let wBadge = `<span class="pin-row-badge ideal">Яркий пролёт</span>`;
+        const tMax = formatLocalTimeRu(p.maxMs, pinState.lon, pinState.lat);
+        const pName = dispSatName(p.name);
+        const i18n = window.OrbitaI18n;
+        const maxComp = i18n ? i18n.compass(p.maxCompass) : p.maxCompass;
+        const riseComp = i18n ? i18n.compass(p.riseCompass) : p.riseCompass;
+        const setComp = i18n ? i18n.compass(p.setCompass) : p.setCompass;
+        let wBadge = `<span class="pin-row-badge ideal">${en ? "Bright pass" : "Яркий пролёт"}</span>`;
         if (p.weatherTier === "ideal") {
-          wBadge = `<span class="pin-row-badge ideal">🌟 Ясно (${p.weather.eff}%)</span>`;
+          wBadge = `<span class="pin-row-badge ideal">🌟 ${en ? "Clear" : "Ясно"} (${p.weather.eff}%)</span>`;
         } else if (p.weatherTier === "partly") {
-          wBadge = `<span class="pin-row-badge partly">🌤 Облака ${p.weather.eff}%</span>`;
+          wBadge = `<span class="pin-row-badge partly">🌤 ${en ? "Clouds" : "Облака"} ${p.weather.eff}%</span>`;
         } else if (p.weatherTier === "cloudy") {
-          wBadge = `<span class="pin-row-badge cloudy">☁️ Пасмурно ${p.weather.eff}%</span>`;
+          wBadge = `<span class="pin-row-badge cloudy">☁️ ${en ? "Overcast" : "Пасмурно"} ${p.weather.eff}%</span>`;
         }
-        const eclTxt = p.eclipseEntryPt ? ` · 🌑 Уйдёт в тень на ${Math.round(p.eclipseEntryPt.elDeg)}° (${p.eclipseEntryPt.compass})` : "";
+        const eclComp = p.eclipseEntryPt && i18n ? i18n.compass(p.eclipseEntryPt.compass) : (p.eclipseEntryPt?.compass || "");
+        const eclTxt = p.eclipseEntryPt
+          ? (en
+              ? ` · 🌑 Enters shadow at ${Math.round(p.eclipseEntryPt.elDeg)}° (${eclComp})`
+              : ` · 🌑 Уйдёт в тень на ${Math.round(p.eclipseEntryPt.elDeg)}° (${eclComp})`)
+          : "";
         const isIss = p.norad === 25544;
-        const appColor = p.appearance?.colorHex || "#ffe680";
-        const appHint = p.appearance?.hint || "";
+        const liveApp = window.ObserverSkyComm && typeof window.ObserverSkyComm.describeVisualAppearance === "function"
+          ? window.ObserverSkyComm.describeVisualAppearance(sys, p.satIdx, p.mag, true)
+          : p.appearance;
+        const appColor = liveApp?.colorHex || "#ffe680";
+        const appHint = liveApp?.hint || "";
         return `
           <div class="pin-pass-card ${pinState.selectedPassIdx === idx ? "active" : ""}" data-pidx="${idx}">
             <div class="pin-row-top">
-              <span class="pin-row-name">${isIss ? "⭐ " : ""}${tMax.dayLabel}, ${tMax.hhmm} — ${p.name}</span>
+              <span class="pin-row-name">${isIss ? "⭐ " : ""}${tMax.dayLabel}, ${tMax.hhmm} — ${escapeHtml(pName)}</span>
               ${wBadge}
             </div>
             <div class="pin-row-meta">
-              Макс. высота <strong>${p.maxEl}° (${p.maxCompass})</strong> · ${p.riseCompass} → ${p.setCompass} · ${p.durationMin} мин · блеск <strong>${p.mag.toFixed(1)}m</strong>${eclTxt}
+              ${en ? "Max el." : "Макс. высота"} <strong>${p.maxEl}° (${maxComp})</strong> · ${riseComp} → ${setComp} · ${p.durationMin} ${en ? "min" : "мин"} · ${en ? "mag" : "блеск"} <strong>${p.mag.toFixed(1)}m</strong>${eclTxt}
               ${appHint ? `<br/><span style="color:#d8e9ff;"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${appColor};box-shadow:0 0 6px ${appColor};margin-right:5px;vertical-align:middle;"></i>${appHint}</span>` : ""}
             </div>
           </div>
@@ -1767,6 +2108,7 @@
           const pIdx = parseInt(card.dataset.pidx, 10);
           pinState.selectedPassIdx = pIdx;
           const chosen = passes[pIdx];
+          const chosenName = dispSatName(chosen.name);
           renderPasses7dList();
 
           // Show trajectory arc on Starry Sky Dome & offer 1-click time jump!
@@ -1774,21 +2116,29 @@
             skyDome.activePass = chosen;
             setPanelOpen(inspector, false, "block");
             setPanelOpen(skyDomeCard, true, "flex");
-            const tMax = formatLocalTimeRu(chosen.maxMs, pinState.lon);
+            const tMax = formatLocalTimeRu(chosen.maxMs, pinState.lon, pinState.lat);
             const banner = document.getElementById("sky-dome-pass-banner");
             banner.style.display = "flex";
-            banner.innerHTML = `
-              <span>Дуга: <strong>${chosen.name}</strong> (${tMax.dayLabel} ${tMax.hhmm}, макс. ${chosen.maxEl}°)</span>
-              <button class="pin-mini-btn js-jump-pass-time">⏱ Смотреть пролёт</button>
-            `;
+            banner.innerHTML = en
+              ? `
+                <span>Arc: <strong>${escapeHtml(chosenName)}</strong> (${tMax.dayLabel} ${tMax.hhmm}, max ${chosen.maxEl}°)</span>
+                <button class="pin-mini-btn js-jump-pass-time">⏱ Watch pass</button>
+              `
+              : `
+                <span>Дуга: <strong>${escapeHtml(chosenName)}</strong> (${tMax.dayLabel} ${tMax.hhmm}, макс. ${chosen.maxEl}°)</span>
+                <button class="pin-mini-btn js-jump-pass-time">⏱ Смотреть пролёт</button>
+              `;
             banner.querySelector(".js-jump-pass-time").addEventListener("click", () => {
               simTimeMs = chosen.riseMs;
               speedMult = 20.0;
               isPaused = false;
+              forcePropagateOnce = true;
               playBtn.textContent = "❚❚";
               document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", b.dataset.speed === "20"));
               selectSatellite(chosen.satIdx, false, false);
-              showToast(`⏱ Перенесено на восход ${chosen.name} (скорость 20×)`);
+              showToast(isEn()
+                ? `⏱ Jumped to ${chosenName} rise (20× speed)`
+                : `⏱ Перенесено на восход ${chosenName} (скорость 20×)`);
             });
           }
         });
@@ -1797,42 +2147,48 @@
 
     function updateLivePinUI() {
       if (currentTopView !== "pin" || !engine.userLocation || !window.ObserverSkyComm) return;
+      const en = isEn();
       const jd = window.OrbitalMath.msToJulianDate(simTimeMs);
       const scan = window.ObserverSkyComm.scanOverheadNow(sys, pinState.lat, pinState.lon, jd);
       pinState.lastScan = scan;
 
-      applyFilters();
+      applyFilters(true);
 
       if (pinState.tab === "sky") {
+        renderWeatherCardUI();
         const listToShow = pinState.scope === "visible"
           ? scan.above.filter((s) => s.norad === 25544 || (s.sunlit && s.mag <= 4.5))
           : scan.above;
-        document.getElementById("pin-now-count").textContent = `${listToShow.length} КА`;
+        document.getElementById("pin-now-count").textContent = `${listToShow.length} ${en ? "sats" : "КА"}`;
         const overEl = document.getElementById("pin-overhead-list");
         if (listToShow.length === 0) {
           overEl.innerHTML = `<div class="pin-sat-row"><div class="pin-row-meta">${
             pinState.scope === "visible"
-              ? "Сейчас над точкой нет освещённых ярких спутников — переключитесь на «Сейчас над точкой», чтобы увидеть все пролетающие КА"
-              : "Сейчас над точкой (>25°) нет активных КА"
+              ? (en
+                  ? "No sunlit bright satellites overhead right now — switch to \"Overhead Now\" to see all active spacecraft."
+                  : "Сейчас над точкой нет освещённых ярких спутников — переключитесь на «Сейчас над точкой», чтобы увидеть все пролетающие КА")
+              : (en
+                  ? "No active satellites above 25° elevation right now."
+                  : "Сейчас над точкой (>25°) нет активных КА")
           }</div></div>`;
         } else {
           overEl.innerHTML = listToShow.slice(0, 18).map((s) => {
             const flag = (COUNTRY_NAMES[s.country] || s.country).split(" ")[0];
             const visBadge = s.nakedEyeNow
-              ? `<span class="pin-row-badge eye">👁 Виден глазом (${s.mag.toFixed(1)}m)</span>`
+              ? `<span class="pin-row-badge eye">👁 ${en ? "Naked eye" : "Виден глазом"} (${s.mag.toFixed(1)}m)</span>`
               : (s.sunlit
-                  ? `<span class="pin-row-badge partly">☀️ Освещён · выс. ${Math.round(s.elDeg)}°</span>`
-                  : `<span class="pin-row-badge cloudy">🌑 В тени · выс. ${Math.round(s.elDeg)}°</span>`);
+                  ? `<span class="pin-row-badge partly">☀️ ${en ? "Sunlit · el." : "Освещён · выс."} ${Math.round(s.elDeg)}°</span>`
+                  : `<span class="pin-row-badge cloudy">🌑 ${en ? "In shadow · el." : "В тени · выс."} ${Math.round(s.elDeg)}°</span>`);
             const appColor = s.appearance?.colorHex || "#d8e8ff";
             const appHint = s.appearance?.hint || "";
             return `
               <div class="pin-sat-row" data-sidx="${s.index}">
                 <div class="pin-row-top">
-                  <span class="pin-row-name">${flag} ${s.name}</span>
+                  <span class="pin-row-name">${flag} ${dispSatName(s.name)}</span>
                   ${visBadge}
                 </div>
                 <div class="pin-row-meta">
-                  Компас: <strong>${s.compass} (${Math.round(s.azDeg)}°)</strong> · Высота: <strong>${Math.round(s.elDeg)}°</strong> · ${s.altKm.toLocaleString("ru-RU")} км · ${s.role}
+                  ${en ? "Compass" : "Компас"}: <strong>${s.compass} (${Math.round(s.azDeg)}°)</strong> · ${en ? "El." : "Высота"}: <strong>${Math.round(s.elDeg)}°</strong> · ${s.altKm.toLocaleString(nLoc())} ${en ? "km" : "км"} · ${s.role}
                   ${appHint ? `<br/><span style="color:#d8e9ff;"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${appColor};box-shadow:0 0 6px ${appColor};margin-right:5px;vertical-align:middle;"></i>${appHint}</span>` : ""}
                 </div>
               </div>
@@ -1850,20 +2206,22 @@
         if (skyDome && skyDomeCard.classList.contains("open")) {
           skyDome.render(scan, engine.selectedIdx);
           const shownCnt = skyDome.lastRenderedCount || 0;
-          document.getElementById("sky-dome-subtitle").textContent =
-            `${pinState.title} · Видимых на куполе: ${shownCnt} КА (выше 25°: ${scan.above.length})`;
+          const placeTitle = window.OrbitaI18n ? window.OrbitaI18n.cityLabel(pinState.title) : pinState.title;
+          document.getElementById("sky-dome-subtitle").textContent = en
+            ? `${placeTitle} · Visible on dome: ${shownCnt} sats (above 25°: ${scan.above.length})`
+            : `${placeTitle} · Видимых на куполе: ${shownCnt} КА (выше 25°: ${scan.above.length})`;
         }
       } else {
         // Radio Telecom & GNSS Navigation Live Snapshot
         const comm = window.ObserverSkyComm.computeCommSnapshot(sys, pinState.lat, pinState.lon, jd);
         const bk = comm.buckets;
         const cards = [
-          { key: "buro1440", title: "⚡ Бюро 1440 («Рассвет»)", b: bk.buro1440, mask: ">15°" },
-          { key: "starlink", title: "🛰️ SpaceX Starlink",      b: bk.starlink, mask: ">20°" },
-          { key: "oneweb",   title: "🌐 Eutelsat OneWeb",      b: bk.oneweb,   mask: ">15°" },
-          { key: "geo",      title: "📡 ГСО (Экспресс / Ямал)", b: bk.geo,      mask: ">8°" },
-          { key: "heo_ru",   title: "❄️ Арктика-М (Молния)",    b: bk.heo_ru,   mask: ">15°" },
-          { key: "glonass",  title: "🧭 ГЛОНАСС (РФ)",          b: bk.glonass,  mask: ">15°" }
+          { key: "buro1440", title: en ? "⚡ Buro 1440 (Rassvet)" : "⚡ Бюро 1440 («Рассвет»)", b: bk.buro1440, mask: ">15°" },
+          { key: "starlink", title: "🛰️ SpaceX Starlink",                                      b: bk.starlink, mask: ">20°" },
+          { key: "oneweb",   title: "🌐 Eutelsat OneWeb",                                      b: bk.oneweb,   mask: ">15°" },
+          { key: "geo",      title: en ? "📡 GEO (Express / Yamal)" : "📡 ГСО (Экспресс / Ямал)", b: bk.geo,    mask: ">8°" },
+          { key: "heo_ru",   title: en ? "❄️ Arktika-M (Molniya)" : "❄️ Арктика-М (Молния)",     b: bk.heo_ru,   mask: ">15°" },
+          { key: "glonass",  title: en ? "🧭 GLONASS (Russia)" : "🧭 ГЛОНАСС (РФ)",              b: bk.glonass,  mask: ">15°" }
         ];
 
         const activeBucket = bk[pinState.activeCommGroup] || bk.buro1440;
@@ -1873,19 +2231,23 @@
         cardsEl.innerHTML = cards.map((c) => {
           const cnt = c.b.count;
           const pingStr = c.b.pingMs !== null && c.b.pingMs !== undefined
-            ? `~${c.b.pingMs} мс`
-            : (c.key === "glonass" && cnt > 0 ? `макс. ${Math.round(c.b.maxEl)}°` : "нет КА");
+            ? `~${c.b.pingMs} ${en ? "ms" : "мс"}`
+            : (c.key === "glonass" && cnt > 0
+                ? `${en ? "max" : "макс."} ${Math.round(c.b.maxEl)}°`
+                : (en ? "no sats" : "нет КА"));
           const statusSub = cnt > 0
-            ? `На связи (${c.mask}): макс. ${Math.round(c.b.maxEl)}° · ${Math.round(c.b.minSlantKm).toLocaleString("ru-RU")} км`
+            ? (en
+                ? `In view (${c.mask}): max ${Math.round(c.b.maxEl)}° · ${Math.round(c.b.minSlantKm).toLocaleString("en-US")} km`
+                : `На связи (${c.mask}): макс. ${Math.round(c.b.maxEl)}° · ${Math.round(c.b.minSlantKm).toLocaleString("ru-RU")} км`)
             : (c.key === "geo" && Math.abs(pinState.lat) > 76
-                ? "ГСО скрыта за кривизной Земли!"
-                : "Ожидание пролёта следующего КА");
+                ? (en ? "GEO belt below Earth's horizon!" : "ГСО скрыта за кривизной Земли!")
+                : (en ? "Waiting for next satellite pass" : "Ожидание пролёта следующего КА"));
           return `
             <div class="pin-comm-card ${pinState.activeCommGroup === c.key ? "active" : ""}" data-ckey="${c.key}">
               <div class="pin-comm-title">
                 <span>${c.title}</span>
               </div>
-              <div class="pin-comm-val">${cnt} КА · <span style="color:#7ef7b8; font-size:12.5px;">${pingStr}</span></div>
+              <div class="pin-comm-val">${cnt} ${en ? "sats" : "КА"} · <span style="color:#7ef7b8; font-size:12.5px;">${pingStr}</span></div>
               <div class="pin-comm-sub">${statusSub}</div>
             </div>
           `;
@@ -1902,18 +2264,33 @@
         const gnssEl = document.getElementById("pin-gnss-box");
         const dop = comm.dop;
         const qual = !dop
-          ? "Недостаточно КА (<4)"
-          : (dop.pdop < 1.8 ? "Идеальная геометрия (БПЛА / геодезия)" : dop.pdop < 3.0 ? "Хорошая точность" : "Умеренная точность");
-        gnssEl.innerHTML = `
-          <div style="color:#fff; font-weight:600; display:flex; justify-content:space-between;">
-            <span>🧭 Навигация ГЛОНАСС + GPS (>15°)</span>
-            <span style="color:#3df094; font-family:var(--font-mono);">${bk.gnssAll.count} КА (РФ: ${bk.glonass.count})</span>
-          </div>
-          <div style="margin-top:3px;">
-            Статус: <strong style="color:#eafff4;">${qual}</strong>${comm.estPosAccuracyM ? ` · Оценка СКО: <strong>~${comm.estPosAccuracyM} м</strong>` : ""}
-          </div>
-          ${dop ? `<div style="margin-top:2px; font-family:var(--font-mono); font-size:11px; color:#9ceeff;">GDOP ${dop.gdop.toFixed(2)} · PDOP ${dop.pdop.toFixed(2)} · HDOP ${dop.hdop.toFixed(2)}</div>` : ""}
-        `;
+          ? (en ? "Insufficient sats (<4)" : "Недостаточно КА (<4)")
+          : (dop.pdop < 1.8
+              ? (en ? "Ideal geometry (UAV / survey-grade)" : "Идеальная геометрия (БПЛА / геодезия)")
+              : dop.pdop < 3.0
+                ? (en ? "Good accuracy" : "Хорошая точность")
+                : (en ? "Moderate accuracy" : "Умеренная точность"));
+        gnssEl.innerHTML = en
+          ? `
+            <div style="color:#fff; font-weight:600; display:flex; justify-content:space-between;">
+              <span>🧭 GNSS Navigation: GLONASS + GPS (>15°)</span>
+              <span style="color:#3df094; font-family:var(--font-mono);">${bk.gnssAll.count} sats (GLONASS: ${bk.glonass.count})</span>
+            </div>
+            <div style="margin-top:3px;">
+              Status: <strong style="color:#eafff4;">${qual}</strong>${comm.estPosAccuracyM ? ` · Est. CEP: <strong>~${comm.estPosAccuracyM} m</strong>` : ""}
+            </div>
+            ${dop ? `<div style="margin-top:2px; font-family:var(--font-mono); font-size:11px; color:#9ceeff;">GDOP ${dop.gdop.toFixed(2)} · PDOP ${dop.pdop.toFixed(2)} · HDOP ${dop.hdop.toFixed(2)}</div>` : ""}
+          `
+          : `
+            <div style="color:#fff; font-weight:600; display:flex; justify-content:space-between;">
+              <span>🧭 Навигация ГЛОНАСС + GPS (>15°)</span>
+              <span style="color:#3df094; font-family:var(--font-mono);">${bk.gnssAll.count} КА (РФ: ${bk.glonass.count})</span>
+            </div>
+            <div style="margin-top:3px;">
+              Статус: <strong style="color:#eafff4;">${qual}</strong>${comm.estPosAccuracyM ? ` · Оценка СКО: <strong>~${comm.estPosAccuracyM} м</strong>` : ""}
+            </div>
+            ${dop ? `<div style="margin-top:2px; font-family:var(--font-mono); font-size:11px; color:#9ceeff;">GDOP ${dop.gdop.toFixed(2)} · PDOP ${dop.pdop.toFixed(2)} · HDOP ${dop.hdop.toFixed(2)}</div>` : ""}
+          `;
       }
     }
 
@@ -1922,42 +2299,81 @@
     // -------------------------------------------------------------------------
     function updateAltitudeScaleLabels() {
       const projs = engine.getScaleLabelProjections();
+      const projCount = typeof engine._scaleProjCount === "number" ? engine._scaleProjCount : projs.length;
       for (let i = 0; i < altTagPool.length; i++) {
         const el = altTagPool[i];
-        if (i < projs.length) {
+        if (i < projCount) {
           const p = projs[i];
-          el.style.display = "block";
-          el.style.left = `${p.x.toFixed(1)}px`;
-          el.style.top = `${p.y.toFixed(1)}px`;
+          if (!el._vis) {
+            el.style.display = "block";
+            el._vis = true;
+          }
+          if (el._lx === undefined || Math.abs(el._lx - p.x) > 0.25 || Math.abs(el._ly - p.y) > 0.25) {
+            el._lx = p.x;
+            el._ly = p.y;
+            el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(6px, -50%)`;
+          }
           const lbl = window.OrbitaI18n ? window.OrbitaI18n.altRingLabel(p.label) : p.label;
           if (el.textContent !== lbl) el.textContent = lbl;
-        } else {
+        } else if (el._vis !== false) {
           el.style.display = "none";
+          el._vis = false;
         }
       }
     }
 
-    syncSettingsToEngineAndDOM();
+    syncSettingsToEngineAndDOM(false);
     if (window.OrbitaI18n) syncLanguageUI();
     applyFilters();
     drawSparkline();
     window.addEventListener("resize", drawSparkline);
 
+    // Hot-swap editable standalone .glb models from web/assets/models/ (or lazy offline_bundle.js)
+    if (window.OrbitaGlbLoader && typeof window.OrbitaGlbLoader.loadAllGlbModelsIntoEngine === "function") {
+      window.OrbitaGlbLoader.loadAllGlbModelsIntoEngine(engine, window.SpacecraftLibrary.MODEL_SPECS).then((loaded) => {
+        if (loaded > 0 && currentTopView === "hangar") {
+          renderHangarPanel(engine.hangarModelKey);
+        }
+      });
+    }
+
+    // Pause audio cleanly & prevent frame dt spikes when tab is hidden
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (window.SpaceAudio && musicUserEnabled) window.SpaceAudio.setEnabled(false);
+      } else {
+        lastFramePerf = performance.now();
+        if (speedMult === 1.0 && !isPaused) {
+          simTimeMs = Date.now();
+          forcePropagateOnce = true;
+        }
+        if (window.SpaceAudio && musicUserEnabled) window.SpaceAudio.setEnabled(true);
+      }
+    });
+
     setTimeout(() => triggerTleSync(false), 450);
 
+    const simClockEl = document.getElementById("sim-clock");
     let uiThrottle = 0;
     let pinThrottle = 0;
     function animate(nowPerf) {
-      const dtRealSec = Math.min(0.1, (nowPerf - lastFramePerf) / 1000.0);
+      const rawDtSec = Math.max(0, (nowPerf - lastFramePerf) / 1000.0);
+      const dtRealSec = Math.min(0.1, rawDtSec);
       lastFramePerf = nowPerf;
       const elapsedSec = (nowPerf - appStartPerf) / 1000.0;
 
       if (!isPaused) {
-        simTimeMs += dtRealSec * 1000.0 * speedMult;
+        // Keep 1× Real mode locked to true wall-clock elapsed time even across tab throttling
+        simTimeMs += (speedMult === 1.0 ? rawDtSec : dtRealSec * speedMult) * 1000.0;
       }
 
       const jd = window.OrbitalMath.msToJulianDate(simTimeMs);
-      sys.propagateAll(jd);
+      const shouldPropagate = currentTopView !== "hangar" && (!isPaused || forcePropagateOnce);
+      if (shouldPropagate) {
+        sys.propagateAll(jd);
+        engine.positionsDirty = true;
+        forcePropagateOnce = false;
+      }
       const selState = engine.render(jd, dtRealSec, elapsedSec);
 
       updateAltitudeScaleLabels();
@@ -1974,7 +2390,7 @@
         }
         const d = new Date(simTimeMs);
         const pad = (n) => String(n).padStart(2, "0");
-        document.getElementById("sim-clock").textContent =
+        simClockEl.textContent =
           `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
       }
 
@@ -1983,7 +2399,6 @@
         pinThrottle = 0;
         if (currentTopView === "pin") {
           updateLivePinUI();
-          renderWeatherCardUI();
         }
       }
 

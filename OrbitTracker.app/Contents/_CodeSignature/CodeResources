@@ -8,69 +8,141 @@
 		<data>
 		2QVhM14ktF255smMQvwbAKnoo+w=
 		</data>
-		<key>Resources/web/.DS_Store</key>
-		<data>
-		NW39+8FJG9nSFUNjZon4U4fch3I=
-		</data>
 		<key>Resources/web/assets/SpaceAgeCyrillic.ttf</key>
 		<data>
 		UtH72zl1wa+Ckh/EmRZAxywCYSA=
-		</data>
-		<key>Resources/web/assets/earth_textures.js</key>
-		<data>
-		Ri9/tZNlNCjmlqS4jCtBH1w1VRU=
 		</data>
 		<key>Resources/web/assets/icon.png</key>
 		<data>
 		uGSvlfc8bueM7qdIkR9alEUmSTM=
 		</data>
+		<key>Resources/web/assets/models/buro1440.glb</key>
+		<data>
+		/GJlj7pVUeVaz/VgMDmeEtdrsvM=
+		</data>
+		<key>Resources/web/assets/models/cosmonaut_orlan.glb</key>
+		<data>
+		oZm4mbeOwmY1lXSQIQrXEmEcbM8=
+		</data>
+		<key>Resources/web/assets/models/cubesat.glb</key>
+		<data>
+		sXbxJhqTLw5Zn3Wf3dfo3rgtKvo=
+		</data>
+		<key>Resources/web/assets/models/geo_comms.glb</key>
+		<data>
+		GwZA8uxzkL/MBWFIEjG61XszZQE=
+		</data>
+		<key>Resources/web/assets/models/glonass.glb</key>
+		<data>
+		Ps6wDVnzit+GbMl6ZB6ICtQ5Riw=
+		</data>
+		<key>Resources/web/assets/models/iss.glb</key>
+		<data>
+		ONetY8KbugWAiKWbhcVbD45UZLE=
+		</data>
+		<key>Resources/web/assets/models/leo_flat_comms.glb</key>
+		<data>
+		jR8MuuMu7aklIh8jimp69T1sEjw=
+		</data>
+		<key>Resources/web/assets/models/manifest.json</key>
+		<data>
+		TjpGtwP9OzVhKwPVR0JROSCEKXc=
+		</data>
+		<key>Resources/web/assets/models/oneweb.glb</key>
+		<data>
+		AHOc6jXD1CEGNzviD00hYqm4w3Y=
+		</data>
+		<key>Resources/web/assets/models/russian_eo.glb</key>
+		<data>
+		72DpujBW2qFP/GKGAqpqyM3ziBE=
+		</data>
+		<key>Resources/web/assets/models/starlink.glb</key>
+		<data>
+		IOQ8N53bpZSBdCy08wMw4+t2EKw=
+		</data>
+		<key>Resources/web/assets/models/telescope.glb</key>
+		<data>
+		uKbqr9KBWtWb2c2ZBuIaIyqmAAM=
+		</data>
+		<key>Resources/web/assets/models/tiangong.glb</key>
+		<data>
+		tT67hnzcsE4hN4OwoykigPtVlXM=
+		</data>
+		<key>Resources/web/assets/offline_bundle.js</key>
+		<data>
+		KisgJ+rdR8FvelUqJcAeHpTNWjE=
+		</data>
+		<key>Resources/web/assets/textures/earth_day_8k.jpg</key>
+		<data>
+		3bvtg06C590BzR5iwlJqZqqslDE=
+		</data>
+		<key>Resources/web/assets/textures/earth_maps_4k.jpg</key>
+		<data>
+		L4JPdN5eI2ymVcQCmQyiuFcaHMA=
+		</data>
+		<key>Resources/web/assets/textures/earth_night_8k.jpg</key>
+		<data>
+		zYDKFDcYEv5Z3xTV+bH9oZ94q1U=
+		</data>
 		<key>Resources/web/css/styles.css</key>
 		<data>
-		q1hSS/6NSHI4zFLlbn2cXCc3jrc=
+		tHfpL/gbtsYjnfTbEQPMEWydST4=
 		</data>
 		<key>Resources/web/data/catalog.js</key>
 		<data>
-		HUF92u8cFfZRmvTYP4KFCmVpLu8=
+		sFqAx2nP6eA4IkZfFE7YxSAb7eU=
+		</data>
+		<key>Resources/web/data/spacecraft_specs.js</key>
+		<data>
+		Z6GCm1XtrWTHyHz+KF2H0P0HxNM=
 		</data>
 		<key>Resources/web/index.html</key>
 		<data>
-		xDjqT+BLqCCaYjq6ueu54PIjPBQ=
+		bLIfTmsRwRmqXLsoZit5X0JgGHg=
 		</data>
 		<key>Resources/web/js/app.js</key>
 		<data>
-		x6aLg+yPRSD6KkdNhhIm7+ayoo8=
+		pg+gREL1m6C14+Sm41YRJ+Ix31w=
 		</data>
 		<key>Resources/web/js/filter_dossiers.js</key>
 		<data>
 		fvlxjmPV8+df4kUXO2Fy5qpNGVY=
 		</data>
+		<key>Resources/web/js/glb_loader.js</key>
+		<data>
+		96j1WK6rQm2puwrJq1DAV8D1T3c=
+		</data>
 		<key>Resources/web/js/i18n.js</key>
 		<data>
-		+znPro+TjxURiFASjMxdYD7Jgg4=
+		xqYjaP2DRF40h38JfnwkMkHrpi4=
 		</data>
 		<key>Resources/web/js/observer_sky_comm.js</key>
 		<data>
-		+ElOuPEm4rbS8plUj4euYcgk6aE=
+		khQFhTG30SPHRKqhd7Zja6PKlCA=
 		</data>
 		<key>Resources/web/js/propagator.js</key>
 		<data>
-		H1+UhgyWEJjPuXzmGK1o4osCSEk=
+		tfFrNTb5i935imgFqg6jkqNPalw=
+		</data>
+		<key>Resources/web/js/shaders.js</key>
+		<data>
+		q4nYoJDnGAp8YeXad3jC5UfbzqA=
 		</data>
 		<key>Resources/web/js/space_audio.js</key>
 		<data>
-		4nJuFsOP/Rdm+Faq6x5DNtSJ53Q=
+		KdQLnnVDEOdkP/LROG25fSXouOg=
 		</data>
 		<key>Resources/web/js/spacecraft_models.js</key>
 		<data>
-		cHg9TaCc1lOjQyG1UU6UIE5VRNs=
+		7UfO40idG/WTi308F3ggGMq/i3s=
 		</data>
 		<key>Resources/web/js/tle_sync.js</key>
 		<data>
-		AFBy4r0P9TI79KwG6ssPTkalrmA=
+		0eT8+w4bdR2OxcW1T+p9GV5wq7c=
 		</data>
 		<key>Resources/web/js/webgl_engine.js</key>
 		<data>
-		ThmaQ2NjOwJWhHDedVw50TAIsNg=
+		9aaWGRm7+AJx1pVeCL6/fINL4dY=
 		</data>
 		<key>Resources/web/manifest.webmanifest</key>
 		<data>
@@ -78,7 +150,7 @@
 		</data>
 		<key>Resources/web/sw.js</key>
 		<data>
-		sSmqHTJ/2H13ifqc6azE8k+65Yg=
+		PXFB3lebVoATmc0VWKwalDkEvCc=
 		</data>
 	</dict>
 	<key>files2</key>
@@ -97,13 +169,6 @@
 			5jhotxUgEfi9ySnlka7xMwzOV2dbOjvKD4WS9LzkmgY=
 			</data>
 		</dict>
-		<key>Resources/web/assets/earth_textures.js</key>
-		<dict>
-			<key>hash2</key>
-			<data>
-			n3MUtEtFNRtGcM+HXJKL1KiUC2e6u8OG5ek7NHR2EMY=
-			</data>
-		</dict>
 		<key>Resources/web/assets/icon.png</key>
 		<dict>
 			<key>hash2</key>
@@ -111,32 +176,158 @@
 			FRS/Q1us2NROE9zXpJseEGC7DTgmcOfraF6JMnwIzB0=
 			</data>
 		</dict>
+		<key>Resources/web/assets/models/buro1440.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			o14TSHtW9yc9Vs0JL1EwvImIRZstoCnAgxhgLOBcbTg=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/cosmonaut_orlan.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			GPTPvkhjVsu1Vvh4Qccp+HUySHCPv4bT2ggLOhfwSrk=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/cubesat.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			gCXTmLCz8WTYc3H7ZmyLqhhNuxmNthn/K0wCgk2zedw=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/geo_comms.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			9tzbWUdQuC/pN0UNi5CyT2zDG+LTlyGFQsj4kZgvsUU=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/glonass.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			UnLISdYb8rN7TScL8in52N+LOi1lylt4ZvMVpfF8KRE=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/iss.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			SGae5zTLiro7jGld++gt+LeNY9ktxkdHrWHOfSrRZ7M=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/leo_flat_comms.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			L5aItxdVXVbCRzXlue/8Y+hjuYrjQTfByS2q5b9V5rQ=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/manifest.json</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			KnY6YNGqhTeDiVAoc3rmxR97L8/ka0R/h0dIt6inoHQ=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/oneweb.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			yy2z7Vv8AEVMvM1z7i/f9IRGbP+FakWKEny8j+woD94=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/russian_eo.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			No8kD64s4hkzJ33G4CbU70eby5a2gsd3AnhJjZqTcZA=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/starlink.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			pqbGHYU9DJebXF9raVphUs9YxzQ1kBcfcqzhHo2GaVk=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/telescope.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			U7daShqfQR5rMo572aNola2/3hujXUftbHh2aa8VOmw=
+			</data>
+		</dict>
+		<key>Resources/web/assets/models/tiangong.glb</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			JVHLS6NXzGperkl8EYppauPl1HyupV5IBYYnzmqmlvY=
+			</data>
+		</dict>
+		<key>Resources/web/assets/offline_bundle.js</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			+Rjua6VxKczTBWH08+dll8m8oBMJzaQbct8Rcul3c/k=
+			</data>
+		</dict>
+		<key>Resources/web/assets/textures/earth_day_8k.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			iKsGC259JBz8WQxp9Sj6srMke3ONQBJMtZCZmm/kSrw=
+			</data>
+		</dict>
+		<key>Resources/web/assets/textures/earth_maps_4k.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			vqoa0MeYktsX2rRDyhQLh20/OdKgAReHGp0NOrDUHBw=
+			</data>
+		</dict>
+		<key>Resources/web/assets/textures/earth_night_8k.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			mJToOlhaIsHEJefKT5h6m6Ylvwjs7kXTydysrjwq1fc=
+			</data>
+		</dict>
 		<key>Resources/web/css/styles.css</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			5mZuIYaqNQBT2cBc+nvrdGLI57zjZN9q0TxZKMWNwdU=
+			qXy2VaAFIQ1oHyYOPz9trS+Tce2xYoGV477YLU/xPB8=
 			</data>
 		</dict>
 		<key>Resources/web/data/catalog.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			dhPh6g0VKQYXbhbiDEGTRaJBm/P9FyVOTfSf4hZCOJU=
+			ydrkWQN8fIS7HdwedHYBticZNfgEGepURt3lwjGBFWc=
+			</data>
+		</dict>
+		<key>Resources/web/data/spacecraft_specs.js</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			yuf6nlSdPNOXnoSu2wDIecXAU45bnJnbFwirRTInsWQ=
 			</data>
 		</dict>
 		<key>Resources/web/index.html</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			izDvq3B3LYkmvhQ2oy02wHICsEm/flnRHb5NLnbDQUw=
+			jfd16isueyEwtg5I1LbXwEh3urVsLsANcNHcZc6HVEs=
 			</data>
 		</dict>
 		<key>Resources/web/js/app.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			yNplVbg7jcLJTPaiGLht0POO7p65g2REx1kKecHYp5c=
+			10EAdvYnnkMcwICBU4VTe65gyvg1GgBeaqtBwfwnV8U=
 			</data>
 		</dict>
 		<key>Resources/web/js/filter_dossiers.js</key>
@@ -146,53 +337,67 @@
 			ymoim4GSne+PlnLi1+XKI3o1YgroWPj5xh+d9rGg/mA=
 			</data>
 		</dict>
+		<key>Resources/web/js/glb_loader.js</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			1yp8Yxy566BMeLzBaVNmux9svBb83ou57zxdIG/zgRE=
+			</data>
+		</dict>
 		<key>Resources/web/js/i18n.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			2z1cEAyzelnjVylSpalE+Jn3VAovzEPBxsZcCXlYn2Y=
+			H/Rdei3pZySxdlUsdnhqaXJKh7LUVsrv5XqxFsNj/us=
 			</data>
 		</dict>
 		<key>Resources/web/js/observer_sky_comm.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			WmNojabTeA6z7lhBYanofUfiylPox5EYCtu4TsIglkg=
+			sCV2xXb3Kr+dOg0d6q38MAsNPd46X2N0RfxJk/cUWuU=
 			</data>
 		</dict>
 		<key>Resources/web/js/propagator.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			Gtb+HvKZ7yZZYKPUFR6Yc6x5fPrw4mFvEYkwN2EmNWk=
+			YbTnJLKwaQp5jccyNRA1MU+gTadhKCA7cwbq1mdpsWM=
+			</data>
+		</dict>
+		<key>Resources/web/js/shaders.js</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			cmpWL4S6LxvQCsgJDoXdK18NN1CtryBGIhSyS64ibSo=
 			</data>
 		</dict>
 		<key>Resources/web/js/space_audio.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			d9Io+XY0Me21CpvLohds0/y7rtDipSNu6kgXqk5k52c=
+			vSH78m0Xn7LpK5JbjV1O4myVJ8PLNC4S+6CtMlPPYAg=
 			</data>
 		</dict>
 		<key>Resources/web/js/spacecraft_models.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			D+RK5chYdqGV3QQoklWHQq151x9FIXlIQp3JO19pr2o=
+			1wA1CPK838NDrYimzkc9Po8iPpAF1FyK6vVozyjrzTU=
 			</data>
 		</dict>
 		<key>Resources/web/js/tle_sync.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			Lptjfcif7aYb91xer6QvjhqNG1yCAcywz09shkw4wrU=
+			9/mJGfVzvocKl46eIWjn+T/nnqWXGphY67aYJdQxASc=
 			</data>
 		</dict>
 		<key>Resources/web/js/webgl_engine.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			pMsd5v6Gt88CdwAc2qRl8PYUEXdIi3EQt2Gr6oY4e9E=
+			YrCHnQ2NPps8eTFu4BPOoOMLDB2zUSALKFgWGTjojyQ=
 			</data>
 		</dict>
 		<key>Resources/web/manifest.webmanifest</key>
@@ -206,7 +411,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			QGUaFIPlur4aV8Uqr52TQbSbPJldJEe1LlUiXDO5jls=
+			8KY3OoVmkNSLHxLaFQz1a4YbuQW1dxoQfywdptFeTNU=
 			</data>
 		</dict>
 	</dict>

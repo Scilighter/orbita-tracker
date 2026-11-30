@@ -208,13 +208,29 @@
   }
 
   function azimuthToCompassRu(azDeg) {
-    const dirs = ["С", "ССВ", "СВ", "ВСВ", "В", "ВЮВ", "ЮВ", "ЮЮВ", "Ю", "ЮЮЗ", "ЮЗ", "ЗЮЗ", "З", "ЗСЗ", "СЗ", "ССЗ"];
+    const isEn = !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
+    const dirs = isEn
+      ? ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
+      : ["С", "ССВ", "СВ", "ВСВ", "В", "ВЮВ", "ЮВ", "ЮЮВ", "Ю", "ЮЮЗ", "ЮЗ", "ЗЮЗ", "З", "ЗСЗ", "СЗ", "ССЗ"];
     return dirs[Math.round(((azDeg % 360) + 360) % 360 / 22.5) % 16];
   }
 
   function roleHumanLabel(sys, i) {
+    const isEn = !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
     const g = sys.groupKeys[i];
     const m = sys.modelKeys[i];
+    if (isEn) {
+      if (sys.norad[i] === 25544) return "Crewed Orbital Space Station (445 t)";
+      if (g === "stations") return "Orbital Space Station";
+      if (g === "buro1440") return "LEO Broadband 5G NTN · Buro 1440";
+      if (g === "starlink") return "LEO Broadband · SpaceX Starlink";
+      if (g === "oneweb") return "Polar Broadband · OneWeb";
+      if (g === "gnss") return sys.countries[i] === "RU" ? "GLONASS Navigation" : "GNSS Navigation Satellite";
+      if (m === "telescope") return "Space Telescope / Optical EO";
+      if (g === "russia_gov") return sys.orbitClass[i] === 3 ? "Highly Elliptical Weather (Arktika-M / HEO)" : "Russian EO / Comms / Weather";
+      if (sys.orbitClass[i] === 2) return "Geostationary Comms Satellite (35,786 km)";
+      return "Communications / Earth Observation Satellite";
+    }
     if (sys.norad[i] === 25544) return "Пилотируемая орбитальная станция (445 т)";
     if (g === "stations") return "Орбитальная станция";
     if (g === "buro1440") return "Низкоорбитальный ШПД 5G NTN · Бюро 1440";
@@ -254,46 +270,63 @@
 
   /** Human-friendly description of how the satellite actually looks in the night sky (color & steady vs blinking!) */
   function describeVisualAppearance(sys, idx, mag, sunlit) {
+    const isEn = !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
     const nid = sys.norad[idx];
     const grp = sys.groupKeys[idx];
     const mdl = sys.modelKeys[idx];
 
     let colorHex = "#d8e8ff";
-    let shortLabel = "Холодно-белый, слабый блеск";
-    let hint = "Холодно-белая точка; при вращении корпуса возможно ритмичное подмигивание";
+    let shortLabel = isEn ? "Cool-white, faint" : "Холодно-белый, слабый блеск";
+    let hint = isEn
+      ? "Cool-white dot; tumbling bodies may pulse gently"
+      : "Холодно-белая точка; при вращении корпуса возможно ритмичное подмигивание";
 
     if (nid === 25544) {
       colorHex = "#ffe680";
-      shortLabel = "Яркий тёпло-золотистый, ровный (не мигает)";
-      hint = "Очень яркая тёпло-золотистая «звезда», летит ровно и НЕ мигает";
+      shortLabel = isEn ? "Bright warm-gold, steady (non-blinking)" : "Яркий тёпло-золотистый, ровный (не мигает)";
+      hint = isEn
+        ? "Very bright warm-golden 'star', glides steadily without blinking"
+        : "Очень яркая тёпло-золотистая «звезда», летит ровно и НЕ мигает";
     } else if (grp === "stations") {
       colorHex = "#fff2c2";
-      shortLabel = "Яркий кремово-белый, ровный";
-      hint = "Яркая кремово-белая точка, движется плавно без мигания";
+      shortLabel = isEn ? "Bright creamy-white, steady" : "Яркий кремово-белый, ровный";
+      hint = isEn
+        ? "Bright creamy-white dot moving smoothly without blinking"
+        : "Яркая кремово-белая точка, движется плавно без мигания";
     } else if (grp === "buro1440") {
       colorHex = "#9eeeff";
-      shortLabel = "Бело-голубой, возможны золотистые блики";
-      hint = "Ровный бело-голубой огонёк, возможны короткие золотистые блики от обшивки";
+      shortLabel = isEn ? "White-cyan, occasional golden glints" : "Бело-голубой, возможны золотистые блики";
+      hint = isEn
+        ? "Steady white-cyan light with occasional brief golden MLI glints"
+        : "Ровный бело-голубой огонёк, возможны короткие золотистые блики от обшивки";
     } else if (nid === 20580 || mdl === "telescope") {
       colorHex = "#e6f2ff";
-      shortLabel = "Серебристо-белый, плавные вспышки";
-      hint = "Серебристо-белая звезда, возможны плавные вспышки от солнечных панелей";
+      shortLabel = isEn ? "Silvery-white, slow flares" : "Серебристо-белый, плавные вспышки";
+      hint = isEn
+        ? "Silvery-white star with occasional slow solar-panel flares"
+        : "Серебристо-белая звезда, возможны плавные вспышки от солнечных панелей";
     } else if (grp === "russia_gov") {
       colorHex = "#ffd8a8";
-      shortLabel = "Тёплый бело-жёлтый, плавный свет";
-      hint = "Тёплый бело-жёлтый свет, у крупных КА ДЗЗ бывают плавные переливы яркости";
+      shortLabel = isEn ? "Warm white-yellow, smooth" : "Тёплый бело-жёлтый, плавный свет";
+      hint = isEn
+        ? "Warm white-yellow glow; larger EO spacecraft show slow brightness swells"
+        : "Тёплый бело-жёлтый свет, у крупных КА ДЗЗ бывают плавные переливы яркости";
     } else if (grp === "starlink") {
       colorHex = "#cfe4ff";
-      shortLabel = "Неяркий холодно-белый, ровный";
-      hint = "Неяркая холодно-белая точка, летит ровно без мигания";
+      shortLabel = isEn ? "Dim cool-white, steady" : "Неяркий холодно-белый, ровный";
+      hint = isEn
+        ? "Faint cool-white dot moving smoothly without blinking"
+        : "Неяркая холодно-белая точка, летит ровно без мигания";
     } else if (mag <= 2.5) {
       colorHex = "#fff4d2";
-      shortLabel = "Яркий бело-золотистый, ровный";
-      hint = "Яркая бело-золотистая точка, заметна даже в городе";
+      shortLabel = isEn ? "Bright white-gold, steady" : "Яркий бело-золотистый, ровный";
+      hint = isEn
+        ? "Bright white-gold point, visible even from cities"
+        : "Яркая бело-золотистая точка, заметна даже в городе";
     }
 
     if (!sunlit) {
-      hint += " (сейчас в тени Земли — не светится)";
+      hint += isEn ? " (currently in Earth's shadow)" : " (сейчас в тени Земли — не светится)";
     }
     return { colorHex, shortLabel, hint };
   }
@@ -302,8 +335,15 @@
   // 4. ADDRESS / CITY GEOCODER (Instant Offline + OpenStreetMap Nominatim Online)
   // ===========================================================================
   async function searchPlaces(query) {
+    const isEn = !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
+    const i18n = window.OrbitaI18n;
+    const fmtPlace = (p) => ({
+      ...p,
+      name: isEn && i18n ? i18n.cityLabel(p.name) : p.name,
+      sub: isEn && i18n ? i18n.citySub(p.sub) : p.sub
+    });
     const q = (query || "").trim();
-    if (!q) return PRESET_PLACES.slice(0, 8);
+    if (!q) return PRESET_PLACES.slice(0, 8).map(fmtPlace);
 
     // Check raw coordinates like "59.93, 30.31"
     const coordMatch = q.match(/^\s*(-?\d+(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d+(?:[.,]\d+)?)\s*$/);
@@ -311,20 +351,28 @@
       const lat = parseFloat(coordMatch[1].replace(",", "."));
       const lon = parseFloat(coordMatch[2].replace(",", "."));
       if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
-        return [{ name: `Координаты ${lat.toFixed(3)}°, ${lon.toFixed(3)}°`, sub: "Точная геопозиция", lat, lon }];
+        return [{
+          name: isEn ? `Coordinates ${lat.toFixed(3)}°, ${lon.toFixed(3)}°` : `Координаты ${lat.toFixed(3)}°, ${lon.toFixed(3)}°`,
+          sub: isEn ? "Exact coordinates" : "Точная геопозиция",
+          lat,
+          lon
+        }];
       }
     }
 
     const qLow = q.toLowerCase();
-    const localHits = PRESET_PLACES.filter(
-      (p) => p.name.toLowerCase().includes(qLow) || p.sub.toLowerCase().includes(qLow)
-    ).slice(0, 6);
+    const localHits = PRESET_PLACES.filter((p) => {
+      const enName = i18n ? i18n.cityLabel(p.name).toLowerCase() : "";
+      const enSub = i18n ? i18n.citySub(p.sub).toLowerCase() : "";
+      return p.name.toLowerCase().includes(qLow) || p.sub.toLowerCase().includes(qLow) || enName.includes(qLow) || enSub.includes(qLow);
+    }).slice(0, 6).map(fmtPlace);
 
     // Try OpenStreetMap Nominatim for arbitrary street addresses / towns when online
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 3800);
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=ru&q=${encodeURIComponent(q)}`;
+      const langParam = isEn ? "en" : "ru";
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=${langParam}&q=${encodeURIComponent(q)}`;
       const resp = await fetch(url, { signal: ctrl.signal });
       clearTimeout(t);
       if (resp.ok) {
@@ -347,6 +395,8 @@
   }
 
   function nearestOfflinePlaceLabel(lat, lon) {
+    const isEn = !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
+    const i18n = window.OrbitaI18n;
     let best = null;
     let bestKm = 1e9;
     for (const p of PRESET_PLACES) {
@@ -358,19 +408,29 @@
         best = p;
       }
     }
-    if (best && bestKm < 45) return best.name;
-    if (best && bestKm < 260) return `близ г. ${best.name} (~${Math.round(bestKm)} км)`;
+    if (best && bestKm < 45) return isEn && i18n ? i18n.cityLabel(best.name) : best.name;
+    if (best && bestKm < 260) {
+      const bName = isEn && i18n ? i18n.cityLabel(best.name) : best.name;
+      return isEn ? `near ${bName} (~${Math.round(bestKm)} km)` : `близ г. ${bName} (~${Math.round(bestKm)} км)`;
+    }
+    if (isEn) {
+      const ns = lat >= 0 ? `${lat.toFixed(2)}° N` : `${(-lat).toFixed(2)}° S`;
+      const ew = lon >= 0 ? `${lon.toFixed(2)}° E` : `${(-lon).toFixed(2)}° W`;
+      return `Point ${ns}, ${ew}`;
+    }
     const ns = lat >= 0 ? `${lat.toFixed(2)}° с.ш.` : `${(-lat).toFixed(2)}° ю.ш.`;
     const ew = lon >= 0 ? `${lon.toFixed(2)}° в.д.` : `${(-lon).toFixed(2)}° з.д.`;
     return `Точка ${ns}, ${ew}`;
   }
 
   async function reverseGeocodeLabel(lat, lon) {
+    const isEn = !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
     const fallback = nearestOfflinePlaceLabel(lat, lon);
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 2800);
-      const url = `https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=ru&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
+      const langParam = isEn ? "en" : "ru";
+      const url = `https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=${langParam}&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
       const resp = await fetch(url, { signal: ctrl.signal });
       clearTimeout(t);
       if (resp.ok) {
@@ -385,8 +445,13 @@
   }
 
   // ===========================================================================
-  // 5. MULTI-LAYER ASTRONOMICAL CLOUD & PRECIPITATION SERVICE (7-Day Hourly!)
-  //    Uses Open-Meteo High-Res ECMWF / ICON / MET-Nordic 3-Layer Cloud API + Yandex Nowcast Radar Link
+  // 5. MULTI-SOURCE VERIFIED ASTRONOMICAL CLOUD & PRECIPITATION SERVICE (7-Day Hourly!)
+  //    Cross-checks 4 independent meteorological models/sources in parallel:
+  //      1) ECMWF IFS (European Centre for Medium-Range Weather Forecasts)
+  //      2) DWD ICON (German Weather Service)
+  //      3) NOAA GFS (US National Weather Service)
+  //      4) MET Norway / Yr.no (Norwegian Meteorological Institute)
+  //    Computes a conservative multi-source consensus so overcast skies are never misreported as clear!
   // ===========================================================================
   class WeatherCloudService {
     constructor() {
@@ -397,83 +462,242 @@
       return `https://yandex.ru/pogoda/maps/nowcast?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&via=mmapwb`;
     }
 
-    async fetch7DayHourly(lat, lon) {
-      const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
-      const cached = this.cache.get(key);
-      if (cached && Date.now() - cached.fetchedAt < 25 * 60 * 1000) {
-        return cached;
-      }
+    _calcAstroBlock(cAll, cLow, cMid, cHi, pr) {
+      const a = Number.isFinite(cAll) ? cAll : 50;
+      const l = Number.isFinite(cLow) ? cLow : a;
+      const m = Number.isFinite(cMid) ? cMid : a;
+      const h = Number.isFinite(cHi)  ? cHi  : 0;
+      const p = Number.isFinite(pr)   ? pr   : 0;
+      return Math.min(100, Math.max(l * 1.0, m * 0.85, a * 0.80, h * 0.30) + p * 0.30);
+    }
 
-      const url =
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` +
-        `&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,temperature_2m` +
-        `&forecast_days=7&timezone=UTC`;
-
+    async _fetchJson(url, timeoutMs = 6000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 5500);
         const resp = await fetch(url, { signal: ctrl.signal });
         clearTimeout(timer);
         if (!resp.ok) throw new Error("HTTP " + resp.status);
-        const json = await resp.json();
-        const h = json.hourly;
-        if (!h || !h.time || !h.time.length) throw new Error("Empty hourly");
+        return await resp.json();
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    }
 
-        const startMs = Date.parse(h.time[0] + "Z");
-        const count = h.time.length;
-        const effCloud = new Float32Array(count);
-        const rawCloud = new Float32Array(count);
-        const lowCloud = new Float32Array(count);
-        const precipProb = new Float32Array(count);
-        const tempC = new Float32Array(count);
+    async fetch7DayHourly(lat, lon) {
+      const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+      const cached = this.cache.get(key);
+      if (cached && Date.now() - cached.fetchedAt < 20 * 60 * 1000) {
+        return cached;
+      }
 
-        for (let i = 0; i < count; i++) {
-          const cAll = h.cloud_cover[i] ?? 50;
-          const cLow = h.cloud_cover_low ? (h.cloud_cover_low[i] ?? cAll) : cAll;
-          const cMid = h.cloud_cover_mid ? (h.cloud_cover_mid[i] ?? cAll) : cAll;
-          const cHi  = h.cloud_cover_high ? (h.cloud_cover_high[i] ?? 0) : 0;
-          const pr   = h.precipitation_probability ? (h.precipitation_probability[i] ?? 0) : 0;
+      const latStr = lat.toFixed(4);
+      const lonStr = lon.toFixed(4);
+      const ensembleUrl =
+        `https://api.open-meteo.com/v1/forecast?latitude=${latStr}&longitude=${lonStr}` +
+        `&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,precipitation,temperature_2m` +
+        `&models=ecmwf_ifs025,icon_seamless,gfs_seamless` +
+        `&forecast_days=7&timezone=UTC`;
+      const metNoUrl =
+        `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${latStr}&lon=${lonStr}`;
 
-          // Dense low/mid stratus blocks satellites completely; thin high cirrus only dims slightly!
-          const astroBlock = Math.min(100, Math.max(cLow * 1.0, cMid * 0.82, cAll * 0.72, cHi * 0.28) + pr * 0.30);
-          effCloud[i] = astroBlock;
-          rawCloud[i] = cAll;
-          lowCloud[i] = cLow;
-          precipProb[i] = pr;
-          tempC[i] = h.temperature_2m ? (h.temperature_2m[i] ?? 0) : 0;
+      const [omRes, metRes] = await Promise.allSettled([
+        this._fetchJson(ensembleUrl, 6500),
+        this._fetchJson(metNoUrl, 5500)
+      ]);
+
+      let omJson = omRes.status === "fulfilled" ? omRes.value : null;
+      // Fallback to single best_match Open-Meteo if multi-model failed
+      if (!omJson || !omJson.hourly || !omJson.hourly.time || !omJson.hourly.time.length) {
+        try {
+          const fallbackUrl =
+            `https://api.open-meteo.com/v1/forecast?latitude=${latStr}&longitude=${lonStr}` +
+            `&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation_probability,precipitation,temperature_2m` +
+            `&forecast_days=7&timezone=UTC`;
+          omJson = await this._fetchJson(fallbackUrl, 5500);
+        } catch (_) {
+          omJson = null;
         }
+      }
 
-        const record = {
-          online: true,
-          fetchedAt: Date.now(),
-          startMs,
-          count,
-          effCloud,
-          rawCloud,
-          lowCloud,
-          precipProb,
-          tempC,
-          getAtMs(ms) {
-            const idx = Math.round((ms - startMs) / 3600000);
-            if (idx < 0 || idx >= count) return null;
-            return {
-              eff: Math.round(effCloud[idx]),
-              raw: Math.round(rawCloud[idx]),
-              low: Math.round(lowCloud[idx]),
-              precip: Math.round(precipProb[idx]),
-              temp: Math.round(tempC[idx])
-            };
+      const metJson = metRes.status === "fulfilled" ? metRes.value : null;
+
+      // Build MET Norway lookup map by UTC hour timestamp
+      const metMap = new Map();
+      if (metJson && metJson.properties && Array.isArray(metJson.properties.timeseries)) {
+        for (const entry of metJson.properties.timeseries) {
+          const ts = Date.parse(entry.time);
+          if (!Number.isFinite(ts)) continue;
+          const hourKey = Math.round(ts / 3600000);
+          const inst = entry.data?.instant?.details || {};
+          const next1 = entry.data?.next_1_hours?.details || entry.data?.next_6_hours?.details || {};
+          const cAll = inst.cloud_area_fraction;
+          const precipMm = next1.precipitation_amount ?? 0;
+          const prPct = precipMm > 0.4 ? 75 : (precipMm > 0.05 ? 40 : 0);
+          if (Number.isFinite(cAll)) {
+            metMap.set(hourKey, {
+              eff: this._calcAstroBlock(cAll, inst.cloud_area_fraction_low, inst.cloud_area_fraction_medium, inst.cloud_area_fraction_high, prPct),
+              raw: cAll,
+              low: Number.isFinite(inst.cloud_area_fraction_low) ? inst.cloud_area_fraction_low : cAll,
+              precip: prPct,
+              temp: Number.isFinite(inst.air_temperature) ? inst.air_temperature : null
+            });
           }
-        };
-        this.cache.set(key, record);
-        return record;
-      } catch (_) {
+        }
+      }
+
+      // If Open-Meteo is unavailable, try building record solely from MET Norway
+      const h = omJson && omJson.hourly ? omJson.hourly : null;
+      if ((!h || !h.time || !h.time.length) && metMap.size === 0) {
         return {
           online: false,
           fetchedAt: Date.now(),
           getAtMs() { return null; }
         };
       }
+
+      const startMs = (h && h.time && h.time.length)
+        ? Date.parse(h.time[0] + "Z")
+        : Math.min(...metMap.keys()) * 3600000;
+      const count = (h && h.time && h.time.length) ? h.time.length : 168;
+
+      const effCloud = new Float32Array(count);
+      const rawCloud = new Float32Array(count);
+      const lowCloud = new Float32Array(count);
+      const precipProb = new Float32Array(count);
+      const tempC = new Float32Array(count);
+      const spreadArr = new Float32Array(count);
+      const sourceBreakdown = new Array(count);
+
+      const omModels = [
+        { key: "ecmwf_ifs025",  label: "ECMWF" },
+        { key: "icon_seamless", label: "ICON" },
+        { key: "gfs_seamless",  label: "GFS" }
+      ];
+
+      for (let i = 0; i < count; i++) {
+        const hourSamples = [];
+        const rawSamples = [];
+        const lowSamples = [];
+        const prSamples = [];
+        const tempSamples = [];
+
+        if (h) {
+          let foundMulti = false;
+          for (const m of omModels) {
+            const cAllArr = h[`cloud_cover_${m.key}`];
+            if (!cAllArr) continue;
+            foundMulti = true;
+            const cAll = cAllArr[i];
+            if (cAll === null || cAll === undefined || !Number.isFinite(cAll)) continue;
+            const cLow = h[`cloud_cover_low_${m.key}`]?.[i];
+            const cMid = h[`cloud_cover_mid_${m.key}`]?.[i];
+            const cHi  = h[`cloud_cover_high_${m.key}`]?.[i];
+            const prP  = h[`precipitation_probability_${m.key}`]?.[i];
+            const prMm = h[`precipitation_${m.key}`]?.[i];
+            const pr   = Number.isFinite(prP) ? prP : (Number.isFinite(prMm) && prMm > 0.1 ? 65 : 0);
+            const tVal = h[`temperature_2m_${m.key}`]?.[i];
+            const effM = this._calcAstroBlock(cAll, cLow, cMid, cHi, pr);
+            hourSamples.push({ name: m.label, eff: Math.round(effM) });
+            rawSamples.push(cAll);
+            lowSamples.push(Number.isFinite(cLow) ? cLow : cAll);
+            prSamples.push(pr);
+            if (Number.isFinite(tVal)) tempSamples.push(tVal);
+          }
+
+          if (!foundMulti && h.cloud_cover) {
+            const cAll = h.cloud_cover[i];
+            if (Number.isFinite(cAll)) {
+              const cLow = h.cloud_cover_low?.[i];
+              const cMid = h.cloud_cover_mid?.[i];
+              const cHi  = h.cloud_cover_high?.[i];
+              const pr   = h.precipitation_probability?.[i] ?? 0;
+              const tVal = h.temperature_2m?.[i];
+              const effM = this._calcAstroBlock(cAll, cLow, cMid, cHi, pr);
+              hourSamples.push({ name: "Open-Meteo", eff: Math.round(effM) });
+              rawSamples.push(cAll);
+              lowSamples.push(Number.isFinite(cLow) ? cLow : cAll);
+              prSamples.push(pr);
+              if (Number.isFinite(tVal)) tempSamples.push(tVal);
+            }
+          }
+        }
+
+        const hourKey = Math.round((startMs + i * 3600000) / 3600000);
+        const met = metMap.get(hourKey);
+        if (met) {
+          hourSamples.push({ name: "MET.no", eff: Math.round(met.eff) });
+          rawSamples.push(met.raw);
+          lowSamples.push(met.low);
+          prSamples.push(met.precip);
+          if (met.temp !== null) tempSamples.push(met.temp);
+        }
+
+        if (hourSamples.length === 0) {
+          effCloud[i] = 50;
+          rawCloud[i] = 50;
+          lowCloud[i] = 50;
+          precipProb[i] = 0;
+          tempC[i] = 0;
+          spreadArr[i] = 0;
+          sourceBreakdown[i] = [];
+          continue;
+        }
+
+        // Conservative multi-source consensus (median + upper-quartile blend so real overcast is never missed)
+        const effSorted = hourSamples.map((s) => s.eff).sort((a, b) => a - b);
+        const n = effSorted.length;
+        const minV = effSorted[0];
+        const maxV = effSorted[n - 1];
+        const spread = maxV - minV;
+        const med = n % 2 === 1
+          ? effSorted[(n - 1) >> 1]
+          : 0.5 * (effSorted[(n >> 1) - 1] + effSorted[n >> 1]);
+        const p75 = effSorted[Math.min(n - 1, Math.ceil(n * 0.75) - 1)];
+        const consensusEff = spread > 28
+          ? (0.40 * med + 0.60 * p75)
+          : (0.60 * med + 0.40 * p75);
+
+        const avg = (arr) => arr.reduce((a, b) => a + b, 0) / Math.max(1, arr.length);
+        effCloud[i] = Math.min(100, Math.max(0, consensusEff));
+        rawCloud[i] = avg(rawSamples);
+        lowCloud[i] = Math.max(avg(lowSamples), lowSamples.sort((a, b) => a - b)[Math.min(lowSamples.length - 1, Math.ceil(lowSamples.length * 0.75) - 1)]);
+        precipProb[i] = Math.max(...prSamples);
+        tempC[i] = tempSamples.length ? avg(tempSamples) : 0;
+        spreadArr[i] = spread;
+        sourceBreakdown[i] = hourSamples;
+      }
+
+      const record = {
+        online: true,
+        fetchedAt: Date.now(),
+        startMs,
+        count,
+        effCloud,
+        rawCloud,
+        lowCloud,
+        precipProb,
+        tempC,
+        getAtMs(ms) {
+          const idx = Math.round((ms - startMs) / 3600000);
+          if (idx < 0 || idx >= count) return null;
+          const srcs = sourceBreakdown[idx] || [];
+          const spr = Math.round(spreadArr[idx]);
+          return {
+            eff: Math.round(effCloud[idx]),
+            raw: Math.round(rawCloud[idx]),
+            low: Math.round(lowCloud[idx]),
+            precip: Math.round(precipProb[idx]),
+            temp: Math.round(tempC[idx]),
+            spread: spr,
+            divergent: srcs.length >= 2 && spr > 28,
+            sources: srcs
+          };
+        }
+      };
+      this.cache.set(key, record);
+      return record;
     }
   }
 
@@ -568,7 +792,7 @@
       above.push({
         index: i,
         norad: sys.norad[i],
-        name: sys.names[i],
+        name: window.OrbitaI18n ? window.OrbitaI18n.satName(sys.names[i]) : sys.names[i],
         country: sys.countries[i],
         group: sys.groupKeys[i],
         orbitClass: sys.orbitClass[i],
@@ -815,7 +1039,7 @@
     outPasses.push({
       satIdx,
       norad: sys.norad[satIdx],
-      name: sys.names[satIdx],
+      name: window.OrbitaI18n ? window.OrbitaI18n.satName(sys.names[satIdx]) : sys.names[satIdx],
       role: roleHumanLabel(sys, satIdx),
       riseMs,
       maxMs,
@@ -962,7 +1186,7 @@
     const tmp = [0, 0, 0];
 
     // Collect relevant subset indices for fast <8ms 24h sweep
-    const buroIdx = [], glonassIdx = [], heoIdx = [], starlinkSub = [], onewebIdx = [];
+    const buroIdx = [], glonassIdx = [], heoIdx = [], starlinkSub = [];
     let geoVisibleCount = 0;
 
     const jd0 = window.OrbitalMath.msToJulianDate(startMs);
@@ -973,10 +1197,11 @@
       if (grp === "buro1440") buroIdx.push(i);
       else if (grp === "gnss" && sys.countries[i] === "RU") glonassIdx.push(i);
       else if (sys.orbitClass[i] === 3 && sys.countries[i] === "RU") heoIdx.push(i);
-      else if (grp === "oneweb" && i % 2 === 0) onewebIdx.push(i);
       else if (grp === "starlink" && i % 6 === 0) starlinkSub.push(i);
       else if (sys.orbitClass[i] === 2) {
-        const ae = satToAzEl(fr0, sys.positions[i*3], sys.positions[i*3+1], sys.positions[i*3+2]);
+        // Propagate GEO position at jd0 (startMs) so timeline stays accurate even during time-warp!
+        propagateSinglePosInto(sys, i, jd0, tmp);
+        const ae = satToAzEl(fr0, tmp[0], tmp[1], tmp[2]);
         if (ae.elDeg >= 8.0) geoVisibleCount++;
       }
     }
@@ -988,18 +1213,6 @@
       heo_ru:   new Uint16Array(STEPS),
       geoCount: geoVisibleCount
     };
-
-    const countVisible = (arr, fr, minSinEl, mult = 1) => {
-      let c = 0;
-      for (let k = 0; k < arr.length; k++) {
-        const idx = arr[k];
-        const dx = tmp[0] - fr.up[0]; // filled below
-        void dx;
-        void idx;
-      }
-      return c * mult;
-    };
-    void countVisible;
 
     for (let s = 0; s < STEPS; s++) {
       const jd = window.OrbitalMath.msToJulianDate(startMs + s * STEP_MS);
@@ -1053,9 +1266,15 @@
       this.showDimShadowed = false;
       this.screenDots = [];
       this.hoveredDot = null;
+      this._cachedRect = null;
+
+      const invalidateRect = () => { this._cachedRect = null; };
+      if (typeof window !== "undefined") window.addEventListener("resize", invalidateRect);
+      canvas.addEventListener("pointerenter", invalidateRect);
 
       canvas.addEventListener("pointermove", (e) => {
-        const r = canvas.getBoundingClientRect();
+        if (!this._cachedRect) this._cachedRect = canvas.getBoundingClientRect();
+        const r = this._cachedRect;
         const mx = e.clientX - r.left, my = e.clientY - r.top;
         let best = null, bestD2 = 14 * 14;
         for (const d of this.screenDots) {
@@ -1267,7 +1486,8 @@
         if (st.label && sp.elDeg > 5) {
           ctx.fillStyle = dayBlend > 0.6 ? "rgba(245, 250, 255, 0.88)" : "rgba(225, 240, 255, 0.92)";
           ctx.font = isLarge ? "500 12.5px Rubik, sans-serif" : "500 10.5px Rubik, sans-serif";
-          ctx.fillText(st.name, sp.x + baseRad + 4, sp.y + 3.5);
+          const stLbl = window.OrbitaI18n ? window.OrbitaI18n.starName(st.name) : st.name;
+          ctx.fillText(stLbl, sp.x + baseRad + 4, sp.y + 3.5);
         }
       }
 
@@ -1298,19 +1518,19 @@
         ctx.fillStyle = "#7ef7b8";
         ctx.beginPath(); ctx.arc(pRise.x, pRise.y, isLarge ? 5.2 : 4.2, 0, Math.PI * 2); ctx.fill();
         ctx.font = isLarge ? "bold 12px Rubik, sans-serif" : "bold 10.5px Rubik, sans-serif";
-        ctx.fillText("Восход", pRise.x + 7, pRise.y - 5);
+        ctx.fillText(isEnSky ? "Rise" : "Восход", pRise.x + 7, pRise.y - 5);
 
         const pMax = this._projectAzEl(this.activePass.maxAz, this.activePass.maxEl, cx, cy, R);
         ctx.fillStyle = "#ffdf5d";
         ctx.beginPath(); ctx.arc(pMax.x, pMax.y, isLarge ? 6.2 : 5.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillText(`Макс ${this.activePass.maxEl}°`, pMax.x + 8, pMax.y + 4);
+        ctx.fillText(isEnSky ? `Max ${this.activePass.maxEl}°` : `Макс ${this.activePass.maxEl}°`, pMax.x + 8, pMax.y + 4);
 
         if (this.activePass.eclipseEntryPt) {
           const ep = this.activePass.eclipseEntryPt;
           const pEc = this._projectAzEl(ep.azDeg, ep.elDeg, cx, cy, R);
           ctx.fillStyle = "#ff8269";
           ctx.beginPath(); ctx.arc(pEc.x, pEc.y, isLarge ? 5.2 : 4.4, 0, Math.PI * 2); ctx.fill();
-          ctx.fillText("В тень Земли 🌑", pEc.x + 7, pEc.y + 12);
+          ctx.fillText(isEnSky ? "Earth shadow 🌑" : "В тень Земли 🌑", pEc.x + 7, pEc.y + 12);
         }
       }
 
@@ -1359,7 +1579,7 @@
         if (isIss || isSel || (isBrightSunlit && sat.mag < 3.4)) {
           ctx.fillStyle = "#ffffff";
           ctx.font = isLarge ? "600 12.5px Rubik, sans-serif" : "600 10.5px Rubik, sans-serif";
-          ctx.fillText(isIss ? "МКС" : sat.name.slice(0, 16), pt.x + rad + 5, pt.y - 2);
+          ctx.fillText(isIss ? (isEnSky ? "ISS" : "МКС") : sat.name.slice(0, 16), pt.x + rad + 5, pt.y - 2);
         }
 
         this.screenDots.push({ x: pt.x, y: pt.y, index: sat.index, sat });
@@ -1416,7 +1636,9 @@
         ctx.font = isLarge ? "12.5px Rubik, sans-serif" : "11px Rubik, sans-serif";
         const appTxt = hd.appearance ? ` · ${hd.appearance.shortLabel}` : "";
         ctx.fillText(
-          `${hd.name} · выс. ${Math.round(hd.elDeg)}° (${hd.compass})${appTxt}`,
+          isEnSky
+            ? `${hd.name} · el ${Math.round(hd.elDeg)}° (${hd.compass})${appTxt}`
+            : `${hd.name} · выс. ${Math.round(hd.elDeg)}° (${hd.compass})${appTxt}`,
           14, h - 17
         );
       }
@@ -1439,11 +1661,12 @@
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, w, h);
 
+    const isEnChart = !!(window.OrbitaI18n && window.OrbitaI18n.isEn());
     const rows = [
-      { label: "Бюро 1440", data: timeline.series.buro1440, color: "#00e5ff", pct: timeline.uptimePct.buro1440 },
+      { label: isEnChart ? "Buro 1440" : "Бюро 1440", data: timeline.series.buro1440, color: "#00e5ff", pct: timeline.uptimePct.buro1440 },
       { label: "Starlink",  data: timeline.series.starlink, color: "#bcd8ff", pct: timeline.uptimePct.starlink },
-      { label: "ГЛОНАСС",   data: timeline.series.glonass,  color: "#3df094", pct: timeline.uptimePct.glonass },
-      { label: "Арктика-М", data: timeline.series.heo_ru,   color: "#ff9e38", pct: timeline.uptimePct.heo_ru }
+      { label: isEnChart ? "GLONASS" : "ГЛОНАСС",   data: timeline.series.glonass,  color: "#3df094", pct: timeline.uptimePct.glonass },
+      { label: isEnChart ? "Arktika-M" : "Арктика-М", data: timeline.series.heo_ru,   color: "#ff9e38", pct: timeline.uptimePct.heo_ru }
     ];
 
     const padL = 74, padR = 38, padT = 8, padB = 20;
@@ -1487,7 +1710,7 @@
     ctx.textAlign = "center";
     for (const hr of [0, 6, 12, 18, 24]) {
       const x = padL + (hr / 24) * barAreaW;
-      ctx.fillText(hr === 0 ? "Сейчас" : `+${hr}ч`, x, h - 4);
+      ctx.fillText(hr === 0 ? (isEnChart ? "Now" : "Сейчас") : (isEnChart ? `+${hr}h` : `+${hr}ч`), x, h - 4);
     }
   }
 
@@ -1506,6 +1729,7 @@
     nearestOfflinePlaceLabel,
     reverseGeocodeLabel,
     findClearNightWindows,
+    describeVisualAppearance,
     WeatherCloudService,
     SkyDomeRenderer,
     drawComm24hChart

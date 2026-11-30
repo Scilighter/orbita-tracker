@@ -1,17 +1,34 @@
-const CACHE_NAME = "orbita-pwa-v14";
+const CACHE_NAME = "orbita-pwa-v16";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./css/styles.css",
   "./assets/icon.png",
-  "./assets/SpaceAgeCyrillic.ttf",
-  "./assets/earth_textures.js",
+  "./assets/textures/earth_day_8k.jpg",
+  "./assets/textures/earth_maps_4k.jpg",
+  "./assets/textures/earth_night_8k.jpg",
+  "./assets/models/manifest.json",
+  "./assets/models/iss.glb",
+  "./assets/models/tiangong.glb",
+  "./assets/models/buro1440.glb",
+  "./assets/models/starlink.glb",
+  "./assets/models/leo_flat_comms.glb",
+  "./assets/models/cubesat.glb",
+  "./assets/models/glonass.glb",
+  "./assets/models/russian_eo.glb",
+  "./assets/models/oneweb.glb",
+  "./assets/models/geo_comms.glb",
+  "./assets/models/telescope.glb",
+  "./assets/models/cosmonaut_orlan.glb",
   "./data/catalog.js",
+  "./data/spacecraft_specs.js",
   "./js/propagator.js",
   "./js/tle_sync.js",
   "./js/space_audio.js",
   "./js/spacecraft_models.js",
+  "./js/glb_loader.js",
+  "./js/shaders.js",
   "./js/observer_sky_comm.js",
   "./js/filter_dossiers.js",
   "./js/i18n.js",
@@ -34,18 +51,46 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  const url = event.request.url;
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = req.url;
+
+  // Live external telemetry/weather APIs always bypass SW cache
   if (
     url.includes("celestrak.org") ||
     url.includes("unpkg.com") ||
     url.includes("fonts.googleapis.com") ||
     url.includes("fonts.gstatic.com") ||
     url.includes("open-meteo.com") ||
+    url.includes("api.met.no") ||
     url.includes("openstreetmap.org")
   ) {
     return;
   }
+
+  // Network-First on localhost and for editable .glb/.jpg assets so Blender edits show up immediately on refresh!
+  const isLocalOrEditable =
+    url.includes("127.0.0.1") ||
+    url.includes("localhost") ||
+    url.includes("/assets/models/") ||
+    url.includes("/assets/textures/");
+
+  if (isLocalOrEditable) {
+    event.respondWith(
+      fetch(req)
+        .then((resp) => {
+          if (resp && resp.ok) {
+            const clone = resp.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+          }
+          return resp;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    caches.match(req).then((cached) => cached || fetch(req))
   );
 });

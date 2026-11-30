@@ -34,17 +34,23 @@
     return gmstDeg * DEG2RAD;
   }
 
-  /** Approximate Sun direction vector in WebGL ECI coordinates (x, y, z) */
-  function sunDirectionFromJd(jd) {
+  /** Zero-allocation Sun direction vector in WebGL ECI coordinates (x, y, z) */
+  function sunDirectionInto(jd, out) {
     const n = jd - 2451545.0;
     const L = ((280.460 + 0.9856474 * n) % 360.0) * DEG2RAD;
     const g = ((357.528 + 0.9856003 * n) % 360.0) * DEG2RAD;
     const lambda = L + (1.915 * Math.sin(g) + 0.020 * Math.sin(2.0 * g)) * DEG2RAD;
     const eps = (23.439 - 0.0000004 * n) * DEG2RAD;
-    const xEq = Math.cos(lambda);
-    const yEq = Math.cos(eps) * Math.sin(lambda);
-    const zEq = Math.sin(eps) * Math.sin(lambda);
-    return [xEq, zEq, -yEq];
+    const sinL = Math.sin(lambda);
+    out[0] = Math.cos(lambda);
+    out[1] = Math.sin(eps) * sinL;
+    out[2] = -Math.cos(eps) * sinL;
+    return out;
+  }
+
+  /** Approximate Sun direction vector in WebGL ECI coordinates (x, y, z) */
+  function sunDirectionFromJd(jd) {
+    return sunDirectionInto(jd, [0, 0, 0]);
   }
 
   /** Parse Two-Line Element (TLE) epoch string (YYDDD.DDDDDDDD) to Julian Date */
@@ -143,8 +149,10 @@
       this.argPeDot = new Float64Array(N); // J2 apsidal rotation (rad/sec)
       this.orbitClass = new Uint8Array(N); // 0=LEO, 1=MEO, 2=GEO, 3=HEO
 
-      // Output buffers updated every frame
+      // Output buffers updated every frame + cached J2 orbital plane basis [Px,Py,Pz,Qx,Qy,Qz]
       this.positions = new Float32Array(N * 3); // WebGL world coords (in Earth radii)
+      this.basisPQ = new Float32Array(N * 6);
+      this._basisJd = -1e9;
       this.colors = new Float32Array(N * 3);
       this.visibleMask = new Float32Array(N); // 1.0 = visible, 0.0 = filtered out
       this.visibleMask.fill(1.0);
@@ -162,8 +170,14 @@
         this.names[i] = r[1];
         this.groupKeys[i] = r[2];
         this.countries[i] = r[3];
-        // Reserve the 1:1 International Space Station 3D model exclusively for NORAD 25544 (МКС)
-        this.modelKeys[i] = (r[4] === "iss" && nid !== 25544) ? "russian_eo" : r[4];
+        // Reserve 1:1 ISS exclusively for NORAD 25544; assign dedicated Tiangong CSS model to NORAD 48274
+        if (nid === 48274) {
+          this.modelKeys[i] = "tiangong";
+        } else if (r[4] === "iss" && nid !== 25544) {
+          this.modelKeys[i] = "tiangong";
+        } else {
+          this.modelKeys[i] = r[4];
+        }
         this.launchYears[i] = r[5];
         this.noradToIndex.set(nid, i);
 
@@ -281,13 +295,21 @@
           seenNew.add(item.norad);
           let grp = "other_comms";
           let cc = "US";
-          let mdl = "buro1440";
+          let mdl = "leo_flat_comms";
           if (upName.includes("RASSVET") || upName.includes("BURO") || upName.includes("1440")) {
             grp = "buro1440"; cc = "RU"; mdl = "buro1440";
           } else if (upName.includes("STARLINK")) {
             grp = "starlink"; cc = "US"; mdl = "starlink";
           } else if (upName.includes("ONEWEB")) {
             grp = "oneweb"; cc = "GB"; mdl = "oneweb";
+          } else if (upName.includes("QIANFAN") || upName.includes("G60")) {
+            grp = "other_comms"; cc = "CN"; mdl = "leo_flat_comms";
+          } else if (upName.includes("KUIPER") || upName.includes("ORBCOMM")) {
+            grp = "other_comms"; cc = "US"; mdl = "leo_flat_comms";
+          } else if (upName.includes("FLOCK") || upName.includes("DOVE") || upName.includes("LEMUR") || upName.includes("CUBESAT")) {
+            grp = "science"; cc = "US"; mdl = "cubesat";
+          } else if (upName.includes("ZORKIY") || upName.includes("SITRO")) {
+            grp = "russia_gov"; cc = "RU"; mdl = "cubesat";
           } else if (upName.includes("COSMOS") || upName.includes("GLONASS")) {
             grp = upName.includes("GLONASS") ? "gnss" : "russia_gov";
             cc = "RU";
@@ -295,13 +317,20 @@
           } else if (
             upName.includes("METEOR") || upName.includes("ARKTIKA") || upName.includes("RESURS") ||
             upName.includes("EXPRESS") || upName.includes("YAMAL") || upName.includes("GONETS") ||
-            upName.includes("ZORKIY") || upName.includes("SITRO") || upName.includes("KONDOR")
+            upName.includes("KONDOR")
           ) {
-            grp = "russia_gov"; cc = "RU"; mdl = "russian_eo";
-          } else if (upName.startsWith("TIANHE") || upName.startsWith("TIANGONG")) {
-            grp = "stations"; cc = "CN"; mdl = "russian_eo";
-          } else if (upName.includes("GPS") || upName.includes("GALILEO") || upName.includes("BEIDOU")) {
-            grp = "gnss"; mdl = "glonass";
+            grp = "russia_gov"; cc = "RU";
+            mdl = (upName.includes("EXPRESS") || upName.includes("YAMAL")) ? "geo_comms" : "russian_eo";
+          } else if (upName.startsWith("TIANHE") || upName.startsWith("TIANGONG") || item.norad === 48274) {
+            grp = "stations"; cc = "CN"; mdl = "tiangong";
+          } else if (upName.includes("BEIDOU")) {
+            grp = "gnss"; cc = "CN"; mdl = "glonass";
+          } else if (upName.includes("GALILEO")) {
+            grp = "gnss"; cc = "EU"; mdl = "glonass";
+          } else if (upName.includes("GPS") || upName.includes("NAVSTAR")) {
+            grp = "gnss"; cc = "US"; mdl = "glonass";
+          } else if (item.meanMotion > 0.96 && item.meanMotion < 1.04 && item.inc < 12.0) {
+            mdl = "geo_comms";
           }
           newRecords.push({ item, grp, cc, mdl });
         }
@@ -346,6 +375,8 @@
         const nextPos = new Float32Array(newN * 3);
         nextPos.set(this.positions.subarray(0, oldN * 3));
         this.positions = nextPos;
+        this.basisPQ = new Float32Array(newN * 6);
+        this._basisJd = -1e9;
 
         const nextCols = new Float32Array(newN * 3);
         nextCols.set(this.colors.subarray(0, oldN * 3));
@@ -371,25 +402,55 @@
         this.count = newN;
       }
 
+      // Invalidate cached J2 orbital plane basis when TLEs change
+      if (updated > 0) this._basisJd = -1e9;
       return { updated, added: Math.min(newRecords.length, 2500) };
     }
 
-    /** Propagate ALL satellites to Julian Date `jd` into `this.positions` */
-    propagateAll(jd) {
+    /** Refresh cached secular J2 orbital-plane basis vectors P, Q (changes only ~5°/day!) */
+    _ensureBasisPQ(jd) {
+      if (Math.abs(jd - this._basisJd) < 0.00035) return; // ~30 sim seconds tolerance (<0.002° error)
+      this._basisJd = jd;
       const N = this.count;
-      const pos = this.positions;
       const epoch = this.epochJd;
       const cosIArr = this.cosInc;
       const sinIArr = this.sinInc;
       const raan0Arr = this.raan0;
-      const eccArr = this.ecc;
       const argPe0Arr = this.argPe0;
+      const rDotArr = this.raanDot;
+      const wDotArr = this.argPeDot;
+      const pq = this.basisPQ;
+
+      for (let i = 0; i < N; i++) {
+        const dt = (jd - epoch[i]) * SEC_PER_DAY;
+        const raan = raan0Arr[i] + rDotArr[i] * dt;
+        const argPe = argPe0Arr[i] + wDotArr[i] * dt;
+        const cO = Math.cos(raan), sO = Math.sin(raan);
+        const cw = Math.cos(argPe), sw = Math.sin(argPe);
+        const ci = cosIArr[i], si = sinIArr[i];
+
+        const k = i * 6;
+        pq[k]     = cO * cw - sO * sw * ci;   // Px
+        pq[k + 1] = sw * si;                  // Pz (WebGL Y)
+        pq[k + 2] = -(sO * cw + cO * sw * ci);// -Py (WebGL Z)
+        pq[k + 3] = -cO * sw - sO * cw * ci;  // Qx
+        pq[k + 4] = cw * si;                  // Qz (WebGL Y)
+        pq[k + 5] = -(-sO * sw + cO * cw * ci);// -Qy (WebGL Z)
+      }
+    }
+
+    /** Propagate ALL satellites to Julian Date `jd` into `this.positions` (uses cached J2 plane basis!) */
+    propagateAll(jd) {
+      this._ensureBasisPQ(jd);
+      const N = this.count;
+      const pos = this.positions;
+      const pq = this.basisPQ;
+      const epoch = this.epochJd;
+      const eccArr = this.ecc;
       const ma0Arr = this.meanAnom0;
       const mmArr = this.meanMotion;
       const aArr = this.semiMajorUnits;
       const bArr = this.semiMinorUnits;
-      const rDotArr = this.raanDot;
-      const wDotArr = this.argPeDot;
 
       for (let i = 0; i < N; i++) {
         const dt = (jd - epoch[i]) * SEC_PER_DAY;
@@ -413,26 +474,53 @@
         const xOrb = aArr[i] * (Math.cos(E) - e);
         const yOrb = bArr[i] * Math.sin(E);
 
-        const raan = raan0Arr[i] + rDotArr[i] * dt;
-        const argPe = argPe0Arr[i] + wDotArr[i] * dt;
-
-        const cO = Math.cos(raan), sO = Math.sin(raan);
-        const cw = Math.cos(argPe), sw = Math.sin(argPe);
-        const ci = cosIArr[i], si = sinIArr[i];
-
-        const Px = cO * cw - sO * sw * ci;
-        const Py = sO * cw + cO * sw * ci;
-        const Pz = sw * si;
-
-        const Qx = -cO * sw - sO * cw * ci;
-        const Qy = -sO * sw + cO * cw * ci;
-        const Qz = cw * si;
-
+        const k = i * 6;
         const p3 = i * 3;
-        pos[p3] = Px * xOrb + Qx * yOrb;
-        pos[p3 + 1] = Pz * xOrb + Qz * yOrb;
-        pos[p3 + 2] = -(Py * xOrb + Qy * yOrb);
+        pos[p3]     = pq[k]     * xOrb + pq[k + 3] * yOrb;
+        pos[p3 + 1] = pq[k + 1] * xOrb + pq[k + 4] * yOrb;
+        pos[p3 + 2] = pq[k + 2] * xOrb + pq[k + 5] * yOrb;
       }
+    }
+
+    /** Zero-allocation exact Float64 position & velocity into preallocated Float32/Array buffers (for Hero ISS!) */
+    getPosVelInto(i, jd, outPos, outVel) {
+      const dt = (jd - this.epochJd[i]) * SEC_PER_DAY;
+      const e = this.ecc[i];
+      let M = (this.meanAnom0[i] + this.meanMotion[i] * dt) % TWO_PI;
+      if (M < 0.0) M += TWO_PI;
+
+      let E = M;
+      for (let it = 0; it < 6; it++) {
+        E -= (E - e * Math.sin(E) - M) / (1.0 - e * Math.cos(E));
+      }
+      const cosE = Math.cos(E), sinE = Math.sin(E);
+      const aUnits = this.semiMajorUnits[i];
+      const bUnits = this.semiMinorUnits[i];
+      const xOrb = aUnits * (cosE - e);
+      const yOrb = bUnits * sinE;
+      const vxOrb = -sinE;
+      const vyOrb = (bUnits / aUnits) * cosE;
+
+      const raan = this.raan0[i] + this.raanDot[i] * dt;
+      const argPe = this.argPe0[i] + this.argPeDot[i] * dt;
+      const cO = Math.cos(raan), sO = Math.sin(raan);
+      const cw = Math.cos(argPe), sw = Math.sin(argPe);
+      const ci = this.cosInc[i], si = this.sinInc[i];
+
+      const Px = cO * cw - sO * sw * ci;
+      const Py = sO * cw + cO * sw * ci;
+      const Pz = sw * si;
+      const Qx = -cO * sw - sO * cw * ci;
+      const Qy = -sO * sw + cO * cw * ci;
+      const Qz = cw * si;
+
+      outPos[0] = Px * xOrb + Qx * yOrb;
+      outPos[1] = Pz * xOrb + Qz * yOrb;
+      outPos[2] = -(Py * xOrb + Qy * yOrb);
+
+      outVel[0] = Px * vxOrb + Qx * vyOrb;
+      outVel[1] = Pz * vxOrb + Qz * vyOrb;
+      outVel[2] = -(Py * vxOrb + Qy * vyOrb);
     }
 
     /** Compute detailed state & velocity vector for a single satellite `i` at `jd` */
@@ -469,7 +557,7 @@
 
       const cO = Math.cos(raan), sO = Math.sin(raan);
       const cw = Math.cos(argPe), sw = Math.sin(argPe);
-      const ci = Math.cos(inc), si = Math.sin(inc);
+      const ci = this.cosInc[i], si = this.sinInc[i];
 
       const Px = cO * cw - sO * sw * ci;
       const Py = sO * cw + cO * sw * ci;
@@ -524,37 +612,31 @@
 
     /** Zero-allocation velocity direction computation for fast 3D LOD neighbor orientation */
     computeVelocityInto(i, jd, outVel) {
+      this._ensureBasisPQ(jd);
       const dt = (jd - this.epochJd[i]) * SEC_PER_DAY;
       const e = this.ecc[i];
       let M = (this.meanAnom0[i] + this.meanMotion[i] * dt) % TWO_PI;
       if (M < 0.0) M += TWO_PI;
 
-      let E = M;
-      for (let it = 0; it < 3; it++) {
-        E -= (E - e * Math.sin(E) - M) / (1.0 - e * Math.cos(E));
+      let E;
+      if (e < 0.025) {
+        const sM = Math.sin(M);
+        E = M + e * sM * (1.0 + e * Math.cos(M));
+      } else {
+        E = M;
+        for (let it = 0; it < 3; it++) {
+          E -= (E - e * Math.sin(E) - M) / (1.0 - e * Math.cos(E));
+        }
       }
 
       const vxOrb = -Math.sin(E);
-      const vyOrb = Math.sqrt(1.0 - e * e) * Math.cos(E);
+      const vyOrb = (this.semiMinorUnits[i] / this.semiMajorUnits[i]) * Math.cos(E);
 
-      const raan = this.raan0[i] + this.raanDot[i] * dt;
-      const argPe = this.argPe0[i] + this.argPeDot[i] * dt;
-      const inc = this.inc[i];
-
-      const cO = Math.cos(raan), sO = Math.sin(raan);
-      const cw = Math.cos(argPe), sw = Math.sin(argPe);
-      const ci = Math.cos(inc), si = Math.sin(inc);
-
-      const Px = cO * cw - sO * sw * ci;
-      const Py = sO * cw + cO * sw * ci;
-      const Pz = sw * si;
-      const Qx = -cO * sw - sO * cw * ci;
-      const Qy = -sO * sw + cO * cw * ci;
-      const Qz = cw * si;
-
-      outVel[0] = Px * vxOrb + Qx * vyOrb;
-      outVel[1] = Pz * vxOrb + Qz * vyOrb;
-      outVel[2] = -(Py * vxOrb + Qy * vyOrb);
+      const k = i * 6;
+      const pq = this.basisPQ;
+      outVel[0] = pq[k]     * vxOrb + pq[k + 3] * vyOrb;
+      outVel[1] = pq[k + 1] * vxOrb + pq[k + 4] * vyOrb;
+      outVel[2] = pq[k + 2] * vxOrb + pq[k + 5] * vyOrb;
     }
 
     /** Sample full 3D closed orbital ellipse into reusable preallocated buffer */
@@ -576,7 +658,7 @@
 
       const cO = Math.cos(raan), sO = Math.sin(raan);
       const cw = Math.cos(argPe), sw = Math.sin(argPe);
-      const ci = Math.cos(inc), si = Math.sin(inc);
+      const ci = this.cosInc[i], si = this.sinInc[i];
 
       const Px = cO * cw - sO * sw * ci;
       const Py = sO * cw + cO * sw * ci;
@@ -606,6 +688,7 @@
     R_EARTH_KM,
     msToJulianDate,
     gmstFromJd,
+    sunDirectionInto,
     sunDirectionFromJd,
     parseTleText,
     OrbitalSystem

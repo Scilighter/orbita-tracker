@@ -56,7 +56,6 @@
     BEACON_GREEN:  [0.15, 1.00, 0.42, 0.00, 0.10, 2.65, 0.0],
     BEACON_RED:    [1.00, 0.18, 0.16, 0.00, 0.10, 2.65, 0.0],
     BEACON_WHITE:  [1.00, 0.95, 0.84, 0.00, 0.10, 2.40, 0.0],
-    SPARK_BLUE:    [0.45, 0.92, 1.00, 0.00, 0.08, 3.20, 0.0],
     SUIT_WHITE:    [0.94, 0.95, 0.97, 0.18, 0.36, 0.00, 0.0],
     SUIT_GREY:     [0.64, 0.68, 0.74, 0.25, 0.44, 0.00, 0.0],
     VISOR_GOLD:    [0.98, 0.78, 0.24, 0.98, 0.06, 0.06, 0.0],
@@ -1415,167 +1414,253 @@
   }
 
   // ===========================================================================
-  // MODEL REGISTRY & DUAL-LOD BUILDER (with Mini-Articles, Wikipedia URLs & Bounds)
+  // 9. TIANGONG SPACE STATION (CSS — Tianhe + Wentian + Mengtian + Shenzhou + Tianzhou)
   // ===========================================================================
-  const MODEL_SPECS = {
-    iss: {
-      id: "iss",
-      title: "МКС (Международная космическая станция)",
-      subtitle: "Точная 1:1 реконструкция всех модулей РС и АС, фермы ITS и СБ iROSA",
-      mass: "~445 000 кг · Размах 109 × 73 м",
-      orbitInfo: "НОО 416–423 км · Наклонение 51.6°",
-      boundRadius: 3.55,
-      story: "Крупнейший инженерный проект человечества в космосе. Строительство началось 20 ноября 1998 года с запуска российского функционально-грузового блока «Заря» с Байконура. Непрерывно обитаема с ноября 2000 года: на борту проводятся сотни экспериментов по медицине, материаловедению, биотехнологиям и физике невесомости, а снаружи космонавты в скафандрах «Орлан-МКС» регулярно ведут монтаж и обслуживание оборудования.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Международная_космическая_станция",
-      features: [
-        "Российский сегмент: ФГБ «Заря», СМ «Звезда», МЛМ «Наука» с манипулятором ERA, узловой модуль «Причал», МИМ-1 «Рассвет», МИМ-2 «Поиск», 2× «Союз МС» и 2× «Прогресс МС»",
-        "Американский и международный сегмент: Unity, Quest, Tranquility с 7-оконным куполом Cupola, модулем BEAM и шлюзом Bishop, лаборатории Destiny, Harmony, Columbus (ESA), Kibo (JAXA с террасой), Crew Dragon и Cygnus",
-        "109-метровая ферма S0–S6 / P1–P6 с шарнирами SARJ, рукой Canadarm2, 6 радиаторами HRS, 8 радиаторами PVR, 8 сдвоенными золотыми крыльями SAW и 6 панелями iROSA"
-      ],
-      build: buildISS,
-      baseScale: 1.50
-    },
-    buro1440: {
-      id: "buro1440",
-      title: "Платформа «Рассвет» (Бюро 1440)",
-      subtitle: "Низкоорбитальный КА ШПД 5G NTN + Межспутниковая лазерная связь",
-      mass: "~300–450 кг (серийный класс)",
-      orbitInfo: "НОО 500–800 км · Наклонение 82.3° / 97.5°",
-      boundRadius: 2.75,
-      story: "Частная российская аэрокосмическая компания «Бюро 1440» (названа в честь 1440 витков Первого спутника вокруг Земли) создаёт глобальную низкоорбитальную систему широкополосного интернета. Экспериментальные миссии «Рассвет-1» (2023) и «Рассвет-2» (2024) успешно подтвердили работу отечественных лазерных терминалов связи со скоростью 10 Гбит/с и протокола 5G NTN, открыв путь к серийному развёртыванию группировки с 2026 года.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Бюро_1440",
-      features: [
-        "6 надирных активных фазированных антенных решёток (АФАР) Ka/Ku-диапазона + фидерная антенна",
-        "4 двухосевых оптических терминала межспутниковой лазерной связи (МСЛС, до 10 Гбит/с)",
-        "Холловский плазменный двигатель (ЭРД), ксеноновые баки, блоки двигателей ориентации RCS и звёздные датчики",
-        "Два трёхсекционных крыла GaAs солнечных батарей с приводами SADA"
-      ],
-      build: buildBuro1440,
-      baseScale: 1.05
-    },
-    starlink: {
-      id: "starlink",
-      title: "SpaceX Starlink v2 Mini",
-      subtitle: "Плоское шасси ШПД с вертикальным крылом СБ и антенной Direct-to-Cell",
-      mass: "~740–800 кг",
-      orbitInfo: "НОО 485–570 км · Решётки 43° / 53° / 70° / 97.6°",
-      boundRadius: 2.35,
-      story: "Система Starlink компании SpaceX начала разворачиваться в мае 2019 года и радикально изменила архитектуру спутникостроения. Чтобы уместить десятки аппаратов в одну ракету Falcon 9, инженеры отказались от громоздких цилиндров в пользу ультраплоского «стола», складывающегося стопкой. Поколение v2 Mini получило мощные аргоновые двигатели Холла и прямую сотовую связь со смартфонами (Direct-to-Cell).",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Starlink",
-      features: [
-        "Ультраплоский оребрённый корпус с 4 панелями АФАР и выносной решёткой Direct-to-Cell",
-        "Высокое вертикальное 5-секционное крыло солнечной батареи с ферменной штангой раскрытия",
-        "3 оптических межспутниковых лазера, 2 параболические антенны E-диапазона и аргоновый ЭРД"
-      ],
-      build: buildStarlink,
-      baseScale: 1.05
-    },
-    glonass: {
-      id: "glonass",
-      title: "ГЛОНАСС-К / ГЛОНАСС-К2",
-      subtitle: "Российский навигационный космический аппарат 3-го поколения",
-      mass: "~935–1 645 кг",
-      orbitInfo: "СОО 19 100 км · 3 плоскости · Наклонение 64.8°",
-      boundRadius: 3.05,
-      story: "Глобальная навигационная спутниковая система ГЛОНАСС создавалась с 1982 года для высокоточного всепогодного определения координат на суше, на море и в воздухе. Высокое наклонение орбит (64.8°) даёт системе уникальное преимущество в северных широтах и Арктике. Новое поколение «ГЛОНАСС-К/К2» от АО «ИСС им. Решетнёва» впервые перешло на негерметичную платформу и транслирует новые кодовые сигналы CDMA наряду с классическими FDMA.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/ГЛОНАСС-К",
-      features: [
-        "Негерметичная восьмигранная платформа с золотой экранно-вакуумной изоляцией (ЭВТИ) и радиаторами",
-        "Надирная фазированная решётка из 12 объёмных спиральных антенн L-диапазона (FDMA + CDMA)",
-        "Панель уголковых лазерных отражателей и выносная ажурная ферма магнитометра"
-      ],
-      build: buildGlonass,
-      baseScale: 1.05
-    },
-    russian_eo: {
-      id: "russian_eo",
-      title: "Метеор-М / Арктика-М / Кондор-ФКА",
-      subtitle: "Российский КА дистанционного зондирования и гидрометеорологии",
-      mass: "~2 100–2 750 кг",
-      orbitInfo: "ССО 500–830 км и ВЭО «Молния» (до 39 800 км)",
-      boundRadius: 3.15,
-      story: "Отечественные метеорологические и радиолокационные аппараты непрерывно следят за циклонами, лесными пожарами и ледовой проводкой судов по Северному морскому пути. Особая гордость — система «Арктика-М»: в отличие от геостационарных спутников, которые «не видят» полюса с экватора, аппараты «Арктика-М» летают по вытянутой орбите «Молния», зависая в апогее на высоте почти 40 000 км прямо над Российской Арктикой.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Арктика-М",
-      features: [
-        "Оптико-механический сканирующий комплекс с блендой и просветлённой оптикой на надире",
-        "Параболическая антенна X-диапазона, спиральная антенна S-диапазона и ферма магнитометра",
-        "Восьмигранный корпус с титановыми лонжеронами, мятой золотой ЭВТИ и блоками двигателей RCS"
-      ],
-      build: buildRussianEO,
-      baseScale: 1.05
-    },
-    oneweb: {
-      id: "oneweb",
-      title: "OneWeb (Платформа Arrow-150)",
-      subtitle: "Полярный связной КА Ku/Ka-диапазона",
-      mass: "~147 кг",
-      orbitInfo: "НОО 1 200 км · 12 полярных плоскостей (87.9°)",
-      boundRadius: 2.15,
-      story: "Группировка OneWeb стала одной из первых серийных низкоорбитальных систем связи в истории, наладив конвейерную сборку лёгких 150-килограммовых аппаратов (значительная часть которых была выведена российскими ракетами «Союз-2» с Байконура, Восточного и Куру). За счёт строго полярных орбит высотой 1 200 км всего ~630 спутников обеспечивают полное покрытие всей планеты от полюса до полюса.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/OneWeb",
-      features: [
-        "Трапециевидный корпус с магнитным захватом сведения с орбиты на зените",
-        "Две рупорные антенны Ku-диапазона и ксеноновый плазменный двигатель",
-        "Два двухсекционных поворотных крыла солнечных батарей"
-      ],
-      build: buildOneWeb,
-      baseScale: 0.98
-    },
-    geo_comms: {
-      id: "geo_comms",
-      title: "Экспресс-АМУ / Ямал-601",
-      subtitle: "Тяжёлый геостационарный телекоммуникационный спутник",
-      mass: "~3 400–5 900 кг",
-      orbitInfo: "ГСО 35 786 км над экватором",
-      boundRadius: 3.95,
-      story: "Классические гиганты космической связи на геостационарном кольце Релея-Кларка (35 786 км). На этой высоте период обращения спутника в точности равен звёздным суткам Земли (23 ч 56 мин), поэтому для наземных антенн он неподвижно «висит» в одной точке неба. Аппараты серий «Экспресс» (ГПКС) и «Ямал» («Газпром космические системы») обеспечивают телевидение, магистральную связь и интернет на всей территории России.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Экспресс_(спутниковая_система_связи)",
-      features: [
-        "Два крупногабаритных боковых рефлектора на ажурных угольных фермах + надирная антенная башня",
-        "Четырёхсекционные крылья солнечных батарей мощностью до 15 кВт и апогейный двигатель",
-        "Золотая ЭВТИ и зеркальные радиаторы системы терморегулирования"
-      ],
-      build: buildGeoComms,
-      baseScale: 1.15
-    },
-    telescope: {
-      id: "telescope",
-      title: "Космический телескоп (Hubble / Ресурс-П)",
-      subtitle: "Орбитальная оптическая обсерватория сверхвысокого разрешения",
-      mass: "~6 500–11 100 кг",
-      orbitInfo: "НОО 475–525 км",
-      boundRadius: 2.55,
-      story: "Вынесенные за пределы размывающей земной атмосферы крупноапертурные оптические системы работают на дифракционном пределе чёткости. Космический телескоп «Хаббл» с 1990 года открыл человечеству глубокие поля Вселенной и возраст космоса, а близкие по оптико-механической схеме российские аппараты «Ресурс-П» снимают поверхность Земли в десятках спектральных каналов с деталями менее одного метра.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Хаббл_(телескоп)",
-      features: [
-        "Ступенчатый серебристый тубус со шпангоутами, открытой крышкой апертуры и блендами",
-        "Главное зеркало и вторичное зеркало на крестовине внутри светозащитной шахты",
-        "Две выносные штанги с параболическими антеннами высокой направленности и поворотные крылья СБ"
-      ],
-      build: buildTelescope,
-      baseScale: 1.12
+  function buildTiangong(hi = true) {
+    const b = new MeshBuilder();
+    const segs = hi ? 22 : 10;
+
+    // 1. Tianhe Core Module along X (-1.05 .. +0.72)
+    b.addCylinder(0.28, 0.28, 0.92, segs, MAT.WHITE_THERM, { tx: -0.52, rz: Math.PI / 2, uvScale: [3, 2] });
+    b.addCylinder(0.28, 0.21, 0.22, segs, MAT.ALUM_WHIPPLE, { tx: 0.05, rz: Math.PI / 2 });
+    b.addCylinder(0.21, 0.21, 0.44, segs, MAT.ALUM_WHIPPLE, { tx: 0.38, rz: Math.PI / 2, uvScale: [2, 2] });
+    // Spherical 5-port docking node hub at +X (0.76)
+    b.addSphere(0.24, hi ? 14 : 8, segs, MAT.ALUM_WHIPPLE, { tx: 0.76 });
+    b.addCylinder(0.11, 0.11, 0.12, segs, MAT.TITANIUM, { tx: 1.00, rz: Math.PI / 2 });
+    // Tianhe aft service section & twin thermal radiators
+    b.addCylinder(0.24, 0.28, 0.22, segs, MAT.GOLD_MLI, { tx: -1.08, rz: Math.PI / 2 });
+    b.addBox(0.75, 0.03, 0.36, MAT.RADIATOR, { tx: -0.52, ty: 0.30 });
+    b.addBox(0.75, 0.03, 0.36, MAT.RADIATOR, { tx: -0.52, ty: -0.30 });
+    if (hi) {
+      for (const rxPos of [-0.90, -0.52, -0.14, 0.38]) {
+        b.addTorus(rxPos < 0 ? 0.286 : 0.216, 0.014, 18, 6, MAT.TITANIUM, { tx: rxPos, rz: Math.PI / 2 });
+      }
+      // Chinarm exterior robotic manipulator along Tianhe dorsal handrail
+      b.addTube([0.48, 0.23, 0.08], [0.02, 0.36, 0.16], 0.024, 7, MAT.WHITE_THERM);
+      b.addSphere(0.038, 8, 10, MAT.GOLD_MLI, { tx: 0.02, ty: 0.36, tz: 0.16 });
+      b.addTube([0.02, 0.36, 0.16], [-0.46, 0.28, 0.12], 0.024, 7, MAT.WHITE_THERM);
+      // Tianhe core twin smaller solar wings along +-Z (at x=-0.78)
+      for (const sgn of [-1, 1]) {
+        b.addBox(0.24, 0.018, 0.88, MAT.SOLAR_CELL, { tx: -0.78, tz: sgn * 0.76, tag: 1.0, uvScale: [1, 2.2] });
+        b.addTube([-0.78, 0, sgn * 0.27], [-0.78, 0, sgn * 0.35], 0.020, 6, MAT.TITANIUM, 1.0);
+      }
     }
+
+    // 2. Wentian (+Z) and Mengtian (-Z) Laboratory Modules forming the iconic symmetric T-shape!
+    for (const zDir of [1, -1]) {
+      // Lab cylinder extending along +-Z from docking hub (x=0.76)
+      b.addCylinder(0.25, 0.25, 1.08, segs, MAT.WHITE_THERM, { tx: 0.76, tz: zDir * 0.82, rx: Math.PI / 2, uvScale: [3, 2] });
+      b.addCylinder(0.25, 0.19, 0.20, segs, MAT.ALUM_WHIPPLE, { tx: 0.76, tz: zDir * 1.44, rx: zDir * Math.PI / 2 });
+      // Outer rotary SADA power mast hub at tip of each lab (z = +-1.62)
+      b.addCylinder(0.14, 0.14, 0.24, segs, MAT.GOLD_MLI, { tx: 0.76, tz: zDir * 1.62, rx: Math.PI / 2 });
+      // Exposed experiment racks & airlock cupola
+      if (hi) {
+        b.addBox(0.18, 0.16, 0.26, MAT.GOLD_MLI, { tx: 0.76, ty: 0.24, tz: zDir * 0.92 });
+        b.addTorus(0.256, 0.013, 18, 6, MAT.TITANIUM, { tx: 0.76, tz: zDir * 0.62, rx: Math.PI / 2 });
+        b.addTorus(0.256, 0.013, 18, 6, MAT.TITANIUM, { tx: 0.76, tz: zDir * 1.12, rx: Math.PI / 2 });
+      }
+      // Giant twin 30m flexible solar array wings extending along +-Z and +-X from each lab tip!
+      for (const xWing of [-1, 1]) {
+        const wingX = 0.76 + xWing * 0.54;
+        b.addTube([0.76, 0, zDir * 1.66], [wingX, 0, zDir * 1.72], 0.022, hi ? 8 : 5, MAT.TITANIUM, 1.0);
+        // Long flexible blanket wing extending outward along zDir
+        const nSeg = hi ? 3 : 1;
+        const segLen = hi ? 0.36 : 1.12;
+        for (let p = 0; p < nSeg; p++) {
+          const cz = zDir * (1.76 + (p + 0.5) * segLen + p * 0.025);
+          b.addBox(0.36, 0.016, segLen, MAT.SOLAR_IROSA, { tx: wingX, tz: cz, tag: 1.0, uvScale: [1.2, 2.0] });
+          if (hi) {
+            b.addBox(0.38, 0.020, 0.022, MAT.TITANIUM, { tx: wingX, tz: cz - zDir * segLen * 0.5, tag: 1.0 });
+            b.addBox(0.022, 0.018, segLen, MAT.GOLD_MLI, { tx: wingX, ty: -0.012, tz: cz, tag: 1.0 });
+          }
+        }
+      }
+    }
+
+    // 3. Docked Tianzhou Cargo Spacecraft at aft (-X) port
+    b.addCylinder(0.22, 0.22, 0.52, segs, MAT.ALUM_WHIPPLE, { tx: -1.48, rz: Math.PI / 2 });
+    b.addCylinder(0.22, 0.16, 0.24, segs, MAT.DARK_ANOD, { tx: -1.86, rz: Math.PI / 2 });
+    b.addBox(0.18, 0.016, 0.96, MAT.SOLAR_CELL, { tx: -1.78, uvScale: [1, 3] });
+
+    // 4. Docked Shenzhou Crew Spacecraft at nadir (-Y) port of Tianhe hub
+    b.addSoyuzOrProgress(0.76, -0.24, 0.0, -1, true, hi);
+
+    // Navigation strobes on lab tips
+    b.addSphere(0.028, 6, 8, MAT.BEACON_GREEN, { tx: 0.76, ty: 0.22, tz: 1.66, tag: 3.0 });
+    b.addSphere(0.028, 6, 8, MAT.BEACON_RED, { tx: 0.76, ty: 0.22, tz: -1.66, tag: 3.0 });
+
+    return b.toFloat32Array();
+  }
+
+  // ===========================================================================
+  // 10. LEO FLAT-PANEL BROADBAND MEGA-CONSTELLATION (Qianfan G60 / Amazon Kuiper / Orbcomm)
+  // ===========================================================================
+  function buildLeoFlatComms(hi = true) {
+    const b = new MeshBuilder();
+
+    // Sleek flat trapezoidal low-profile broadband chassis (stacked flat in rocket fairings)
+    b.addBox(1.18, 0.22, 0.88, MAT.CARBON, { uvScale: [2.2, 1.8] });
+    // Beveled golden MLI thermal side skirts & top white thermal radiator deck
+    b.addBox(1.22, 0.08, 0.92, MAT.GOLD_MLI, { ty: -0.04, uvScale: [2, 1] });
+    b.addBox(1.06, 0.045, 0.76, MAT.RADIATOR, { ty: 0.125, uvScale: [2.5, 2.0] });
+    if (hi) {
+      b.addBox(1.24, 0.032, 0.04, MAT.TITANIUM, { ty: 0.11, tz: 0.44 });
+      b.addBox(1.24, 0.032, 0.04, MAT.TITANIUM, { ty: 0.11, tz: -0.44 });
+      b.addRcsQuadPods(0.55, 0.04, 0.41, 0.72);
+    }
+
+    // Large nadir (-Y) dual-band Ka/Ku Active Phased-Array (AFAR) matrix
+    b.addBox(0.96, 0.048, 0.68, MAT.PHASED_ARRAY, { ty: -0.135, uvScale: [2.4, 2.0] });
+    // Twin gimballed Ka-band gateway mini-dishes on fore/aft nadir edge
+    b.addDish(0.20, 0.07, MAT.WHITE_THERM, MAT.TITANIUM, { tx: 0.56, ty: -0.18, tz: 0.16, rx: Math.PI, hi });
+    b.addDish(0.20, 0.07, MAT.WHITE_THERM, MAT.TITANIUM, { tx: -0.56, ty: -0.18, tz: -0.16, rx: Math.PI, hi });
+
+    // Twin optical inter-satellite laser link (ISL) turrets on fore/aft top corners
+    for (const sx of [-1, 1]) {
+      b.addCylinder(0.068, 0.068, 0.10, hi ? 14 : 8, MAT.TITANIUM, { tx: sx * 0.44, ty: 0.17, tz: sx * 0.24 });
+      b.addSphere(0.056, hi ? 10 : 6, hi ? 12 : 8, MAT.DARK_ANOD, { tx: sx * 0.44, ty: 0.23, tz: sx * 0.24 });
+      b.addCylinder(0.034, 0.034, 0.04, 10, MAT.LASER_LENS, { tx: sx * 0.49, ty: 0.23, tz: sx * 0.24, rz: -sx * Math.PI / 2 });
+    }
+
+    // Rear Hall-effect ion thruster bell + cyan plasma glow
+    b.addThrusterBell(0.035, 0.088, 0.15, hi ? 14 : 8, MAT.TITANIUM, { tx: -0.62, ty: 0.0, rz: -Math.PI / 2 });
+    b.addCylinder(0.052, 0.014, 0.18, hi ? 12 : 6, MAT.ION_PLASMA, { tx: -0.78, ty: 0.0, rz: Math.PI / 2, tag: 2.0 });
+
+    // Twin symmetric 2-panel articulated solar wings along +-Z
+    b.addSolarWingZ( 1, 0.48, hi ? 3 : 2, hi ? 0.64 : 0.96, 0.66, hi, MAT.SOLAR_CELL, 1.0);
+    b.addSolarWingZ(-1, 0.48, hi ? 3 : 2, hi ? 0.64 : 0.96, 0.66, hi, MAT.SOLAR_CELL, 1.0);
+
+    b.addSphere(0.022, 6, 8, MAT.BEACON_GREEN, { tx: 0.58, ty: 0.15, tz: 0.42, tag: 3.0 });
+    b.addSphere(0.022, 6, 8, MAT.BEACON_RED, { tx: -0.58, ty: 0.15, tz: -0.42, tag: 3.0 });
+    return b.toFloat32Array();
+  }
+
+  // ===========================================================================
+  // 11. 3U/6U CUBESAT NANOSATELLITE (Planet SuperDove / Spire Lemur / SITRO-AIS)
+  // ===========================================================================
+  function buildCubeSat(hi = true) {
+    const b = new MeshBuilder();
+
+    // Classic 3U/6U CubeSat rectangular chassis (elongated along X, machined anodized rails)
+    b.addBox(0.92, 0.34, 0.36, MAT.DARK_ANOD, { uvScale: [2.0, 1.0] });
+    // Golden Kapton MLI & dark PCB side faces
+    b.addBox(0.84, 0.28, 0.38, MAT.GOLD_MLI, { uvScale: [2.0, 1.0] });
+    b.addBox(0.84, 0.36, 0.28, MAT.CARBON, { uvScale: [2.0, 1.0] });
+
+    // 4 iconic CubeSat P-POD launch-rail corner bars along X (signature nanosatellite detail!)
+    for (const sy of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        b.addBox(0.98, 0.044, 0.044, MAT.ALUM_WHIPPLE, { ty: sy * 0.175, tz: sz * 0.185 });
+      }
+    }
+    if (hi) {
+      // Transverse structural ribs dividing 1U / 2U / 3U bays
+      for (const rxPos of [-0.30, 0.0, 0.30]) {
+        b.addBox(0.026, 0.38, 0.40, MAT.TITANIUM, { tx: rxPos });
+      }
+    }
+
+    // Front (+X / nadir-tilted) Cassegrain Earth-Imaging Telescope Baffle & Optical Lens (Planet SuperDove!)
+    b.addCylinder(0.145, 0.132, 0.22, hi ? 20 : 10, MAT.DARK_ANOD, { tx: 0.54, rz: Math.PI / 2 });
+    b.addCylinder(0.118, 0.118, 0.04, hi ? 18 : 10, MAT.OPTIC_GLASS, { tx: 0.61, rz: Math.PI / 2 });
+    if (hi) {
+      b.addTorus(0.142, 0.015, 20, 6, MAT.TITANIUM, { tx: 0.64, rz: Math.PI / 2 });
+      b.addCylinder(0.036, 0.036, 0.05, 12, MAT.DARK_ANOD, { tx: 0.63, rz: Math.PI / 2 });
+    }
+
+    // Iconic Planet Dove "peacock / butterfly" deployable solar wings (2 main + 2 angled upper petals!)
+    for (const sgn of [-1, 1]) {
+      // Main cantilevered hinged wing along +-Z
+      b.addBox(0.82, 0.020, 0.64, MAT.DARK_ANOD, { tz: sgn * 0.56, tag: 1.0 });
+      b.addBox(0.76, 0.024, 0.58, MAT.SOLAR_CELL, { ty: 0.005, tz: sgn * 0.56, tag: 1.0, uvScale: [1.4, 1.4] });
+      // Outer tip panel
+      b.addBox(0.78, 0.020, 0.52, MAT.DARK_ANOD, { tz: sgn * 1.18, tag: 1.0 });
+      b.addBox(0.72, 0.024, 0.46, MAT.SOLAR_CELL, { ty: 0.005, tz: sgn * 1.18, tag: 1.0, uvScale: [1.4, 1.2] });
+      // Angled dihedral upper "butterfly" solar petal (+Y)
+      b.addBox(0.76, 0.020, 0.54, MAT.SOLAR_CELL, {
+        ty: 0.34, tz: sgn * 0.42, rx: -sgn * 0.68, uvScale: [1.4, 1.2]
+      });
+      if (hi) {
+        b.addBox(0.04, 0.028, 0.09, MAT.GOLD_MLI, { tx: -0.24, tz: sgn * 0.22, tag: 1.0 });
+        b.addBox(0.04, 0.028, 0.09, MAT.GOLD_MLI, { tx:  0.24, tz: sgn * 0.22, tag: 1.0 });
+      }
+    }
+
+    // Aft (-X) deployable VHF/UHF/AIS dipole whip rods + GNSS radio-occultation helical antenna (Spire Lemur / SITRO!)
+    b.addHelix(hi ? 5 : 3, 0.055, 0.30, 0.009, hi ? 22 : 10, MAT.COPPER, { tx: -0.46, ty: -0.05, rz: Math.PI / 2 });
+    const whipDirs = [[0.22, 0.38], [0.22, -0.38], [-0.22, 0.38], [-0.22, -0.38]];
+    for (const [wy, wz] of whipDirs) {
+      b.addTube([-0.46, 0, 0], [-0.94, wy, wz], 0.007, hi ? 6 : 4, MAT.TITANIUM);
+    }
+    // Copper S-band patch antenna on nadir face
+    b.addBox(0.24, 0.024, 0.24, MAT.COPPER, { tx: -0.10, ty: -0.195 });
+    b.addSphere(0.020, 6, 8, MAT.BEACON_WHITE, { tx: 0.44, ty: 0.20, tz: 0.16, tag: 3.0 });
+    return b.toFloat32Array();
+  }
+
+  // ===========================================================================
+  // MODEL REGISTRY & TRIPLE-LOD BUILDER (reads metadata from window.SPACECRAFT_SPECS!)
+  // ===========================================================================
+  const MODEL_BUILDERS = {
+    iss: buildISS,
+    tiangong: buildTiangong,
+    buro1440: buildBuro1440,
+    starlink: buildStarlink,
+    leo_flat_comms: buildLeoFlatComms,
+    cubesat: buildCubeSat,
+    glonass: buildGlonass,
+    russian_eo: buildRussianEO,
+    oneweb: buildOneWeb,
+    geo_comms: buildGeoComms,
+    telescope: buildTelescope
   };
+
+  // Exact Orlan-MKS skeletal joint translations in suit-local space (used by both WebGL animator & .glb exporter!)
+  const EVA_RIG_JOINTS = {
+    workstation:  { parent: null,          pos: [0.0, 0.0, 0.0] },
+    torso:        { parent: null,          pos: [0.845, 0.268, 0.445] },
+    head:         { parent: "torso",       pos: [0.0, 0.52, 0.02] },
+    armL_upper:   { parent: "torso",       pos: [0.24, 0.39, 0.02] },
+    armL_forearm: { parent: "armL_upper",  pos: [0.0, -0.30, 0.0] },
+    armR_upper:   { parent: "torso",       pos: [-0.24, 0.39, 0.02] },
+    armR_forearm: { parent: "armR_upper",  pos: [0.0, -0.30, 0.0] },
+    legL_upper:   { parent: "torso",       pos: [0.115, -0.09, 0.0] },
+    legL_lower:   { parent: "legL_upper",  pos: [0.0, -0.39, 0.0] },
+    legR_upper:   { parent: "torso",       pos: [-0.115, -0.09, 0.0] },
+    legR_lower:   { parent: "legR_upper",  pos: [0.0, -0.39, 0.0] }
+  };
+
+  const MODEL_SPECS = {};
+  const srcSpecs = (typeof window !== "undefined" && window.SPACECRAFT_SPECS) || {};
+  for (const key of Object.keys(MODEL_BUILDERS)) {
+    const base = srcSpecs[key] || { id: key, glbFile: `${key}.glb`, title: key, subtitle: "", mass: "", orbitInfo: "", boundRadius: 2.5, baseScale: 1.0, story: "", wikiUrl: "", features: [] };
+    MODEL_SPECS[key] = Object.assign({}, base, { build: MODEL_BUILDERS[key] });
+  }
 
   window.SpacecraftLibrary = {
     VERTEX_FLOATS,
     MODEL_SPECS,
+    EVA_RIG_JOINTS,
     buildAllMeshes() {
       const built = {};
       for (const key of Object.keys(MODEL_SPECS)) {
-        const vHigh = MODEL_SPECS[key].build(true);
-        const vLow = MODEL_SPECS[key].build(false);
+        const vMax = MODEL_SPECS[key].build(true);
+        const vNormal = MODEL_SPECS[key].build(false);
         let maxR2 = 0;
-        for (let i = 0; i < vHigh.length; i += VERTEX_FLOATS) {
-          const x = vHigh[i], y = vHigh[i + 1], z = vHigh[i + 2];
+        for (let i = 0; i < vMax.length; i += VERTEX_FLOATS) {
+          const x = vMax[i], y = vMax[i + 1], z = vMax[i + 2];
           const r2 = x * x + y * y + z * z;
           if (r2 > maxR2) maxR2 = r2;
         }
         MODEL_SPECS[key].boundRadius = Math.max(MODEL_SPECS[key].boundRadius || 1.0, Math.sqrt(maxR2));
+        const maxPart = { vertexData: vMax, vertexCount: vMax.length / VERTEX_FLOATS };
+        const normPart = { vertexData: vNormal, vertexCount: vNormal.length / VERTEX_FLOATS };
         built[key] = {
           spec: MODEL_SPECS[key],
-          high: { vertexData: vHigh, vertexCount: vHigh.length / VERTEX_FLOATS },
-          low:  { vertexData: vLow,  vertexCount: vLow.length / VERTEX_FLOATS }
+          max: maxPart,
+          high: maxPart,
+          normal: normPart,
+          low: normPart
         };
       }
       const evaRig = buildEvaCosmonautRig();
@@ -1584,11 +1669,9 @@
         totalEvaVerts += evaRig[partKey].vertexCount;
       }
       built._eva_rig = evaRig;
-      // Preserve _eva_cosmonaut compatibility for poly counters & QA checks
-      built._eva_cosmonaut = {
-        vertexData: evaRig.workstation.vertexData,
-        vertexCount: totalEvaVerts
-      };
+      built._eva_rig_joints = EVA_RIG_JOINTS;
+      // Metadata-only vertex count for UI polygon counter & QA (never uploaded as a broken VBO!)
+      built._eva_cosmonaut = { vertexCount: totalEvaVerts };
       return built;
     }
   };

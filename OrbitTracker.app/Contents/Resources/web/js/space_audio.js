@@ -54,17 +54,23 @@
       }
     }
 
+    _removeUnlockListeners() {
+      window.removeEventListener("pointerdown", this._unlockBound);
+      window.removeEventListener("wheel", this._unlockBound);
+      window.removeEventListener("keydown", this._unlockBound);
+    }
+
     _tryUnlock() {
       if (!this.enabled) return;
       if (!this.ctx) {
         this._initAudioGraph();
-      } else if (this.ctx.state === "suspended") {
-        this.ctx.resume().catch(() => {});
       }
-      if (this.ctx && this.ctx.state === "running") {
-        window.removeEventListener("pointerdown", this._unlockBound);
-        window.removeEventListener("wheel", this._unlockBound);
-        window.removeEventListener("keydown", this._unlockBound);
+      if (this.ctx && this.ctx.state === "suspended") {
+        this.ctx.resume().then(() => {
+          if (this.ctx && this.ctx.state === "running") this._removeUnlockListeners();
+        }).catch(() => {});
+      } else if (this.ctx && this.ctx.state === "running") {
+        this._removeUnlockListeners();
       }
     }
 
@@ -198,7 +204,11 @@
 
     _scheduleNextStarPhrase(delayMs) {
       this.starTimer = setTimeout(() => {
-        if (this.enabled && this.ctx && this.ctx.state === "running") {
+        if (!this.enabled) {
+          this.starTimer = null;
+          return;
+        }
+        if (this.ctx && this.ctx.state === "running") {
           this._playStarPhrase();
         }
         const nextDelay = 2600 + Math.random() * 3800; // Sparse, unhurried starry phrasing
@@ -384,23 +394,60 @@
       };
     }
 
+    _startTimers() {
+      if (!this.chordTimer) {
+        this.chordTimer = setInterval(() => {
+          if (this.enabled && this.ctx && this.ctx.state === "running") {
+            this._triggerNextChord();
+          }
+        }, 13500);
+      }
+      if (!this.starTimer) {
+        this._scheduleNextStarPhrase(2200);
+      }
+    }
+
+    _stopTimers() {
+      if (this.chordTimer) {
+        clearInterval(this.chordTimer);
+        this.chordTimer = null;
+      }
+      if (this.starTimer) {
+        clearTimeout(this.starTimer);
+        this.starTimer = null;
+      }
+    }
+
     setEnabled(flag) {
       this.enabled = !!flag;
+      if (this._suspendTimer) {
+        clearTimeout(this._suspendTimer);
+        this._suspendTimer = null;
+      }
       if (this.enabled) {
         if (!this.ctx) {
           this._initAudioGraph();
         } else {
           if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+          this._startTimers();
           const now = this.ctx.currentTime;
           this.masterGain.gain.cancelScheduledValues(now);
           this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
           this.masterGain.gain.linearRampToValueAtTime(this.volume, now + 1.2);
         }
       } else if (this.ctx && this.masterGain) {
+        this._stopTimers();
         const now = this.ctx.currentTime;
         this.masterGain.gain.cancelScheduledValues(now);
         this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
-        this.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.8);
+        this.masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.6);
+        // Suspend AudioContext after fade-out so ConvolverNode consumes 0% CPU while muted!
+        this._suspendTimer = setTimeout(() => {
+          this._suspendTimer = null;
+          if (!this.enabled && this.ctx && this.ctx.state === "running") {
+            this.ctx.suspend().catch(() => {});
+          }
+        }, 680);
       }
     }
 

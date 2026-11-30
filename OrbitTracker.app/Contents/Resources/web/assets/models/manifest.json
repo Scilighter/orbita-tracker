@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "models": {
+    "iss": {
+      "file": "iss.glb",
+      "triangles": 21906,
+      "bytes": 860124,
+      "boundRadius": 4.6737,
+      "baseScale": 1.5
+    },
+    "tiangong": {
+      "file": "tiangong.glb",
+      "triangles": 5096,
+      "bytes": 185980,
+      "boundRadius": 3.2469,
+      "baseScale": 1.32
+    },
+    "buro1440": {
+      "file": "buro1440.glb",
+      "triangles": 7952,
+      "bytes": 349852,
+      "boundRadius": 3.0638,
+      "baseScale": 1.05
+    },
+    "starlink": {
+      "file": "starlink.glb",
+      "triangles": 4362,
+      "bytes": 217476,
+      "boundRadius": 3.1884,
+      "baseScale": 1.05
+    },
+    "leo_flat_comms": {
+      "file": "leo_flat_comms.glb",
+      "triangles": 5460,
+      "bytes": 262720,
+      "boundRadius": 2.85,
+      "baseScale": 1.02
+    },
+    "cubesat": {
+      "file": "cubesat.glb",
+      "triangles": 1104,
+      "bytes": 59808,
+      "boundRadius": 1.95,
+      "baseScale": 0.9
+    },
+    "glonass": {
+      "file": "glonass.glb",
+      "triangles": 6162,
+      "bytes": 294660,
+      "boundRadius": 3.3086,
+      "baseScale": 1.05
+    },
+    "russian_eo": {
+      "file": "russian_eo.glb",
+      "triangles": 6162,
+      "bytes": 294100,
+      "boundRadius": 3.4113,
+      "baseScale": 1.05
+    },
+    "oneweb": {
+      "file": "oneweb.glb",
+      "triangles": 1824,
+      "bytes": 103796,
+      "boundRadius": 2.347,
+      "baseScale": 0.98
+    },
+    "geo_comms": {
+      "file": "geo_comms.glb",
+      "triangles": 7476,
+      "bytes": 399132,
+      "boundRadius": 4.2113,
+      "baseScale": 1.15
+    },
+    "telescope": {
+      "file": "telescope.glb",
+      "triangles": 6156,
+      "bytes": 266136,
+      "boundRadius": 2.704,
+      "baseScale": 1.12
+    }
+  },
+  "eva": "cosmonaut_orlan.glb",
+  "evaInfo": {
+    "file": "cosmonaut_orlan.glb",
+    "triangles": 13640,
+    "bytes": 506604,
+    "parts": 11
+  }
+}
