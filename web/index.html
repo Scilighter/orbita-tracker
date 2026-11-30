@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#02040a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ORBITA — 3D Мониторинг спутников Земли в реальном времени</title>
+  <link rel="icon" type="image/png" href="./assets/icon.png" />
+  <link rel="apple-touch-icon" href="./assets/icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <!-- Non-blocking Rubik (Cyrillic) webfont enhancement when online (instant local fallback offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- WebGL2 Fullscreen 3D Canvas -->
+  <canvas id="globe-canvas"></canvas>
+
+  <!-- Subtle Non-Intrusive 3D Orbital Distance / Altitude Scale Labels -->
+  <div id="altitude-labels-layer" class="altitude-labels-layer"></div>
+
+  <!-- Always-Accessible Zen / Pure Fullscreen Beauty Mode Toggle -->
+  <button
+    id="btn-zen-mode"
+    class="zen-toggle-btn glass-pill"
+    title="Чистый экран — скрыть / показать интерфейс (клавиша H)"
+  >
+    ⛶
+  </button>
+
+  <!-- Hover Tooltip -->
+  <div id="sat-tooltip" class="sat-tooltip glass-panel">
+    <div id="tt-name" class="sat-tooltip-name"></div>
+    <div id="tt-sub" class="sat-tooltip-sub"></div>
+  </div>
+
+  <!-- Subtle Toast Notification -->
+  <div id="toast-msg" class="toast-msg glass-pill"></div>
+
+  <!-- TOP COMMAND HUD -->
+  <header class="hud-top">
+    <div class="topbar-row">
+      <div class="brand-bar glass-pill">
+        <img src="./assets/icon.png" alt="ORBITA" class="brand-logo" />
+        <span class="brand-title">ORBITA</span>
+        <span class="brand-sub">Спутники Земли в реальном времени</span>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input
+          id="search-input"
+          type="text"
+          class="search-input glass-pill"
+          placeholder="Найти МКС, Рассвет (Бюро 1440), ГЛОНАСС, Starlink, Хаббл или NORAD ID..."
+          autocomplete="off"
+        />
+        <button id="search-clear" class="search-clear" title="Очистить">✕</button>
+        <div id="search-results" class="search-results glass-panel"></div>
+      </div>
+
+      <!-- Three-Dots Settings, Audio, CelesTrak & Share Menu -->
+      <div class="more-menu-wrap">
+        <button id="btn-more-menu" class="icon-circle-btn glass-pill" title="Настройки графики, музыка, синхронизация и отправка другу">
+          ⋯
+        </button>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <!-- View Mode Switcher -->
+        <div class="seg-group glass-pill">
+          <button class="seg-btn active" data-view="globe">🌍 3D Глобус</button>
+          <button class="seg-btn" data-view="hangar">🛰️ 3D Ангар</button>
+          <button class="seg-btn" data-view="analytics">📊 Аналитика</button>
+        </div>
+
+        <!-- Dedicated Layers Tab Button -->
+        <button id="btn-layers-menu" class="btn-pill glass-pill" title="Управление слоями карты и схемы высот орбит">
+          🗂 Слои
+        </button>
+
+        <!-- Orbit Regime Switcher -->
+        <div class="seg-group glass-pill">
+          <button class="seg-btn active" data-orbit="-1">Все высоты</button>
+          <button class="seg-btn" data-orbit="0" title="Низкая околоземная орбита (< 2000 км)">LEO</button>
+          <button class="seg-btn" data-orbit="1" title="Средняя орбита (ГЛОНАСС / GPS)">MEO</button>
+          <button class="seg-btn" data-orbit="2" title="Геостационарный пояс (~35 786 км)">GEO</button>
+          <button class="seg-btn" data-orbit="3" title="Высокоэллиптическая орбита «Молния» / «Арктика-М»">HEO · Молния</button>
+        </div>
+
+        <button id="btn-quick-follow" class="btn-pill glass-pill accent">
+          🎯 Следить за спутником
+        </button>
+      </div>
+
+      <div class="scale-caption">
+        Земля и орбиты в реальном масштабе<br />
+        Вращение — мышью/трекпадом · Зум — колесо/жест
+      </div>
+    </div>
+
+    <!-- Constellation & Country Filter Chips -->
+    <div id="constellation-chips" class="chips-row"></div>
+  </header>
+
+  <!-- DEDICATED LAYERS (🗂 СЛОИ) POPOVER PANEL -->
+  <div id="layers-popover" class="layers-popover glass-panel">
+    <div class="pop-section-title">Визуальные слои орбит и Земли</div>
+
+    <label class="layer-switch-item">
+      <input id="lyr-alt-scale" type="checkbox" checked />
+      <div>
+        <div class="layer-item-title">Шкала расстояний от Земли</div>
+        <div class="layer-item-desc">Ненавязчивая 3D-схема высот орбит (420 км МКС — 35 786 км ГСО)</div>
+      </div>
+    </label>
+
+    <label class="layer-switch-item">
+      <input id="lyr-models3d" type="checkbox" checked />
+      <div>
+        <div class="layer-item-title">3D-модели спутников на орбитах</div>
+        <div class="layer-item-desc">Плавный переход точек в объёмные КА без пересечений (LEO / MEO / GEO)</div>
+      </div>
+    </label>
+
+    <label class="layer-switch-item">
+      <input id="lyr-clouds" type="checkbox" checked />
+      <div>
+        <div class="layer-item-title">Объёмный облачный покров</div>
+        <div class="layer-item-desc">Движущаяся сфера циклонов с тенями на поверхности</div>
+      </div>
+    </label>
+
+    <label class="layer-switch-item">
+      <input id="lyr-night" type="checkbox" checked />
+      <div>
+        <div class="layer-item-title">Огни ночных городов</div>
+        <div class="layer-item-desc">Свечение мегаполисов на теневой стороне планеты</div>
+      </div>
+    </label>
+
+    <label class="layer-switch-item">
+      <input id="lyr-terminator" type="checkbox" />
+      <div>
+        <div class="layer-item-title">Линия солнечного терминатора</div>
+        <div class="layer-item-desc">Контур границы дня, сумерек и конуса тени Земли</div>
+      </div>
+    </label>
+
+    <label class="layer-switch-item">
+      <input id="lyr-graticule" type="checkbox" />
+      <div>
+        <div class="layer-item-title">Координатная сетка Земли</div>
+        <div class="layer-item-desc">Меридианы, параллели и линия экватора</div>
+      </div>
+    </label>
+  </div>
+
+  <!-- THREE-DOTS (⋯) POPOVER MENU: GRAPHICS PRESETS, AMBIENT MUSIC, CELESTRAK & SHARE -->
+  <div id="more-popover" class="more-popover glass-panel">
+    <div>
+      <div class="pop-section-title">Пресет графики</div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-preset="max">Максимальный</button>
+        <button class="seg-btn" data-preset="standard">Стандартный</button>
+        <button class="seg-btn" data-preset="custom">Индивидуальный</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>Детализация 3D-спутников</span>
+      </div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-cfg-detail="high">Высокая</button>
+        <button class="seg-btn" data-cfg-detail="low">Низкая</button>
+      </div>
+      <div class="setting-note">В «3D Ангаре» модели всегда отображаются в максимальном качестве</div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>Дальность появления 3D-моделей</span>
+      </div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-cfg-dist="far">Дальше</button>
+        <button class="seg-btn" data-cfg-dist="medium">Средняя</button>
+        <button class="seg-btn" data-cfg-dist="near">Ближе</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>Детализация Земли и атмосферы</span>
+      </div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-cfg-earth="ultra">Ультра 3D</button>
+        <button class="seg-btn" data-cfg-earth="standard">Стандартная</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>Солнечная корона и рассеяние Ми</span>
+      </div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-cfg-fx="on">Вкл</button>
+        <button class="seg-btn" data-cfg-fx="off">Выкл</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>Дизайн интерфейса</span>
+      </div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-cfg-ui="liquid">Liquid Glass</button>
+        <button class="seg-btn" data-cfg-ui="classic">Обычный</button>
+      </div>
+    </div>
+
+    <div class="pop-divider"></div>
+
+    <!-- Calm Space Ambient Background Music Control -->
+    <div class="setting-row">
+      <div class="setting-label">
+        <span>🎵 Фоновая музыка (Space Ambient)</span>
+      </div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-music="on">Вкл</button>
+        <button class="seg-btn" data-music="off">Выкл</button>
+      </div>
+      <div class="vol-slider-row">
+        <span style="font-size:11px; color:var(--text-muted);">Тихо</span>
+        <input id="music-vol-slider" type="range" class="vol-slider" min="2" max="55" value="22" />
+        <span style="font-size:11px; color:var(--text-muted);">Громче</span>
+      </div>
+      <div class="setting-note">В стиле Space Music Orchestra — Calm Space Ambient (Synth &amp; White Noise)</div>
+    </div>
+
+    <div class="pop-divider"></div>
+
+    <button id="btn-sync-tle" class="pop-menu-btn">
+      <span style="display:flex; align-items:center; gap:8px;">
+        <span id="tle-status-dot" class="status-dot"></span>
+        <span id="tle-status-text">Синхронизировать орбиты (CelesTrak)</span>
+      </span>
+      <span>↻</span>
+    </button>
+
+    <button id="btn-open-install" class="pop-menu-btn">
+      <span>📲 Установить на ПК / Отправить другу</span>
+      <span>›</span>
+    </button>
+  </div>
+
+  <!-- MAPS-STYLE FLOATING NAVIGATION DOCK -->
+  <div class="map-fab-dock">
+    <button
+      id="btn-my-location"
+      class="fab-btn glass-pill"
+      title="Моё местоположение — навести камеру на меня и выровнять Землю"
+    >
+      📍
+    </button>
+    <button
+      id="btn-align-north"
+      class="fab-btn glass-pill"
+      title="Выровнять вид по Северу (вернуть нормальное положение Земли)"
+    >
+      🧭
+    </button>
+  </div>
+
+  <!-- RIGHT SATELLITE TELEMETRY & 3D FOLLOW INSPECTOR -->
+  <aside id="inspector-card" class="inspector-card glass-panel">
+    <div class="insp-header">
+      <div>
+        <div id="insp-badge" class="insp-badge"></div>
+        <div id="insp-title" class="insp-title">МКС / ISS</div>
+        <div id="insp-norad" class="insp-norad">NORAD ID: 25544</div>
+      </div>
+      <button id="insp-close" class="insp-close" title="Закрыть панель">✕</button>
+    </div>
+
+    <div class="insp-cta-row">
+      <button id="btn-insp-follow" class="btn-action primary">🎥 Лететь рядом (3D Орбита)</button>
+      <button id="btn-insp-hangar" class="btn-action">🛰️ В 3D Ангар</button>
+    </div>
+
+    <div class="insp-stepper">
+      <button id="btn-step-prev" class="step-btn">◀ Пред. КА</button>
+      <span id="insp-step-pos">КА 1</span>
+      <button id="btn-step-next" class="step-btn">След. КА ▶</button>
+    </div>
+
+    <div class="telemetry-grid">
+      <div class="tele-box">
+        <div class="tele-label">Высота орбиты</div>
+        <div id="tele-alt" class="tele-val">—</div>
+      </div>
+      <div class="tele-box">
+        <div class="tele-label">Орбитальная скорость</div>
+        <div id="tele-vel" class="tele-val">—</div>
+      </div>
+      <div class="tele-box">
+        <div class="tele-label">Период витка</div>
+        <div id="tele-period" class="tele-val">—</div>
+      </div>
+      <div class="tele-box">
+        <div class="tele-label">Наклонение</div>
+        <div id="tele-inc" class="tele-val">—</div>
+      </div>
+      <div class="tele-box">
+        <div class="tele-label">Перигей / Апогей</div>
+        <div id="tele-apsides" class="tele-val">—</div>
+      </div>
+      <div class="tele-box">
+        <div class="tele-label">Подспутниковая точка</div>
+        <div id="tele-coords" class="tele-val" style="font-size:12px;">—</div>
+      </div>
+    </div>
+
+    <div id="insp-dossier" class="insp-dossier"></div>
+
+    <div class="insp-toggles">
+      <label class="toggle-row">
+        <input id="chk-orbit" type="checkbox" checked />
+        <span>Показывать 3D-траекторию витка</span>
+      </label>
+      <label class="toggle-row">
+        <input id="chk-footprint" type="checkbox" checked />
+        <span>Зона радиовидимости на поверхности Земли</span>
+      </label>
+    </div>
+  </aside>
+
+  <!-- 3D HANGAR SHOWCASE OVERLAY -->
+  <section id="hangar-panel" class="hangar-panel glass-panel">
+    <div>
+      <div class="hangar-header-title">3D-АНГАР ПЛАТФОРМ</div>
+      <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">
+        Максимальная детализация с металлической обшивкой — вращайте и приближайте модель
+      </div>
+    </div>
+    <div id="hangar-list" class="hangar-list"></div>
+    <div id="hangar-specs" class="hangar-specs"></div>
+  </section>
+
+  <!-- ANALYTICS VIEW OVERLAY -->
+  <section id="analytics-overlay" class="analytics-overlay glass-panel">
+    <div class="chart-card">
+      <h3>РОСТ ГРУППИРОВКИ ЗЕМЛИ (1957 — 2026)</h3>
+      <p style="font-size:12.5px; color:var(--text-secondary);">
+        От запуска Первого искусственного спутника Земли (4 октября 1957 г.) до эпохи низкоорбитальных мегагруппировок ШПД.
+      </p>
+      <canvas id="history-chart-canvas" class="chart-canvas"></canvas>
+      <div style="padding:11px; border-radius:11px; background:rgba(0,229,255,0.08); border:0.5px solid rgba(0,229,255,0.20); font-size:12.5px; line-height:1.5; color:var(--text-secondary);">
+        <strong style="color:#fff;">Справка по российской группировке и «Бюро 1440»:</strong><br />
+        В каталоге представлены миссии <strong>«Рассвет-1»</strong> (2023), <strong>«Рассвет-2»</strong> (2024) и серийные кластеры
+        <strong>«Рассвет-3»</strong> (2026), точная 1:1 модель <strong>МКС</strong> (вкл. «Звезду», «Зарю», МЛМ «Наука», «Причал»),
+        навигационная система <strong>ГЛОНАСС</strong>, высокоэллиптические КА <strong>«Арктика-М»</strong> и аппараты ДЗЗ/связи РФ.
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>ОПЕРАТОРЫ И ГРУППИРОВКИ</h3>
+      <div id="constellation-bars" class="constellation-bars"></div>
+    </div>
+  </section>
+
+  <!-- BOTTOM TIMELINE & TIME-WARP BAR -->
+  <footer class="hud-bottom glass-panel">
+    <div class="bottom-left">
+      <button id="btn-play" class="play-btn glass-pill" title="Пауза / Воспроизведение">❚❚</button>
+      <div class="counter-block">
+        <span id="sim-clock" class="counter-date">2026-11-30 00:00:00 UTC</span>
+        <span id="active-count" class="counter-num">9 088</span>
+        <span id="active-label" class="counter-label">активных спутников на орбите</span>
+      </div>
+    </div>
+
+    <div class="bottom-center">
+      <div class="seg-group glass-pill" title="Скорость хода орбитального времени">
+        <button class="seg-btn active" data-speed="1">1× Реал</button>
+        <button class="seg-btn" data-speed="20">20×</button>
+        <button class="seg-btn" data-speed="100">100×</button>
+        <button class="seg-btn" data-speed="300">300×</button>
+      </div>
+      <button id="btn-now" class="btn-pill glass-pill" title="Синхронизировать с текущим моментом UTC">⟳ Сейчас</button>
+    </div>
+
+    <div class="timeline-spark-wrap">
+      <canvas id="sparkline-canvas"></canvas>
+      <div class="spark-years">
+        <span>1957 · Спутник-1</span>
+        <span>1980</span>
+        <span>2000 · МКС</span>
+        <span>2020</span>
+        <span>2026</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- INSTALL & SHARE WITH FRIEND MODAL -->
+  <div id="install-modal" class="modal-backdrop">
+    <div class="modal-box glass-panel">
+      <h2>УСТАНОВКА И ОТПРАВКА ДРУГУ</h2>
+      <p>
+        Приложение <strong>ORBITA</strong> полностью автономно (0 внешних зависимостей) и работает на <strong>macOS, Windows и Linux</strong> даже без интернета, а при наличии сети подгружает 4K-текстуры NASA и свежие TLE-орбиты с CelesTrak.
+      </p>
+
+      <div style="margin-bottom:12px;">
+        <button id="btn-pwa-direct" class="btn-pill glass-pill accent" style="display:none; padding:9px 16px; font-size:13px;">
+          ✨ Установить как настольное PWA-приложение в 1 клик
+        </button>
+      </div>
+
+      <div class="install-steps">
+        <div class="install-step">
+          <strong>🍎 На macOS (Нативное приложение):</strong><br />
+          В папке проекта собрано универсальное приложение <code>OrbitTracker.app</code> (Apple Silicon + Intel). Запустите его или дважды нажмите <code>Установить_на_Mac.command</code>, чтобы добавить иконку в «Программы».
+        </div>
+        <div class="install-step">
+          <strong>🪟 На Windows 10 / 11:</strong><br />
+          Дважды запустите <code>Launch_Windows.bat</code> для открытия в отдельном окне без адресной строки или <code>Install_Windows_Shortcut.bat</code> для создания ярлыка на Рабочем столе.
+        </div>
+        <div class="install-step">
+          <strong>🌐 Веб-страница / Скинуть другу:</strong><br />
+          Заархивируйте папку <code>orbit_tracker</code> в ZIP и отправьте другу — внутри файл <code>web/index.html</code> открывается двойным кликом в любом браузере! Либо загрузите папку <code>web/</code> на GitHub Pages / Vercel / Netlify.
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="btn-close-install" class="btn-pill glass-pill">Понятно</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Self-contained scripts -->
+  <script src="./assets/earth_textures.js"></script>
+  <script src="./data/catalog.js"></script>
+  <script src="./js/propagator.js"></script>
+  <script src="./js/tle_sync.js"></script>
+  <script src="./js/space_audio.js"></script>
+  <script src="./js/spacecraft_models.js"></script>
+  <script src="./js/webgl_engine.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

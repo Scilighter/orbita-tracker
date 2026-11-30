@@ -1,0 +1,18 @@
+{
+  "name": "ORBITA — 3D Мониторинг спутников Земли",
+  "short_name": "ORBITA",
+  "description": "Интерактивный 3D-трекер всех спутников Земли в реальном времени (Бюро 1440, РФ, Starlink, ГЛОНАСС, МКС)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#02040a",
+  "theme_color": "#02040a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
