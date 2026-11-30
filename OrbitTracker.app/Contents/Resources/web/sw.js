@@ -1,4 +1,4 @@
-const CACHE_NAME = "orbita-pwa-v7";
+const CACHE_NAME = "orbita-pwa-v14";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,6 +12,9 @@ const ASSETS = [
   "./js/tle_sync.js",
   "./js/space_audio.js",
   "./js/spacecraft_models.js",
+  "./js/observer_sky_comm.js",
+  "./js/filter_dossiers.js",
+  "./js/i18n.js",
   "./js/webgl_engine.js",
   "./js/app.js"
 ];
@@ -32,7 +35,14 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = event.request.url;
-  if (url.includes("celestrak.org") || url.includes("unpkg.com") || url.includes("fonts.googleapis.com") || url.includes("fonts.gstatic.com")) {
+  if (
+    url.includes("celestrak.org") ||
+    url.includes("unpkg.com") ||
+    url.includes("fonts.googleapis.com") ||
+    url.includes("fonts.gstatic.com") ||
+    url.includes("open-meteo.com") ||
+    url.includes("openstreetmap.org")
+  ) {
     return;
   }
   event.respondWith(

@@ -58,6 +58,8 @@
     BEACON_WHITE:  [1.00, 0.95, 0.84, 0.00, 0.10, 2.40, 0.0],
     SPARK_BLUE:    [0.45, 0.92, 1.00, 0.00, 0.08, 3.20, 0.0],
     SUIT_WHITE:    [0.94, 0.95, 0.97, 0.18, 0.36, 0.00, 0.0],
+    SUIT_GREY:     [0.64, 0.68, 0.74, 0.25, 0.44, 0.00, 0.0],
+    VISOR_GOLD:    [0.98, 0.78, 0.24, 0.98, 0.06, 0.06, 0.0],
     RU_RED:        [0.86, 0.16, 0.16, 0.30, 0.32, 0.00, 0.0],
     RU_ACCENT:     [0.12, 0.38, 0.82, 0.38, 0.28, 0.00, 0.0]
   };
@@ -810,62 +812,256 @@
   }
 
   /**
-   * Spacewalking Cosmonaut in Orlan-MKS Spacesuit repairing an external avionics box
-   * mounted flush on the forward face of the S0 Truss above Destiny (rendered in 3D Hangar!).
-   * Tags: 4.0 = zero-G cosmonaut body bobbing, 5.0 = animated repair arm & torque wrench, 3.0 = repair sparks!
+   * Museum-Grade Articulated Orlan-MKS ("Орлан-МКС") EVA Cosmonaut Rig + ISS S0 Workstation
+   * Built in authentic anatomical proportions (1.84m suited human in local meters, scaled at render time):
+   *   - Semi-rigid Hard Upper Torso ("кираса") + Rear-Entry Hatch PLSS Backpack ("раневая СЖО")
+   *   - Red & Blue NPP Zvezda Orlan-MKS identification stripes, Russian tricolor & chest console (БРТА) with glowing OLED
+   *   - Polycarbonate pressure helmet + mirror-smooth 24k Gold Sun Visor + twin EVA LED headlamps + top camera
+   *   - Corrugated pressure-suit bellows rings at shoulders, elbows, waist, knees & ankles + aluminum bearing collars
+   *   - Left wrist checklist & flip-mirror + Right EVA glove gripping Pistol-Grip Power Tool (PGT / Гайковёрт)
+   *   - Articulated thighs, knees, shins & ribbed EVA boots positioned in ISS APFR Foot Restraint ("Якорь")
    */
-  function buildEvaCosmonaut() {
-    const b = new MeshBuilder();
-    // Solidly mounted avionics junction box & open service door on forward (+X) face of S0 Truss (x = 0.58..0.68)!
-    b.addBox(0.09, 0.04, 0.04, MAT.TITANIUM, { tx: 0.61, ty: 0.29, tz: 0.36 });
-    b.addBox(0.07, 0.10, 0.09, MAT.GOLD_MLI, { tx: 0.665, ty: 0.29, tz: 0.36 });
-    b.addBox(0.016, 0.075, 0.068, MAT.COPPER, { tx: 0.702, ty: 0.29, tz: 0.36 });
+  function buildEvaCosmonautRig() {
+    const addBellows = (mb, x, y0, y1, z, rOuter, rInner, count, mat = MAT.SUIT_GREY) => {
+      const step = (y1 - y0) / count;
+      for (let i = 0; i < count; i++) {
+        const ya = y0 + i * step;
+        const ym = ya + step * 0.5;
+        const yb = ya + step;
+        mb.addCylinder(rInner, rOuter, step * 0.52, 14, mat, { tx: x, ty: ya + step * 0.25, tz: z });
+        mb.addCylinder(rOuter, rInner, step * 0.52, 14, mat, { tx: x, ty: ym + step * 0.25, tz: z });
+        void yb;
+      }
+    };
+
+    // -------------------------------------------------------------------------
+    // 0. WORKSTATION ON ISS S0 TRUSS (Fixed in ISS local coordinates!)
+    // -------------------------------------------------------------------------
+    const ws = new MeshBuilder();
+    // S0 Avionics ORU housing + gold MLI thermal blankets + open hinged inspection door
+    ws.addBox(0.085, 0.042, 0.045, MAT.TITANIUM, { tx: 0.615, ty: 0.295, tz: 0.36 });
+    ws.addBox(0.072, 0.115, 0.105, MAT.GOLD_MLI, { tx: 0.668, ty: 0.295, tz: 0.36 });
+    ws.addBox(0.018, 0.088, 0.082, MAT.DARK_ANOD, { tx: 0.706, ty: 0.295, tz: 0.36 });
+    // Internal circuit cards, copper busbar, gold fasteners & 3 diagnostic status LEDs
+    ws.addBox(0.012, 0.032, 0.068, MAT.COPPER, { tx: 0.714, ty: 0.314, tz: 0.36 });
+    ws.addBox(0.012, 0.030, 0.068, MAT.SOLAR_CELL, { tx: 0.714, ty: 0.276, tz: 0.36 });
+    ws.addSphere(0.005, 8, 10, MAT.BEACON_GREEN, { tx: 0.720, ty: 0.332, tz: 0.336 });
+    ws.addSphere(0.005, 8, 10, MAT.LASER_LENS,   { tx: 0.720, ty: 0.332, tz: 0.352 });
+    ws.addSphere(0.005, 8, 10, MAT.BEACON_RED,   { tx: 0.720, ty: 0.332, tz: 0.368 });
     // Hinged open metallic inspection hatch door
-    b.addBox(0.012, 0.095, 0.08, MAT.ALUM_WHIPPLE, { tx: 0.725, ty: 0.355, tz: 0.36, rz: -0.65 });
+    ws.addBox(0.010, 0.105, 0.092, MAT.ALUM_WHIPPLE, { tx: 0.735, ty: 0.368, tz: 0.36, rz: -0.62 });
+    // Gold EVA Handrails flanking the avionics bay
+    ws.addTube([0.710, 0.225, 0.295], [0.710, 0.365, 0.295], 0.0045, 8, MAT.GOLD_MLI);
+    ws.addTube([0.710, 0.225, 0.425], [0.710, 0.365, 0.425], 0.0045, 8, MAT.GOLD_MLI);
+    ws.addTube([0.675, 0.225, 0.295], [0.710, 0.225, 0.295], 0.004, 6, MAT.TITANIUM);
+    ws.addTube([0.675, 0.365, 0.295], [0.710, 0.365, 0.295], 0.004, 6, MAT.TITANIUM);
+    ws.addTube([0.675, 0.225, 0.425], [0.710, 0.225, 0.425], 0.004, 6, MAT.TITANIUM);
+    ws.addTube([0.675, 0.365, 0.425], [0.710, 0.365, 0.425], 0.004, 6, MAT.TITANIUM);
+    // Articulating Portable Foot Restraint ("Якорь" / APFR) anchored to Destiny/S0 Truss
+    ws.addTube([0.62, 0.165, 0.12], [0.79, 0.145, 0.43], 0.0085, 8, MAT.TITANIUM);
+    ws.addCylinder(0.018, 0.018, 0.025, 10, MAT.DARK_ANOD, { tx: 0.79, ty: 0.148, tz: 0.43 });
+    ws.addBox(0.072, 0.012, 0.105, MAT.TITANIUM, { tx: 0.815, ty: 0.142, tz: 0.445, ry: -0.45 });
+    // Safety tether from ISS handrail to Cosmonaut workstation
+    ws.addTube([0.710, 0.250, 0.295], [0.790, 0.255, 0.365], 0.0032, 6, MAT.GOLD_MLI);
+    ws.addTube([0.790, 0.255, 0.365], [0.835, 0.275, 0.430], 0.0032, 6, MAT.GOLD_MLI);
 
-    // Articulating Portable Foot Restraint ("Якорь" / APFR) anchored to Destiny/S0 Truss!
-    b.addTube([0.62, 0.17, 0.12], [0.76, 0.15, 0.42], 0.008, 6, MAT.TITANIUM);
-    b.addBox(0.065, 0.014, 0.095, MAT.TITANIUM, { tx: 0.79, ty: 0.15, tz: 0.45, ry: -0.45 });
+    // -------------------------------------------------------------------------
+    // 1. TORSO (Waist/Pelvis + Hard Upper Torso "Кираса" + Orlan-MKS PLSS Backpack + БРТА Chest Console)
+    //    Local coordinates in meters: (0,0,0) = Waist center, +Y = Up, +Z = Forward, +X = Left
+    // -------------------------------------------------------------------------
+    const torso = new MeshBuilder();
+    // Pelvis / Lower Torso Brief + Metallic Waist Bearing Ring
+    torso.addCylinder(0.168, 0.182, 0.16, 20, MAT.SUIT_WHITE, { ty: -0.02 });
+    torso.addSphere(0.172, 12, 18, MAT.SUIT_WHITE, { ty: -0.08 });
+    torso.addCylinder(0.186, 0.186, 0.030, 22, MAT.TITANIUM, { ty: 0.065 });
+    torso.addCylinder(0.190, 0.190, 0.014, 22, MAT.DARK_ANOD, { ty: 0.065 });
+    // Waist tool belt, carabiner D-rings & spare tether pouch
+    torso.addCylinder(0.194, 0.194, 0.024, 20, MAT.SUIT_GREY, { ty: 0.01 });
+    torso.addBox(0.065, 0.085, 0.050, MAT.SUIT_GREY, { tx: -0.195, ty: 0.01, tz: 0.03 });
+    torso.addBox(0.045, 0.055, 0.040, MAT.GOLD_MLI, { tx: 0.195, ty: 0.01, tz: 0.04 });
 
-    // Safety tether from EVA handrail on Destiny out to Cosmonaut's waist D-ring
-    const cx = 0.84, cy = 0.31, cz = 0.44;
-    b.addTube([0.68, 0.185, 0.07], [0.76, 0.24, 0.26], 0.0038, 5, MAT.GOLD_MLI);
-    b.addTube([0.76, 0.24, 0.26], [cx - 0.02, cy - 0.02, cz - 0.03], 0.0038, 5, MAT.GOLD_MLI, 4.0);
+    // Contoured Hard Upper Torso ("Кираса") — rounded ergonomic shell, NOT a flat box!
+    torso.addCylinder(0.185, 0.215, 0.34, 22, MAT.SUIT_WHITE, { ty: 0.25 });
+    torso.addBox(0.37, 0.31, 0.24, MAT.SUIT_WHITE, { ty: 0.26, tz: 0.01 });
+    torso.addSphere(0.208, 12, 20, MAT.SUIT_WHITE, { ty: 0.37, tz: 0.01 });
+    // Red & Blue Orlan-MKS identification waist/torso bands
+    torso.addCylinder(0.196, 0.196, 0.022, 20, MAT.RU_RED, { ty: 0.125 });
+    torso.addCylinder(0.196, 0.196, 0.018, 20, MAT.RU_ACCENT, { ty: 0.102 });
+    // Shoulder scye bearing collars (brushed titanium rings where arms attach!)
+    torso.addCylinder(0.092, 0.092, 0.036, 18, MAT.TITANIUM, { tx: 0.22, ty: 0.39, tz: 0.02, rz: Math.PI * 0.44 });
+    torso.addCylinder(0.092, 0.092, 0.036, 18, MAT.TITANIUM, { tx: -0.22, ty: 0.39, tz: 0.02, rz: -Math.PI * 0.44 });
+    // Rigid Neck Locking Collar Ring
+    torso.addCylinder(0.128, 0.136, 0.042, 22, MAT.TITANIUM, { ty: 0.505, tz: 0.02 });
+    torso.addCylinder(0.132, 0.132, 0.012, 22, MAT.RU_RED, { ty: 0.515, tz: 0.02 });
 
-    // Cosmonaut in Orlan-MKS Suit (facing -X/-Z toward the open S0 avionics panel)
-    // 1. Hard Upper Torso (кираса) & rear Orlan life-support backpack (раневая система жизнеобеспечения)
-    b.addBox(0.060, 0.082, 0.050, MAT.SUIT_WHITE, { tx: cx, ty: cy, tz: cz, ry: -0.42, rx: 0.14, tag: 4.0 });
-    b.addBox(0.054, 0.088, 0.040, MAT.SUIT_WHITE, { tx: cx + 0.034, ty: cy + 0.006, tz: cz + 0.020, ry: -0.42, rx: 0.14, tag: 4.0 });
-    // Iconic Red & Blue Orlan-MKS stripes + chest control module (пульт БРТА)
-    b.addBox(0.056, 0.013, 0.042, MAT.RU_RED,    { tx: cx + 0.034, ty: cy + 0.036, tz: cz + 0.020, ry: -0.42, rx: 0.14, tag: 4.0 });
-    b.addBox(0.056, 0.013, 0.042, MAT.RU_ACCENT, { tx: cx + 0.034, ty: cy - 0.020, tz: cz + 0.020, ry: -0.42, rx: 0.14, tag: 4.0 });
-    b.addBox(0.024, 0.028, 0.030, MAT.ALUM_WHIPPLE, { tx: cx - 0.030, ty: cy + 0.006, tz: cz - 0.014, ry: -0.42, tag: 4.0 });
+    // Signature Orlan-MKS Rear-Entry Hatch PLSS Backpack ("Раневая СЖО")
+    torso.addBox(0.41, 0.56, 0.26, MAT.SUIT_WHITE, { ty: 0.28, tz: -0.22 });
+    // Rounded chamfered side & top shoulders of PLSS backpack
+    torso.addCylinder(0.125, 0.125, 0.54, 14, MAT.SUIT_WHITE, { tx: 0.18, ty: 0.28, tz: -0.22 });
+    torso.addCylinder(0.125, 0.125, 0.54, 14, MAT.SUIT_WHITE, { tx: -0.18, ty: 0.28, tz: -0.22 });
+    torso.addBox(0.36, 0.06, 0.22, MAT.ALUM_WHIPPLE, { ty: 0.58, tz: -0.21 });
+    // Rear entry door latch seam & mechanical crank lock
+    torso.addBox(0.33, 0.44, 0.022, MAT.SUIT_GREY, { ty: 0.27, tz: -0.352 });
+    torso.addBox(0.28, 0.39, 0.020, MAT.SUIT_WHITE, { ty: 0.27, tz: -0.360 });
+    // Iconic horizontal Red & Blue Orlan-MKS stripes + Russian flag patch on backpack!
+    torso.addBox(0.425, 0.048, 0.272, MAT.RU_RED,    { ty: 0.46, tz: -0.22 });
+    torso.addBox(0.425, 0.042, 0.272, MAT.RU_ACCENT, { ty: 0.12, tz: -0.22 });
+    // Top PLSS telemetry whip antennas & cooling radiator louvers
+    torso.addTube([0.14, 0.59, -0.26], [0.17, 0.86, -0.29], 0.008, 8, MAT.TITANIUM);
+    torso.addSphere(0.014, 8, 10, MAT.BEACON_RED, { tx: 0.17, ty: 0.87, tz: -0.29 });
+    torso.addTube([-0.14, 0.59, -0.26], [-0.16, 0.78, -0.27], 0.007, 8, MAT.TITANIUM);
+    torso.addBox(0.22, 0.12, 0.03, MAT.RADIATOR, { ty: 0.30, tz: -0.372 });
+    // Bottom PLSS oxygen / coolant valves & gauges
+    torso.addCylinder(0.032, 0.032, 0.07, 12, MAT.TITANIUM, { tx: -0.10, ty: -0.02, tz: -0.22 });
+    torso.addCylinder(0.032, 0.032, 0.07, 12, MAT.COPPER,   { tx:  0.10, ty: -0.02, tz: -0.22 });
 
-    // 2. Helmet + 24k Gold Mirror Sun Visor + Twin EVA Helmet Worklights!
-    b.addSphere(0.034, 10, 14, MAT.SUIT_WHITE, { tx: cx - 0.006, ty: cy + 0.066, tz: cz - 0.004, tag: 4.0 });
-    b.addSphere(0.031, 10, 14, MAT.GOLD_MLI,   { tx: cx - 0.018, ty: cy + 0.064, tz: cz - 0.012, tag: 4.0 });
-    b.addSphere(0.007, 6, 8, MAT.BEACON_WHITE, { tx: cx - 0.024, ty: cy + 0.084, tz: cz + 0.014, tag: 4.0 });
-    b.addSphere(0.007, 6, 8, MAT.BEACON_WHITE, { tx: cx - 0.006, ty: cy + 0.084, tz: cz - 0.026, tag: 4.0 });
+    // Chest Control & Telemetry Console (БРТА / БРИ) + Glowing Color Display + Umbilicals!
+    torso.addBox(0.22, 0.15, 0.095, MAT.ALUM_WHIPPLE, { ty: 0.28, tz: 0.195, rx: 0.20 });
+    torso.addBox(0.18, 0.085, 0.018, MAT.DARK_ANOD,   { ty: 0.305, tz: 0.242, rx: 0.20 });
+    torso.addBox(0.13, 0.058, 0.014, MAT.LASER_LENS,  { ty: 0.308, tz: 0.250, rx: 0.20 });
+    // 4 tactile switches + rotary O2 valve knob
+    torso.addCylinder(0.016, 0.016, 0.026, 10, MAT.RU_RED,    { tx: -0.065, ty: 0.235, tz: 0.242, rx: Math.PI / 2 });
+    torso.addCylinder(0.014, 0.014, 0.024, 10, MAT.RU_ACCENT, { tx:  0.065, ty: 0.235, tz: 0.242, rx: Math.PI / 2 });
+    torso.addBox(0.016, 0.024, 0.022, MAT.TITANIUM, { tx: -0.020, ty: 0.235, tz: 0.240 });
+    torso.addBox(0.016, 0.024, 0.022, MAT.TITANIUM, { tx:  0.020, ty: 0.235, tz: 0.240 });
+    // Dual umbilical hoses curving from chest console back into PLSS
+    torso.addTube([-0.10, 0.24, 0.19], [-0.18, 0.17, 0.06], 0.014, 8, MAT.DARK_ANOD);
+    torso.addTube([-0.18, 0.17, 0.06], [-0.19, 0.16, -0.10], 0.014, 8, MAT.DARK_ANOD);
+    torso.addTube([ 0.10, 0.24, 0.19], [ 0.18, 0.17, 0.06], 0.014, 8, MAT.SUIT_GREY);
+    torso.addTube([ 0.18, 0.17, 0.06], [ 0.19, 0.16, -0.10], 0.014, 8, MAT.SUIT_GREY);
 
-    // 3. Left Arm holding panel edge (tag=4.0) + Animated Right Arm & Pistol-Grip Torque Tool (tag=5.0)!
-    b.addTube([cx - 0.016, cy + 0.030, cz - 0.024], [0.76, 0.32, 0.35], 0.014, 8, MAT.SUIT_WHITE, 4.0);
-    b.addTube([0.76, 0.32, 0.35], [0.715, 0.31, 0.325], 0.012, 8, MAT.SUIT_WHITE, 4.0);
+    // -------------------------------------------------------------------------
+    // 2. HEAD / ORLAN-MKS HELMET (Pivot at Neck (0, 0.52, 0.02))
+    // -------------------------------------------------------------------------
+    const head = new MeshBuilder();
+    // Main white pressure helmet shell
+    head.addSphere(0.155, 16, 24, MAT.SUIT_WHITE, { ty: 0.145, tz: -0.005 });
+    // Upper sun-visor protective brow shroud & side pivot hinges
+    head.addCylinder(0.160, 0.145, 0.085, 22, MAT.SUIT_WHITE, { ty: 0.215, tz: 0.010, rx: 0.22 });
+    head.addBox(0.028, 0.065, 0.055, MAT.TITANIUM, { tx:  0.156, ty: 0.145, tz: 0.01 });
+    head.addBox(0.028, 0.065, 0.055, MAT.TITANIUM, { tx: -0.156, ty: 0.145, tz: 0.01 });
+    // Mirror-smooth 24k Gold-Coated Sun Visor dome facing +Z!
+    head.addSphere(0.146, 16, 24, MAT.VISOR_GOLD, { ty: 0.138, tz: 0.036 });
+    // Metallic visor chin trim frame
+    head.addCylinder(0.138, 0.148, 0.026, 20, MAT.DARK_ANOD, { ty: 0.035, tz: 0.018 });
+    // Twin Side EVA LED Headlamps (bright white emissive lenses + titanium housings)
+    head.addBox(0.044, 0.042, 0.070, MAT.TITANIUM, { tx:  0.162, ty: 0.175, tz: 0.045 });
+    head.addBox(0.044, 0.042, 0.070, MAT.TITANIUM, { tx: -0.162, ty: 0.175, tz: 0.045 });
+    head.addSphere(0.020, 10, 12, MAT.BEACON_WHITE, { tx:  0.162, ty: 0.175, tz: 0.082 });
+    head.addSphere(0.020, 10, 12, MAT.BEACON_WHITE, { tx: -0.162, ty: 0.175, tz: 0.082 });
+    // Top-Mounted EVA Helmet Camera + tiny red REC indicator
+    head.addBox(0.058, 0.046, 0.076, MAT.DARK_ANOD, { ty: 0.312, tz: 0.025 });
+    head.addCylinder(0.018, 0.018, 0.026, 12, MAT.OPTIC_GLASS, { ty: 0.312, tz: 0.068, rx: Math.PI / 2 });
+    head.addSphere(0.008, 8, 10, MAT.BEACON_RED, { tx: 0.024, ty: 0.326, tz: 0.060 });
 
-    b.addTube([cx - 0.008, cy + 0.028, cz + 0.024], [0.775, 0.285, 0.42], 0.014, 8, MAT.SUIT_WHITE, 5.0);
-    b.addTube([0.775, 0.285, 0.42], [0.735, 0.288, 0.375], 0.012, 8, MAT.SUIT_WHITE, 5.0);
+    // -------------------------------------------------------------------------
+    // 3. LEFT ARM (Upper Arm + Forearm with Wrist Checklist/Mirror + EVA Glove)
+    //    Pivot at Left Shoulder (+0.24, +0.39, +0.02), hanging along -Y!
+    // -------------------------------------------------------------------------
+    const armLU = new MeshBuilder();
+    armLU.addSphere(0.080, 12, 16, MAT.SUIT_WHITE, { ty: 0.0 });
+    addBellows(armLU, 0, -0.02, -0.095, 0, 0.076, 0.064, 4, MAT.SUIT_GREY);
+    armLU.addCylinder(0.066, 0.072, 0.18, 16, MAT.SUIT_WHITE, { ty: -0.185 });
+    // Iconic Orlan-MKS Red & Blue upper-arm identification stripes!
+    armLU.addCylinder(0.073, 0.073, 0.028, 16, MAT.RU_RED,    { ty: -0.155 });
+    armLU.addCylinder(0.071, 0.071, 0.022, 16, MAT.RU_ACCENT, { ty: -0.185 });
+    // Elbow bearing + corrugated bellows joint
+    armLU.addSphere(0.068, 12, 14, MAT.SUIT_GREY, { ty: -0.295 });
 
-    // Metallic EVA Pistol-Grip Power Wrench (tag=5.0) + Flickering Blue-White Diagnostic/Weld Spark (tag=3.0)!
-    b.addCylinder(0.0075, 0.0075, 0.052, 8, MAT.TITANIUM, { tx: 0.722, ty: 0.290, tz: 0.368, rz: Math.PI / 2, tag: 5.0 });
-    b.addBox(0.016, 0.026, 0.014, MAT.GOLD_MLI, { tx: 0.735, ty: 0.275, tz: 0.372, tag: 5.0 });
-    b.addSphere(0.015, 6, 8, MAT.SPARK_BLUE, { tx: 0.706, ty: 0.290, tz: 0.362, tag: 3.0 });
+    const armLF = new MeshBuilder();
+    addBellows(armLF, 0, 0.01, -0.065, 0, 0.066, 0.056, 3, MAT.SUIT_GREY);
+    armLF.addCylinder(0.054, 0.064, 0.17, 16, MAT.SUIT_WHITE, { ty: -0.145 });
+    // Orlan-MKS Wrist Checklist Cuff & Flip-Up Mirror on left forearm!
+    armLF.addBox(0.068, 0.072, 0.026, MAT.DARK_ANOD, { ty: -0.165, tz: 0.056 });
+    armLF.addBox(0.054, 0.054, 0.012, MAT.ALUM_WHIPPLE, { ty: -0.165, tz: 0.069 });
+    // Titanium Wrist Disconnect Ring
+    armLF.addCylinder(0.056, 0.056, 0.024, 16, MAT.TITANIUM, { ty: -0.238 });
+    // Insulated EVA Pressure Glove (palm + thumb + curved fingers)
+    armLF.addBox(0.066, 0.088, 0.044, MAT.SUIT_GREY, { ty: -0.292, tz: 0.005 });
+    armLF.addBox(0.060, 0.058, 0.022, MAT.DARK_ANOD, { ty: -0.348, tz: 0.022, rx: -0.38 });
+    armLF.addTube([-0.036, -0.275, 0.015], [-0.055, -0.315, 0.038], 0.015, 8, MAT.SUIT_GREY);
 
-    // 4. Articulated Legs anchored into the Foot Restraint ("Якорь")
-    b.addTube([cx - 0.004, cy - 0.038, cz - 0.012], [0.81, 0.215, 0.425], 0.016, 8, MAT.SUIT_WHITE, 4.0);
-    b.addTube([0.81, 0.215, 0.425], [0.79, 0.160, 0.435], 0.014, 8, MAT.SUIT_WHITE, 4.0);
-    b.addTube([cx + 0.008, cy - 0.038, cz + 0.018], [0.82, 0.215, 0.465], 0.016, 8, MAT.SUIT_WHITE, 4.0);
-    b.addTube([0.82, 0.215, 0.465], [0.80, 0.160, 0.468], 0.014, 8, MAT.SUIT_WHITE, 4.0);
+    // -------------------------------------------------------------------------
+    // 4. RIGHT ARM (Upper Arm + Forearm + EVA Glove + Pistol-Grip Power Tool PGT!)
+    //    Pivot at Right Shoulder (-0.24, +0.39, +0.02), hanging along -Y!
+    // -------------------------------------------------------------------------
+    const armRU = new MeshBuilder();
+    armRU.addSphere(0.080, 12, 16, MAT.SUIT_WHITE, { ty: 0.0 });
+    addBellows(armRU, 0, -0.02, -0.095, 0, 0.076, 0.064, 4, MAT.SUIT_GREY);
+    armRU.addCylinder(0.066, 0.072, 0.18, 16, MAT.SUIT_WHITE, { ty: -0.185 });
+    armRU.addCylinder(0.073, 0.073, 0.028, 16, MAT.RU_RED,    { ty: -0.155 });
+    armRU.addCylinder(0.071, 0.071, 0.022, 16, MAT.RU_ACCENT, { ty: -0.185 });
+    armRU.addSphere(0.068, 12, 14, MAT.SUIT_GREY, { ty: -0.295 });
 
-    return b.toFloat32Array();
+    const armRF = new MeshBuilder();
+    addBellows(armRF, 0, 0.01, -0.065, 0, 0.066, 0.056, 3, MAT.SUIT_GREY);
+    armRF.addCylinder(0.054, 0.064, 0.17, 16, MAT.SUIT_WHITE, { ty: -0.145 });
+    armRF.addCylinder(0.056, 0.056, 0.024, 16, MAT.TITANIUM, { ty: -0.238 });
+    // Insulated EVA Glove gripping the Pistol-Grip Tool (PGT)
+    armRF.addBox(0.066, 0.088, 0.046, MAT.SUIT_GREY, { ty: -0.292, tz: 0.008 });
+    armRF.addBox(0.060, 0.052, 0.026, MAT.DARK_ANOD, { ty: -0.335, tz: 0.032, rx: -0.55 });
+    armRF.addTube([0.036, -0.275, 0.018], [0.052, -0.312, 0.042], 0.015, 8, MAT.SUIT_GREY);
+    // Authentic EVA Pistol-Grip Power Driver (PGT / Гайковёрт) pointing forward (+Z) out of hand!
+    armRF.addBox(0.044, 0.110, 0.054, MAT.GOLD_MLI,     { ty: -0.320, tz: 0.052, rx: 0.18 });
+    armRF.addBox(0.058, 0.042, 0.072, MAT.DARK_ANOD,    { ty: -0.382, tz: 0.042 }); // Battery pack
+    armRF.addCylinder(0.036, 0.038, 0.165, 14, MAT.ALUM_WHIPPLE, { ty: -0.278, tz: 0.115, rx: Math.PI / 2 });
+    armRF.addCylinder(0.022, 0.028, 0.095, 12, MAT.TITANIUM,     { ty: -0.278, tz: 0.228, rx: Math.PI / 2 });
+    armRF.addCylinder(0.013, 0.013, 0.055, 10, MAT.DARK_ANOD,    { ty: -0.278, tz: 0.295, rx: Math.PI / 2 });
+    // Digital torque OLED screen on back of PGT + front LED worklight ring
+    armRF.addBox(0.038, 0.028, 0.012, MAT.LASER_LENS, { ty: -0.252, tz: 0.032 });
+    armRF.addSphere(0.014, 8, 10, MAT.BEACON_WHITE,   { ty: -0.295, tz: 0.205 });
+
+    // -------------------------------------------------------------------------
+    // 5. LEGS (Left & Right Thighs + Knees + Shins + Chunky EVA Boots)
+    //    Hip pivots at (±0.115, -0.09, 0.0), Knee pivots at (0, -0.40, 0)
+    // -------------------------------------------------------------------------
+    const buildLegUpper = () => {
+      const m = new MeshBuilder();
+      m.addSphere(0.095, 12, 16, MAT.SUIT_WHITE, { ty: 0.0 });
+      addBellows(m, 0, -0.02, -0.10, 0, 0.092, 0.078, 3, MAT.SUIT_GREY);
+      m.addCylinder(0.076, 0.090, 0.25, 16, MAT.SUIT_WHITE, { ty: -0.225 });
+      // Metallic knee pad & bellows
+      m.addSphere(0.080, 12, 14, MAT.SUIT_GREY, { ty: -0.375 });
+      m.addBox(0.086, 0.082, 0.036, MAT.ALUM_WHIPPLE, { ty: -0.375, tz: 0.066 });
+      return m;
+    };
+
+    const buildLegLower = () => {
+      const m = new MeshBuilder();
+      addBellows(m, 0, 0.01, -0.075, 0, 0.076, 0.064, 3, MAT.SUIT_GREY);
+      m.addCylinder(0.064, 0.074, 0.25, 16, MAT.SUIT_WHITE, { ty: -0.20 });
+      addBellows(m, 0, -0.32, -0.38, 0, 0.070, 0.058, 3, MAT.SUIT_GREY);
+      // Chunky Insulated EVA Space Boot with ribbed metallic sole & APFR heel clip!
+      m.addBox(0.115, 0.095, 0.245, MAT.SUIT_WHITE, { ty: -0.435, tz: 0.055 });
+      m.addBox(0.122, 0.034, 0.258, MAT.DARK_ANOD,  { ty: -0.488, tz: 0.055 });
+      m.addBox(0.108, 0.055, 0.065, MAT.SUIT_GREY,  { ty: -0.440, tz: 0.165 }); // reinforced toe cap
+      m.addBox(0.090, 0.042, 0.042, MAT.TITANIUM,   { ty: -0.460, tz: -0.065 }); // heel restraint lug
+      return m;
+    };
+
+    const legLU = buildLegUpper();
+    const legLL = buildLegLower();
+    const legRU = buildLegUpper();
+    const legRL = buildLegLower();
+
+    const packPart = (mb) => {
+      const arr = mb.toFloat32Array();
+      return { vertexData: arr, vertexCount: arr.length / VERTEX_FLOATS };
+    };
+
+    return {
+      workstation: packPart(ws),
+      torso:       packPart(torso),
+      head:        packPart(head),
+      armL_upper:  packPart(armLU),
+      armL_forearm:packPart(armLF),
+      armR_upper:  packPart(armRU),
+      armR_forearm:packPart(armRF),
+      legL_upper:  packPart(legLU),
+      legL_lower:  packPart(legLL),
+      legR_upper:  packPart(legRU),
+      legR_lower:  packPart(legRL)
+    };
   }
 
   // ===========================================================================
@@ -1382,10 +1578,16 @@
           low:  { vertexData: vLow,  vertexCount: vLow.length / VERTEX_FLOATS }
         };
       }
-      const evaVerts = buildEvaCosmonaut();
+      const evaRig = buildEvaCosmonautRig();
+      let totalEvaVerts = 0;
+      for (const partKey of Object.keys(evaRig)) {
+        totalEvaVerts += evaRig[partKey].vertexCount;
+      }
+      built._eva_rig = evaRig;
+      // Preserve _eva_cosmonaut compatibility for poly counters & QA checks
       built._eva_cosmonaut = {
-        vertexData: evaVerts,
-        vertexCount: evaVerts.length / VERTEX_FLOATS
+        vertexData: evaRig.workstation.vertexData,
+        vertexCount: totalEvaVerts
       };
       return built;
     }

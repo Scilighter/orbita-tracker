@@ -204,6 +204,8 @@ body.zen-mode .hud-top,
 body.zen-mode .hud-bottom,
 body.zen-mode .inspector-card,
 body.zen-mode .hangar-panel,
+body.zen-mode .pin-panel,
+body.zen-mode .sky-dome-card,
 body.zen-mode .analytics-overlay,
 body.zen-mode .map-fab-dock,
 body.zen-mode .more-popover,
@@ -248,6 +250,13 @@ body.zen-mode .zen-toggle-btn:hover {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
 }
 
 .brand-bar {
@@ -1357,6 +1366,707 @@ body.zen-mode .zen-toggle-btn:hover {
   color: var(--accent-cyan);
 }
 
+/* Grouped Filter Dropdown Popover */
+.filter-group-popover {
+  position: fixed;
+  top: 142px;
+  left: 18px;
+  width: 318px;
+  max-width: calc(100vw - 36px);
+  max-height: calc(100vh - 230px);
+  overflow-y: auto;
+  z-index: 62;
+  padding: 10px;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: thin;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-10px) scale(0.96);
+  transform-origin: top left;
+  transition:
+    opacity var(--anim-pop) var(--ease-spring),
+    transform var(--anim-pop) var(--ease-spring);
+}
+
+.filter-group-popover.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.filter-pop-head {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 2px 8px 6px;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.10);
+  margin-bottom: 3px;
+}
+
+.filter-pop-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7.5px 10px;
+  border-radius: 10px;
+  border: 0.5px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.16s ease;
+}
+
+.filter-pop-item:hover {
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.filter-pop-item.active {
+  background: rgba(0, 229, 255, 0.18);
+  border-color: rgba(90, 238, 255, 0.45);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.filter-pop-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filter-pop-cnt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.chip-caret {
+  font-size: 10px;
+  opacity: 0.72;
+  margin-left: 1px;
+  transition: transform 0.22s ease;
+}
+
+.chip.menu-open .chip-caret {
+  transform: rotate(180deg);
+}
+
+/* Top-Left Filter Group Dossier Info Card */
+.filter-info-card {
+  position: fixed;
+  left: 18px;
+  top: 146px;
+  width: 356px;
+  max-width: calc(100vw - 36px);
+  max-height: calc(100vh - 245px);
+  overflow-y: auto;
+  z-index: 24;
+  padding: 14px 15px;
+  display: none;
+  flex-direction: column;
+  gap: 9px;
+  scrollbar-width: thin;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-22px) scale(0.97);
+  transition:
+    opacity var(--anim-panel) var(--ease-spring),
+    transform var(--anim-panel) var(--ease-spring);
+}
+
+.filter-info-card.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+}
+
+.filter-info-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.filter-info-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.filter-info-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #7eeeff;
+  margin-top: 3px;
+}
+
+.filter-info-body {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #dce8fa;
+}
+
+.filter-info-diff {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.09), rgba(59, 130, 246, 0.05));
+  border: var(--lg-border-width) solid rgba(0, 229, 255, 0.22);
+  font-size: 12px;
+  line-height: 1.46;
+  color: var(--text-secondary);
+}
+
+.filter-info-diff strong {
+  color: #ffffff;
+}
+
+/* ---------------- PIN OBSERVER PANEL & STARRY SKY DOME ---------------- */
+.pin-panel {
+  position: fixed;
+  left: 18px;
+  top: 146px;
+  bottom: 84px;
+  width: 410px;
+  max-width: calc(100vw - 36px);
+  z-index: 26;
+  padding: 14px 15px;
+  display: none;
+  flex-direction: column;
+  gap: 9px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-24px) scale(0.97);
+  transition:
+    opacity var(--anim-panel) var(--ease-spring),
+    transform var(--anim-panel) var(--ease-spring);
+}
+
+.pin-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pin-scope-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pin-panel.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+}
+
+.pin-friendly-hint {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin-top: 3px;
+}
+
+.pin-friendly-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.38;
+}
+
+.pin-loc-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.045);
+  border: var(--lg-border-width) solid rgba(255, 255, 255, 0.14);
+}
+
+.pin-loc-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pin-badge-icon {
+  font-size: 18px;
+}
+
+.pin-place-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pin-place-coords {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: #8eeeff;
+}
+
+.pin-mini-btn {
+  padding: 5px 9px;
+  border-radius: 99px;
+  border: var(--lg-border-width) solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--anim-ui) var(--ease-spring);
+}
+
+.pin-mini-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(110, 238, 255, 0.55);
+}
+
+.pin-mini-btn.picking {
+  background: rgba(0, 229, 255, 0.28);
+  border-color: #4df0ff;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+}
+
+.pin-addr-wrap {
+  position: relative;
+}
+
+.pin-addr-input {
+  width: 100%;
+  height: 33px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: var(--lg-border-width) solid rgba(255, 255, 255, 0.16);
+  background: rgba(4, 10, 22, 0.48);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.pin-addr-input:focus {
+  border-color: rgba(0, 229, 255, 0.55);
+}
+
+.pin-addr-results {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  z-index: 90;
+  padding: 5px;
+  display: none;
+  max-height: 210px;
+  overflow-y: auto;
+  background: rgba(8, 15, 30, 0.94);
+}
+
+.pin-addr-results.open {
+  display: block;
+}
+
+.pin-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pin-preset-chip {
+  padding: 3.5px 8.5px;
+  border-radius: 99px;
+  border: var(--lg-border-width) solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.pin-preset-chip:hover,
+.pin-preset-chip.active {
+  background: rgba(0, 229, 255, 0.18);
+  border-color: rgba(90, 238, 255, 0.48);
+  color: #ffffff;
+}
+
+.pin-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pin-filter-lbl {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.pin-weather-card {
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.09), rgba(59, 130, 246, 0.06));
+  border: var(--lg-border-width) solid rgba(110, 225, 255, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pin-weather-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pin-sky-status {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.pin-cloud-detail {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.pin-radar-link {
+  padding: 4.5px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.09);
+  border: var(--lg-border-width) solid rgba(255, 255, 255, 0.22);
+  color: #9ceeff;
+  font-size: 11px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.pin-radar-link:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.pin-clear-windows {
+  font-size: 11px;
+  color: #d6f5ff;
+  line-height: 1.38;
+}
+
+.pin-tab-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pin-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: #eaf4ff;
+}
+
+.pin-count-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(0, 229, 255, 0.16);
+  color: #8ef5ff;
+}
+
+.pin-inline-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.pin-inline-chk input {
+  accent-color: var(--accent-cyan);
+}
+
+.pin-list-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 215px;
+  max-height: 235px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.pin-passes-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 92px;
+  max-height: 245px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.pin-sat-row,
+.pin-pass-card {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.045);
+  border: var(--lg-border-width) solid rgba(255, 255, 255, 0.10);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pin-sat-row:hover,
+.pin-pass-card:hover {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(120, 230, 255, 0.36);
+}
+
+.pin-pass-card.active {
+  background: linear-gradient(135deg, rgba(255, 215, 72, 0.16), rgba(0, 229, 255, 0.12));
+  border-color: rgba(255, 220, 92, 0.60);
+}
+
+.pin-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pin-row-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.pin-row-badge {
+  font-size: 10.5px;
+  padding: 1.5px 7px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.pin-row-badge.eye {
+  background: rgba(255, 218, 74, 0.22);
+  color: #ffe885;
+  border: 0.5px solid rgba(255, 220, 90, 0.45);
+}
+
+.pin-row-badge.ideal {
+  background: rgba(61, 240, 148, 0.20);
+  color: #8effc1;
+  border: 0.5px solid rgba(61, 240, 148, 0.45);
+}
+
+.pin-row-badge.partly {
+  background: rgba(255, 207, 74, 0.18);
+  color: #ffe28a;
+}
+
+.pin-row-badge.cloudy {
+  background: rgba(160, 180, 210, 0.15);
+  color: #b5c6e0;
+}
+
+.pin-row-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+  line-height: 1.38;
+}
+
+.pin-comm-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.pin-comm-card {
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: var(--lg-border-width) solid rgba(255, 255, 255, 0.11);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pin-comm-card:hover,
+.pin-comm-card.active {
+  background: rgba(0, 229, 255, 0.13);
+  border-color: rgba(0, 229, 255, 0.48);
+}
+
+.pin-comm-title {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pin-comm-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-top: 3px;
+}
+
+.pin-comm-sub {
+  font-size: 11px;
+  color: #8eeeff;
+  margin-top: 2px;
+}
+
+.pin-gnss-box {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(61, 240, 148, 0.10), rgba(0, 229, 255, 0.06));
+  border: var(--lg-border-width) solid rgba(61, 240, 148, 0.28);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.pin-comm-canvas {
+  width: 100%;
+  height: 132px;
+  display: block;
+  border-radius: 11px;
+  background: rgba(4, 10, 22, 0.52);
+  border: var(--lg-border-width) solid rgba(255, 255, 255, 0.09);
+  padding: 4px;
+}
+
+/* Floating Starry Sky Dome Window (stays anchored on the right, smoothly expands leftward without overlapping Pin Panel!) */
+.sky-dome-card {
+  position: fixed;
+  right: 70px;
+  top: 146px;
+  width: 430px;
+  max-width: calc(100vw - 490px);
+  max-height: calc(100vh - 244px);
+  z-index: 27;
+  padding: 14px 16px;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(24px) scale(0.97);
+  transition:
+    opacity 0.50s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.50s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    max-height 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sky-dome-card.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+}
+
+.sky-dome-card.expanded {
+  right: 70px;
+  top: 112px;
+  width: min(calc(100vw - 510px), 700px);
+  max-width: calc(100vw - 490px);
+  max-height: calc(100vh - 210px);
+  z-index: 40;
+  padding: 16px 20px;
+  box-shadow: 0 24px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(130, 225, 255, 0.24);
+}
+
+.sky-dome-card.expanded .sky-dome-canvas-wrap {
+  max-height: calc(100vh - 355px);
+  max-width: calc(100vh - 355px);
+  margin: 0 auto;
+}
+
+.sky-dome-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sky-dome-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.sky-dome-canvas-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  position: relative;
+}
+
+#sky-dome-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sky-dome-pass-banner {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 218, 74, 0.14);
+  border: 0.5px solid rgba(255, 220, 90, 0.42);
+  font-size: 11.5px;
+  color: #fff2b2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sky-dome-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  justify-content: center;
+}
+
+.sky-dome-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
 /* Toast Notification */
 .toast-msg {
   position: fixed;
@@ -1383,12 +2093,18 @@ body.zen-mode .zen-toggle-btn:hover {
   .timeline-spark-wrap, .scale-caption, .brand-sub {
     display: none;
   }
-  .inspector-card {
+  .inspector-card,
+  .sky-dome-card {
     right: 18px;
-    width: 305px;
+    width: 315px;
     top: auto;
     bottom: 92px;
-    max-height: 50vh;
+    max-height: 54vh;
+  }
+  .pin-panel {
+    left: 18px;
+    right: 18px;
+    width: auto;
   }
   .layers-popover {
     left: 18px;

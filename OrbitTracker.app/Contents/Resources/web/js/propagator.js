@@ -222,8 +222,8 @@
       // Classify orbit regime: 0=LEO, 1=MEO, 2=GEO, 3=HEO
       if (e > 0.22) {
         this.orbitClass[i] = 3; // HEO / Molniya ("Арктика-М", "Меридиан", "Экспресс-РВ")
-      } else if (perKm > 33000 && apoKm < 38500) {
-        this.orbitClass[i] = 2; // GEO
+      } else if (perKm > 33000 && apoKm < 38500 && incDeg < 12.0) {
+        this.orbitClass[i] = 2; // Equatorial GEO (ГСО)
       } else if (apoKm <= 2000) {
         this.orbitClass[i] = 0; // LEO
       } else {

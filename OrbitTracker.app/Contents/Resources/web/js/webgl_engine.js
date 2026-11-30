@@ -157,9 +157,194 @@
       float a = clamp(core + halo, 0.0, 1.0);
       fragColor = vec4(col * a * 1.55, a);
     } else {
-      float alpha = exp(-r * r * 3.6);
+      float alpha = exp(-r * r * 2.8);
       fragColor = vec4(vColor * alpha, alpha);
     }
+  }`;
+
+  // Deep Space Celestial Skybox (Milky Way Galactic Band + Great Rift Dust Lanes + Subtle Deep-Space Nebula)
+  // Carefully calibrated to stay atmospheric & low-noise so satellites remain 100% crisp and unmistakable!
+  const SKYBOX_VS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  uniform mat4 uViewProjNoTrans;
+  out vec3 vDir;
+  void main() {
+    vDir = aPos;
+    vec4 clip = uViewProjNoTrans * vec4(aPos * 60.0, 1.0);
+    gl_Position = clip.xyww;
+  }`;
+
+  const SKYBOX_FS = `#version 300 es
+  precision highp float;
+  in vec3 vDir;
+  uniform vec3 uSunDir;
+  out vec4 fragColor;
+
+  float hash31(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float vnoise3(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n000 = hash31(i);
+    float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+    float nx00 = mix(n000, n100, f.x);
+    float nx10 = mix(n010, n110, f.x);
+    float nx01 = mix(n001, n101, f.x);
+    float nx11 = mix(n011, n111, f.x);
+    return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+  }
+
+  float fbm3(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 5; i++) {
+      v += a * vnoise3(p);
+      p = p * 2.04 + vec3(13.7, -7.3, 5.1);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec3 d = normalize(vDir);
+
+    // Rotate ECI direction into real Galactic coordinates (~62.8 deg inclination to celestial equator)
+    // Match the exact rotation matrix used in _initStarfield() so Milky Way stars & band align 1:1!
+    vec3 g;
+    g.x =  0.8677 * d.x + 0.1981 * d.y - 0.4559 * d.z;
+    g.y = -0.4971 * d.x + 0.3459 * d.y - 0.7959 * d.z;
+    g.z =  0.0000 * d.x + 0.9171 * d.y + 0.3987 * d.z;
+
+    // Galactic latitude (g.y = 0 along the Milky Way plane)
+    float lat = abs(g.y);
+    float bandWide = exp(-lat * lat * 9.0);
+    float bandCore = exp(-lat * lat * 32.0);
+
+    // Galactic center bulge (Sagittarius direction around +X in galactic coords)
+    float bulgeMask = smoothstep(-0.25, 1.0, g.x) * exp(-lat * lat * 14.0);
+
+    // Multi-scale Milky Way star-cloud structure + dark Great Rift dust lane
+    float cloudBig = fbm3(g * 3.2);
+    float cloudFine = fbm3(g * 9.0 + vec3(2.4, -1.8, 4.1));
+    float starDust = fbm3(g * 22.0 + vec3(-5.1, 3.7, 1.9));
+    float riftNoise = fbm3(vec3(g.x * 4.8, g.y * 12.5, g.z * 4.8) + vec3(7.1, 0.4, -3.2));
+    float dustRift = smoothstep(0.38, 0.70, riftNoise) * exp(-lat * lat * 75.0);
+
+    // Rich deep-space cosmic navy base (atmospheric, never flat dead black)
+    vec3 col = vec3(0.010, 0.016, 0.034);
+    col += vec3(0.008, 0.014, 0.030) * (0.35 + 0.65 * cloudBig);
+
+    // Photographic Milky Way: luminous indigo-silver arms + warm champagne galactic core + dark Great Rift
+    vec3 armCol = vec3(0.16, 0.22, 0.35);
+    vec3 coreCol = vec3(0.36, 0.29, 0.21);
+    float mwIntensity = (bandWide * (0.42 + 0.58 * cloudBig) + bandCore * (0.35 + 0.65 * cloudFine) * 0.72);
+    mwIntensity *= (0.85 + 0.30 * starDust);
+    mwIntensity *= (1.0 - dustRift * 0.74);
+    col += mix(armCol, coreCol, bulgeMask * 0.65) * mwIntensity * 0.92;
+
+    // Subtle deep-space rose/violet & teal nebula wisps embedded in the Milky Way
+    float nebMask = smoothstep(0.56, 0.84, fbm3(g * 4.4 + vec3(-4.2, 6.1, 2.3))) * bandWide;
+    col += vec3(0.11, 0.055, 0.145) * nebMask * 0.52;
+
+    // Gentle zodiacal glow near the Sun direction
+    float sunAlign = max(0.0, dot(d, normalize(uSunDir)));
+    col += vec3(0.045, 0.038, 0.028) * pow(sunAlign, 7.0);
+
+    fragColor = vec4(col, 1.0);
+  }`;
+
+  // 3D Astronomical Moon Shader (Procedural Lunar Maria + Craters + Real Sun Phase + Earthshine!)
+  const MOON_VS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  uniform mat4 uViewProjNoTrans;
+  uniform vec3 uMoonCenter;
+  uniform float uMoonRadius;
+  out vec3 vLocalNorm;
+  void main() {
+    vLocalNorm = normalize(aPos);
+    vec3 worldPos = uMoonCenter + aPos * uMoonRadius;
+    gl_Position = uViewProjNoTrans * vec4(worldPos, 1.0);
+  }`;
+
+  const MOON_FS = `#version 300 es
+  precision highp float;
+  in vec3 vLocalNorm;
+  uniform vec3 uSunDir;
+  out vec4 fragColor;
+
+  float hash31(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float vnoise3(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n000 = hash31(i);
+    float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+    return mix(
+      mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+      mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
+      f.z
+    );
+  }
+
+  float fbmMoon(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 5; i++) {
+      v += a * vnoise3(p);
+      p = p * 2.12 + vec3(4.3, -2.9, 6.7);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec3 N = normalize(vLocalNorm);
+    vec3 L = normalize(uSunDir);
+
+    // Lunar Maria (dark basaltic seas) vs bright anorthosite highlands
+    float mariaNoise = fbmMoon(N * 2.4 + vec3(1.2, -0.5, 2.8));
+    float mariaMask = smoothstep(0.44, 0.60, mariaNoise);
+    float microCraters = fbmMoon(N * 14.5);
+    float fineDust = vnoise3(N * 34.0);
+
+    vec3 highlands = vec3(0.84, 0.83, 0.79);
+    vec3 maria = vec3(0.36, 0.38, 0.42);
+    vec3 albedo = mix(highlands, maria, mariaMask);
+    albedo *= (0.82 + 0.30 * microCraters) * (0.92 + 0.14 * fineDust);
+
+    // Subtle crater rim shading along terminator
+    float bump = (microCraters - 0.5) * 0.28;
+    float ndl = dot(N, L) + bump * 0.38;
+    // Lommel-Seeliger-like powdery regolith falloff (crisp terminator, luminous matte lunar surface)
+    float lit = smoothstep(-0.05, 0.12, ndl) * pow(max(0.0, ndl), 0.65);
+
+    // Soft blue-grey Earthshine ("пепельный свет") on the dark side so full lunar disc is always recognizable
+    vec3 earthshine = vec3(0.075, 0.092, 0.130) * albedo;
+    vec3 col = albedo * lit * 1.38 + earthshine * (1.0 - lit * 0.65);
+
+    fragColor = vec4(col, 1.0);
   }`;
 
   const EARTH_VS = `#version 300 es
@@ -231,55 +416,109 @@
     return v;
   }
 
+  // Quintic C2 sub-texel filter eliminates rectangular bilinear "pixel blocks/flowers" on close LEO zoom!
+  vec3 sample8KSmooth(sampler2D tex, vec2 uv, float closeBlend) {
+    vec3 base = texture(tex, uv).rgb;
+    if (closeBlend <= 0.005) return base;
+    vec2 res = vec2(textureSize(tex, 0));
+    vec2 p = uv * res - 0.5;
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 sf = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 smoothUv = (i + 0.5 + sf) / res;
+    vec3 crisp = textureLod(tex, smoothUv, 0.0).rgb;
+    return mix(base, crisp, closeBlend);
+  }
+
+  // 3D Cellular Micro-Spark Lattice on Unit Sphere (zero UV pole distortion, tiny crisp burning city points!)
+  float citySparkLayer(vec3 spherePos, float freq, float density, float sharpness) {
+    vec3 p = spherePos * freq;
+    vec3 cell = floor(p);
+    vec3 fracP = fract(p);
+    float rndExist = hash31(cell);
+    float rndX = hash31(cell + vec3(19.1, 7.3, 3.7));
+    float rndY = hash31(cell + vec3(5.9, 23.4, 11.2));
+    float rndZ = hash31(cell + vec3(13.3, 2.7, 29.8));
+
+    // Probability of a lit town/intersection in this cell scales directly with real VIIRS urban density!
+    float activeMask = smoothstep(rndExist * 0.92, rndExist * 0.92 + 0.08, density);
+    if (activeMask <= 0.001) return 0.0;
+
+    vec3 center = vec3(0.18 + 0.64 * rndX, 0.18 + 0.64 * rndY, 0.18 + 0.64 * rndZ);
+    float dist = length(fracP - center);
+    // Tiny hot core + tight halo -> reads as a crisp burning pinpoint, never a blurry blob
+    float radius = mix(0.17, 0.33, density);
+    float spark = smoothstep(radius, 0.0, dist);
+    spark = pow(spark, sharpness) * (0.55 + 0.75 * rndZ);
+    return spark * activeMask;
+  }
+
+  // Clean zero-noise human settlement density from 8K NASA Suomi NPP Black Marble
+  float extractCityDensity(vec3 rawNight, float ocean) {
+    // Unlit oceans/deserts in Black Marble have B >= R; all real human lights have warm R > B or high R+G!
+    float warmSignal = max(0.0, rawNight.r - rawNight.b * 0.66);
+    float coreSignal = max(0.0, dot(rawNight, vec3(0.46, 0.46, 0.08)) - 0.068);
+    float d = clamp(max(warmSignal * 1.42, coreSignal * 1.15), 0.0, 1.0);
+    // Crisp noise floor cut + ocean mask so uninhabited areas are 100% dark
+    d = smoothstep(0.022, 0.92, d) * (1.0 - smoothstep(0.42, 0.82, ocean));
+    return d;
+  }
+
   void main() {
     vec3 N = normalize(vWorldNorm);
     vec3 V = normalize(uCamPos - vWorldPos);
     vec3 L = normalize(uSunDir);
     float camDist = length(uCamPos - vWorldPos);
+    float closeTexBlend = smoothstep(1.35, 0.35, camDist);
 
-    vec3 dayCol = texture(uTexDay, vUv).rgb;
-    vec3 maps = texture(uTexMaps, vUv).rgb;
+    vec3 dayCol = uEarthUltra == 1
+      ? sample8KSmooth(uTexDay, vUv, closeTexBlend)
+      : textureLod(uTexDay, vUv, 2.0).rgb;
+    vec3 maps = uEarthUltra == 1
+      ? sample8KSmooth(uTexMaps, vUv, closeTexBlend * 0.75)
+      : textureLod(uTexMaps, vUv, 1.0).rgb;
 
-    float oceanMask = uHasOnlineMaps == 1
-      ? texture(uTexOnlineWater, vUv).r
-      : smoothstep(0.35, 0.75, maps.r);
+    float oceanMask = smoothstep(0.32, 0.72, maps.r);
 
-    vec2 texel = vec2(1.0 / 2048.0, 1.0 / 1024.0);
-    float hR, hL, hU, hD;
-    if (uHasOnlineMaps == 1) {
-      hR = texture(uTexOnlineTopo, vUv + vec2(texel.x, 0.0)).r;
-      hL = texture(uTexOnlineTopo, vUv - vec2(texel.x, 0.0)).r;
-      hU = texture(uTexOnlineTopo, vUv - vec2(0.0, texel.y)).r;
-      hD = texture(uTexOnlineTopo, vUv + vec2(0.0, texel.y)).r;
-    } else {
-      hR = texture(uTexMaps, vUv + vec2(texel.x, 0.0)).g;
-      hL = texture(uTexMaps, vUv - vec2(texel.x, 0.0)).g;
-      hU = texture(uTexMaps, vUv - vec2(0.0, texel.y)).g;
-      hD = texture(uTexMaps, vUv + vec2(0.0, texel.y)).g;
-    }
+    // 4K DEM + 8K Albedo Micro-Slope Normal Mapping (4x sharper coastlines, mountains & river valleys!)
+    vec2 texel4k = vec2(1.0 / 4096.0, 1.0 / 2048.0);
+    vec2 texel8k = vec2(1.0 / 8192.0, 1.0 / 4096.0);
+    float hR = texture(uTexMaps, vUv + vec2(texel4k.x, 0.0)).g;
+    float hL = texture(uTexMaps, vUv - vec2(texel4k.x, 0.0)).g;
+    float hU = texture(uTexMaps, vUv - vec2(0.0, texel4k.y)).g;
+    float hD = texture(uTexMaps, vUv + vec2(0.0, texel4k.y)).g;
+
+    // Fine 8K satellite photo relief gradient on land (captures real canyons, ridges & coastlines at 8192x4096!)
+    float aR = dot(texture(uTexDay, vUv + vec2(texel8k.x, 0.0)).rgb, vec3(0.333));
+    float aL = dot(texture(uTexDay, vUv - vec2(texel8k.x, 0.0)).rgb, vec3(0.333));
+    float aU = dot(texture(uTexDay, vUv - vec2(0.0, texel8k.y)).rgb, vec3(0.333));
+    float aD = dot(texture(uTexDay, vUv + vec2(0.0, texel8k.y)).rgb, vec3(0.333));
+    float landFactor = 1.0 - oceanMask;
 
     vec3 east = normalize(vec3(-N.z, 0.0, N.x) + vec3(1e-5, 0.0, 0.0));
     vec3 north = normalize(cross(N, east));
-    float bumpScale = uHasOnlineMaps == 1 ? 4.2 : 3.4;
-    vec3 bumpedN = normalize(N - east * (hR - hL) * bumpScale - north * (hU - hD) * bumpScale);
+    float dHx = (hR - hL) * 4.2 + (aR - aL) * 1.45 * landFactor;
+    float dHy = (hU - hD) * 4.2 + (aU - aD) * 1.45 * landFactor;
+    vec3 bumpedN = normalize(N - east * dHx - north * dHy);
 
     if (uEarthUltra == 1) {
-      float zoomFade = smoothstep(3.5, 0.32, camDist);
+      float zoomFade = smoothstep(3.2, 0.22, camDist);
       if (zoomFade > 0.01) {
         if (oceanMask < 0.5) {
-          vec3 sp = vLocalPos * 150.0;
+          // Multi-octave ultra-fine continental micro-texture so close LEO views never blur into pixels!
+          vec3 sp = vLocalPos * 240.0;
           float m0 = microFbm(sp);
-          float mX = microFbm(sp + vec3(0.08, 0.0, 0.0));
-          float mY = microFbm(sp + vec3(0.0, 0.08, 0.0));
-          vec3 microGrad = vec3(mX - m0, mY - m0, 0.0) * (1.95 * zoomFade);
+          float mX = microFbm(sp + vec3(0.06, 0.0, 0.0));
+          float mY = microFbm(sp + vec3(0.0, 0.06, 0.0));
+          float ultraFine = noise3D(vLocalPos * 1450.0) * 0.6 + noise3D(vLocalPos * 3400.0) * 0.4 - 0.5;
+          vec3 microGrad = vec3(mX - m0, mY - m0, 0.0) * (1.75 * zoomFade);
           bumpedN = normalize(bumpedN - east * microGrad.x - north * microGrad.y);
-          float fineGrain = noise3D(vLocalPos * 640.0) - 0.5;
-          dayCol *= (1.0 + ((m0 - 0.46) * 0.25 + fineGrain * 0.14) * zoomFade);
+          dayCol *= (1.0 + ((m0 - 0.46) * 0.18 + ultraFine * 0.13) * zoomFade);
         } else {
-          vec3 wp = vLocalPos * 280.0 + vec3(uTimeSec * 0.06, 0.0, -uTimeSec * 0.04);
+          vec3 wp = vLocalPos * 340.0 + vec3(uTimeSec * 0.05, 0.0, -uTimeSec * 0.035);
           float w0 = noise3D(wp);
-          float w1 = noise3D(wp + vec3(0.14, 0.0, 0.14));
-          bumpedN = normalize(N + east * (w1 - w0) * 0.22 * zoomFade + north * (w0 - 0.5) * 0.15 * zoomFade);
+          float w1 = noise3D(wp + vec3(0.12, 0.0, 0.12));
+          bumpedN = normalize(N + east * (w1 - w0) * 0.20 * zoomFade + north * (w0 - 0.5) * 0.14 * zoomFade);
         }
       }
     }
@@ -322,13 +561,68 @@
       litSurface = mix(litSurface, cloudTint * cloudLit, flatCloud * 0.86);
     }
 
-    // Night-side glowing golden urban networks
-    float nightFactor = smoothstep(0.06, -0.18, ndlMacro);
+    // Authentic ISS Cupola Night City Lights:
+    // Density-driven tiny burning pinpoints folding into highway garlands + glowing metropolitan cores!
+    float nightFactor = smoothstep(0.05, -0.16, ndlMacro);
     float cloudCoverHere = uShowClouds == 1 ? texture(uTexMaps, cloudUv).b : 0.0;
-    vec3 nightCol = uShowNightLights == 1
-      ? texture(uTexNight, vUv).rgb * nightFactor * (1.0 - cloudCoverHere * 0.45) * 1.62
-      : vec3(0.0);
-    vec3 ambientNight = dayCol * vec3(0.015, 0.026, 0.052) * (1.0 - dayFactor);
+    vec3 nightCol = vec3(0.0);
+    if (uShowNightLights == 1 && nightFactor > 0.002 && oceanMask < 0.82) {
+      if (uEarthUltra == 0) {
+        // Classic 2K night lights mode (when user selects "2K Классическая" in Settings)
+        vec3 oldNight = textureLod(uTexNight, vUv, 2.0).rgb;
+        float oldD = extractCityDensity(oldNight, oceanMask);
+        nightCol = vec3(1.0, 0.72, 0.34) * pow(oldD, 1.25) * nightFactor * (1.0 - cloudCoverHere * 0.5) * 1.45;
+      } else {
+        vec3 rawNight = sample8KSmooth(uTexNight, vUv, closeTexBlend);
+        float cityD = extractCityDensity(rawNight, oceanMask);
+        if (cityD > 0.003) {
+          // Detect thin highway/river corridors & urban edges at 8K resolution
+          float dE = extractCityDensity(texture(uTexNight, vUv + vec2(texel8k.x, 0.0)).rgb, oceanMask);
+          float dW = extractCityDensity(texture(uTexNight, vUv - vec2(texel8k.x, 0.0)).rgb, oceanMask);
+          float dN = extractCityDensity(texture(uTexNight, vUv - vec2(0.0, texel8k.y)).rgb, oceanMask);
+          float dS = extractCityDensity(texture(uTexNight, vUv + vec2(0.0, texel8k.y)).rgb, oceanMask);
+          float avgNb = 0.25 * (dE + dW + dN + dS);
+          float filamentBoost = clamp((cityD - avgNb * 0.76) * 2.2, 0.0, 0.55);
+          float effD = clamp(cityD + filamentBoost * 0.35, 0.0, 1.0);
+
+          // Multi-tier tiny burning sparks: sparse necklaces on highways/towns, packed glittering webs in megacities!
+          float zoomMid = smoothstep(3.4, 0.65, camDist);
+          float zoomClose = smoothstep(1.6, 0.28, camDist);
+
+          float spkTown    = citySparkLayer(vLocalPos, 1150.0, effD, 1.65);
+          float spkGarland = citySparkLayer(vLocalPos, 2650.0, pow(effD, 0.82), 1.85);
+          float spkStreet  = zoomClose > 0.01 ? citySparkLayer(vLocalPos, 5600.0, pow(effD, 0.75), 2.10) : 0.0;
+
+          // Filament network modulation so avenues/highways form interconnected glowing strings
+          float webNoise = noise3D(vLocalPos * 920.0);
+          float roadString = smoothstep(0.42, 0.68, webNoise);
+
+          // Far view: crisp 8K VIIRS filaments + subtle point sparkle; Close zoom: razor-sharp individual pinpoint garlands!
+          float macroWeb = pow(effD, 1.38) * (0.68 + 0.52 * roadString);
+          float microGarlands = spkTown * 0.85 + spkGarland * (0.75 + 0.55 * zoomMid) + spkStreet * 1.15 * zoomClose;
+          float coreBlaze = pow(cityD, 3.0) * 1.35; // dense metropolitan downtown core (Moscow Sadovoye, Paris, Cairo, Tokyo)
+
+          float pointMix = mix(0.42, 0.88, zoomMid);
+          float crispLum = mix(macroWeb, microGarlands * (0.55 + 0.85 * effD) + coreBlaze, pointMix);
+
+          // Physical street-lighting color spectrum by building/population density:
+          // Rural/highway sparks = deep sodium orange -> Suburbs = warm golden amber -> Downtown core = warm-white LED/gold!
+          vec3 colRural    = vec3(1.00, 0.46, 0.13);
+          vec3 colSuburb   = vec3(1.00, 0.69, 0.27);
+          vec3 colDowntown = vec3(1.00, 0.94, 0.78);
+          float cMix1 = smoothstep(0.05, 0.48, effD);
+          float cMix2 = smoothstep(0.55, 0.94, cityD + microGarlands * 0.22);
+          vec3 lampColor = mix(mix(colRural, colSuburb, cMix1), colDowntown, cMix2);
+
+          // Sharp lights attenuated by clouds + soft warm sodium glow diffused through night cloud cover!
+          vec3 directLights = lampColor * crispLum * (1.0 - cloudCoverHere * 0.80) * 1.95;
+          vec3 sodiumAtmoGlow = vec3(1.00, 0.58, 0.20) * pow(avgNb, 1.85) * (0.20 + cloudCoverHere * 0.65);
+
+          nightCol = (directLights + sodiumAtmoGlow) * nightFactor;
+        }
+      }
+    }
+    vec3 ambientNight = dayCol * vec3(0.011, 0.020, 0.042) * (1.0 - dayFactor);
 
     // Physical Aerial Perspective & Rayleigh/Mie Limb Atmosphere In-Scattering
     float viewOpticalDepth = 1.0 / max(0.14, ndv);
@@ -915,16 +1209,16 @@
         gl.getExtension("EXT_texture_filter_anisotropic") ||
         gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
 
-      // Camera state
+      // Camera state (Saturn-ring overview framing the full GEO belt + Earth cleanly on startup!)
       this.camYaw = -0.68;
-      this.camPitch = 0.48;
-      this.camDist = 3.05;
+      this.camPitch = 0.43;
+      this.camDist = 15.6;
       this.targetYaw = -0.68;
-      this.targetPitch = 0.48;
-      this.targetDist = 3.05;
+      this.targetPitch = 0.43;
+      this.targetDist = 15.6;
 
       this.camTarget = [0, 0, 0];
-      this.camEye = [0, 0, 3.05];
+      this.camEye = [0, 0, 15.6];
 
       this.viewMode = "globe"; // "globe" | "follow" | "hangar"
       this.hangarModelKey = "iss";
@@ -933,6 +1227,10 @@
       this.showOrbitPath = true;
       this.showFootprint = true;
       this.userLocation = null;
+      this.pinPickMode = false;
+      this.allowClickPinOnGlobe = false;
+      this.activeCommLinkIndices = [];
+      this.lastRenderJd = 2461374.5;
 
       // Graphics Settings (DEFAULT = MAXIMUM)
       this.graphics = {
@@ -988,6 +1286,7 @@
       this._initSwarmBuffers();
       this._initLineBuffers();
       this._initSpacecraftVAOs();
+      this._initMapPinVAO();
       this._bindControls();
       this.resize();
     }
@@ -1032,6 +1331,12 @@
     }
 
     _initShaders() {
+      this.progSkybox = this._compile(SKYBOX_VS, SKYBOX_FS);
+      this.uSkybox = this._uniforms(this.progSkybox, ["uViewProjNoTrans", "uSunDir"]);
+
+      this.progMoon = this._compile(MOON_VS, MOON_FS);
+      this.uMoon = this._uniforms(this.progMoon, ["uViewProjNoTrans", "uMoonCenter", "uMoonRadius", "uSunDir"]);
+
       this.progStar = this._compile(STAR_VS, STAR_FS);
       this.uStar = this._uniforms(this.progStar, ["uViewProjNoTrans", "uDpr"]);
 
@@ -1064,7 +1369,7 @@
 
     _initStarfield() {
       const gl = this.gl;
-      const N = 5400;
+      const N = 18000;
       const data = new Float32Array(N * 7);
       let seed = 42;
       const rnd = () => {
@@ -1073,23 +1378,42 @@
       };
 
       for (let i = 0; i < N; i++) {
-        const u = rnd() * 2 - 1;
-        const th = rnd() * Math.PI * 2;
-        const rxy = Math.sqrt(1 - u * u);
-        let x = rxy * Math.cos(th), y = u, z = rxy * Math.sin(th);
-        if (i < N * 0.34) {
-          y *= 0.19;
-          const l = Math.hypot(x, y, z) || 1;
-          x /= l; y /= l; z /= l;
-          const ny = y * 0.47 - z * 0.88, nz = y * 0.88 + z * 0.47;
-          y = ny; z = nz;
+        let x, y, z;
+        const isMilkyWay = i < N * 0.48;
+        if (isMilkyWay) {
+          // Concentrate 48% of stars along the exact Galactic plane (gy ~ 0) matching SKYBOX_FS!
+          const th = rnd() * Math.PI * 2;
+          const gy = (rnd() + rnd() + rnd() - 1.5) * 0.24;
+          const rxy = Math.sqrt(Math.max(0.01, 1.0 - gy * gy));
+          const gx = rxy * Math.cos(th);
+          const gz = rxy * Math.sin(th);
+          // Transform Galactic -> ECI via R^T (exact transpose of SKYBOX_FS matrix)
+          x =  0.8677 * gx - 0.4971 * gy;
+          y =  0.1981 * gx + 0.3459 * gy + 0.9171 * gz;
+          z = -0.4559 * gx - 0.7959 * gy + 0.3987 * gz;
+        } else {
+          const u = rnd() * 2 - 1;
+          const th = rnd() * Math.PI * 2;
+          const rxy = Math.sqrt(1 - u * u);
+          x = rxy * Math.cos(th);
+          y = u;
+          z = rxy * Math.sin(th);
         }
+
         const temp = rnd();
-        let cr = 0.9, cg = 0.93, cb = 1.0;
-        if (temp < 0.24) { cr = 0.70; cg = 0.84; cb = 1.0; }
-        else if (temp > 0.76) { cr = 1.0; cg = 0.84; cb = 0.66; }
-        const bright = 0.28 + Math.pow(rnd(), 2.8) * 0.72;
-        const size = 1.0 + Math.pow(rnd(), 5.0) * 3.0;
+        let cr = 0.90, cg = 0.94, cb = 1.0;
+        if (temp < 0.26) { cr = 0.74; cg = 0.86; cb = 1.0; }       // crisp B/A blue-white
+        else if (temp > 0.72) { cr = 1.0; cg = 0.86; cb = 0.68; }  // warm K/M golden-amber
+
+        // Crisp, rich deep-space starfield clearly visible on laptop screens, yet softer & smaller than satellites!
+        const isLandmark = !isMilkyWay && i > N - 220;
+        const bright = isLandmark
+          ? (0.76 + rnd() * 0.22)
+          : (isMilkyWay ? (0.28 + Math.pow(rnd(), 2.2) * 0.50) : (0.30 + Math.pow(rnd(), 2.4) * 0.52));
+        const size = isLandmark
+          ? (2.6 + rnd() * 1.1)
+          : (1.15 + Math.pow(rnd(), 3.6) * 1.65);
+
         const k = i * 7;
         data[k] = x * 55.0; data[k+1] = y * 55.0; data[k+2] = z * 55.0;
         data[k+3] = cr * bright; data[k+4] = cg * bright; data[k+5] = cb * bright; data[k+6] = size;
@@ -1216,40 +1540,75 @@
       gl.bindVertexArray(null);
     }
 
-    /** Project 3D Altitude Scale Ring labels to 2D screen coords for ultra-clean HTML overlay tags */
+    /** Project 3D Altitude Scale Ring labels to 2D screen coords — strictly occluded behind Earth! */
     getScaleLabelProjections() {
       if (!this.layers.altitudeScale || this.viewMode === "hangar") return [];
       const out = [];
       const vp = this.mViewProj;
       const w = this.viewportW, h = this.viewportH;
-      // Place labels along a clean spoke ~35° to the right of camera's view vector so they never sit behind Earth!
+      const ex = this.camEye[0], ey = this.camEye[1], ez = this.camEye[2];
+      const camR = Math.hypot(ex, ey, ez) || 3.0;
+
+      // Project Earth center & screen-space radius so labels never overlap Earth's silhouette
+      const earthW = vp[15] || 1.0;
+      const earthSx = ((vp[12] / earthW) * 0.5 + 0.5) * w;
+      const earthSy = (0.5 - (vp[13] / earthW) * 0.5) * h;
+      const earthScreenR = (1.0 / (Math.max(1.05, camR) * Math.tan(20.0 * Math.PI / 180.0))) * (h * 0.5);
+
+      // Place labels along an unobstructed spoke to the side of Earth
       const baseAng = -this.camYaw + 0.58;
       const ca = Math.cos(baseAng), sa = Math.sin(baseAng);
 
       for (const ring of ALTITUDE_RINGS) {
+        // Hide crowded low-orbit labels when zoomed far out (they would pile up on Earth's rim)
+        if (ring.r < 1.25 && camR > 4.2) continue;
+
         const x = ring.r * sa;
         const y = 0.0;
         const z = ring.r * ca;
+
+        // Exact 3D ray-sphere occlusion check from camera to label point against Earth (r = 1.03)
+        const dx = x - ex, dy = y - ey, dz = z - ez;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        const t = -(ex * dx + ey * dy + ez * dz) / (d2 + 1e-7);
+        if (t > 0.0 && t < 1.0 && camR > 1.02) {
+          const qx = ex + t * dx, qy = ey + t * dy, qz = ez + t * dz;
+          if (qx * qx + qy * qy + qz * qz < 1.06) continue;
+        }
+
         const cw = vp[3]*x + vp[7]*y + vp[11]*z + vp[15];
         if (cw <= 0.05) continue;
         const invW = 1.0 / cw;
         const nx = (vp[0]*x + vp[4]*y + vp[8]*z + vp[12]) * invW;
         const ny = (vp[1]*x + vp[5]*y + vp[9]*z + vp[13]) * invW;
         if (nx < -0.94 || nx > 0.94 || ny < -0.88 || ny > 0.85) continue;
-        out.push({
-          label: ring.label,
-          x: (nx * 0.5 + 0.5) * w,
-          y: (0.5 - ny * 0.5) * h
-        });
+
+        const sx = (nx * 0.5 + 0.5) * w;
+        const sy = (0.5 - ny * 0.5) * h;
+        // Also hide if projected screen point falls directly over Earth's disc!
+        if (Math.hypot(sx - earthSx, sy - earthSy) < earthScreenR * 1.14) continue;
+
+        out.push({ label: ring.label, x: sx, y: sy });
       }
       return out;
     }
 
     _uploadImageToTexture(tex, img) {
       const gl = this.gl;
+      let src = img;
+      const maxSz = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 8192;
+      if (img.width > maxSz || img.height > maxSz) {
+        const scale = Math.min(maxSz / img.width, maxSz / img.height);
+        const cv = document.createElement("canvas");
+        cv.width = Math.round(img.width * scale);
+        cv.height = Math.round(img.height * scale);
+        const ctx2d = cv.getContext("2d");
+        ctx2d.drawImage(img, 0, 0, cv.width, cv.height);
+        src = cv;
+      }
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -1276,6 +1635,8 @@
       this.texOnlineTopo = makePlaceholder(128, 128, 128);
       this.texOnlineWater = makePlaceholder(0, 0, 0);
 
+      // Load real 8K (8192x4096) NASA Blue Marble, 8K Suomi NPP Black Marble & 4K Topo/Water/Clouds!
+      // (Never overwrite with low-res 2K CDN textures!)
       if (window.EARTH_TEXTURES) {
         for (const [tex, src] of [
           [this.texDay, window.EARTH_TEXTURES.day],
@@ -1288,29 +1649,6 @@
           img.src = src;
         }
       }
-
-      const loadCors = (url) =>
-        new Promise((resolve, reject) => {
-          const im = new Image();
-          im.crossOrigin = "anonymous";
-          im.onload = () => resolve(im);
-          im.onerror = reject;
-          im.src = url;
-        });
-
-      const CDN_BASE = "https://unpkg.com/three-globe@2.31.1/example/img";
-      Promise.all([
-        loadCors(`${CDN_BASE}/earth-blue-marble.jpg`),
-        loadCors(`${CDN_BASE}/earth-topology.png`),
-        loadCors(`${CDN_BASE}/earth-water.png`),
-        loadCors(`${CDN_BASE}/earth-night.jpg`)
-      ]).then(([imDay, imTopo, imWater, imNight]) => {
-        this._uploadImageToTexture(this.texDay, imDay);
-        this._uploadImageToTexture(this.texOnlineTopo, imTopo);
-        this._uploadImageToTexture(this.texOnlineWater, imWater);
-        this._uploadImageToTexture(this.texNight, imNight);
-        this.hasOnlineMaps = 1;
-      }).catch(() => {});
     }
 
     _initSwarmBuffers() {
@@ -1392,9 +1730,18 @@
     _initSpacecraftVAOs() {
       this.meshVAOsHigh = {};
       this.meshVAOsLow = {};
+      this.evaRigVAOs = null;
       for (const key of Object.keys(this.meshes)) {
         if (key === "_eva_cosmonaut") {
           this.vaoEvaCosmonaut = this._buildSingleMeshVAO(this.meshes._eva_cosmonaut, 1.5, 0.5);
+          continue;
+        }
+        if (key === "_eva_rig") {
+          this.evaRigVAOs = {};
+          const rig = this.meshes._eva_rig;
+          for (const partKey of Object.keys(rig)) {
+            this.evaRigVAOs[partKey] = this._buildSingleMeshVAO(rig[partKey], 1.0, 1.0);
+          }
           continue;
         }
         const entry = this.meshes[key];
@@ -1402,6 +1749,246 @@
         this.meshVAOsHigh[key] = this._buildSingleMeshVAO(entry.high, entry.spec.baseScale, br);
         this.meshVAOsLow[key] = this._buildSingleMeshVAO(entry.low, entry.spec.baseScale, br);
       }
+      // Preallocated scratch matrices for hierarchical 72-second EVA Cosmonaut skeletal animation
+      this._mEvaTmp = new Float32Array(16);
+      this._mEvaTorso = new Float32Array(16);
+      this._mEvaLimb = new Float32Array(16);
+      this._mEvaChild = new Float32Array(16);
+    }
+
+    /** Build local joint transform T(tx,ty,tz) * Ry(ry) * Rx(rx) * Rz(rz) * S(s) into out */
+    _buildJointMat(out, tx, ty, tz, rx, ry, rz, s = 1.0) {
+      const cx = Math.cos(rx), sx = Math.sin(rx);
+      const cy = Math.cos(ry), sy = Math.sin(ry);
+      const cz = Math.cos(rz), sz = Math.sin(rz);
+      // R = Ry * Rx * Rz (column-major)
+      out[0] = (cy * cz + sy * sx * sz) * s;
+      out[1] = (cx * sz) * s;
+      out[2] = (-sy * cz + cy * sx * sz) * s;
+      out[3] = 0;
+
+      out[4] = (-cy * sz + sy * sx * cz) * s;
+      out[5] = (cx * cz) * s;
+      out[6] = (sy * sz + cy * sx * cz) * s;
+      out[7] = 0;
+
+      out[8]  = (sy * cx) * s;
+      out[9]  = (-sx) * s;
+      out[10] = (cy * cx) * s;
+      out[11] = 0;
+
+      out[12] = tx;
+      out[13] = ty;
+      out[14] = tz;
+      out[15] = 1;
+    }
+
+    /** Render articulated 11-part Orlan-MKS Cosmonaut with 72-second 8-phase EVA choreography & zero-G physics */
+    _renderAnimatedEvaCosmonaut(issMat, timeSec) {
+      if (!this.evaRigVAOs) return;
+      const gl = this.gl;
+      const rig = this.evaRigVAOs;
+      const drawPart = (part, mat) => {
+        if (!part) return;
+        gl.uniformMatrix4fv(this.uPbr.uModel, false, mat);
+        gl.bindVertexArray(part.vao);
+        gl.drawArrays(gl.TRIANGLES, 0, part.count);
+      };
+
+      gl.uniform1f(this.uPbr.uSolarAngle, 0.0);
+      gl.uniform1f(this.uPbr.uTimeSec, timeSec);
+
+      // 1. Fixed S0 Truss Avionics Workstation, Handrails & APFR Foot Restraint ("Якорь")
+      drawPart(rig.workstation, issMat);
+
+      // 2. Evaluate 72-second 8-Phase Non-Repetitive EVA Routine (smooth Hermite interpolation + zero-G physics!)
+      // Keyframe pose: [torsoPitch, torsoYaw, torsoRoll, headPitch, headYaw, headRoll,
+      //                 armLPitch, armLRoll, elbowL, armRPitch, armRRoll, elbowR, toolVib]
+      const POSES = [
+        // 0 (0-9s): Panel Inspection — leaning toward open S0 bay, left hand on handrail, right tool ready
+        [ 0.16,  0.00,  0.03,  0.14,  0.10,  0.04, -0.78,  0.22, -0.82, -0.62, -0.18, -0.95, 0.0],
+        // 1 (9-19s): Power Tool Bolt Torque — right arm drives upper/lower fasteners with recoil!
+        [ 0.22, -0.10,  0.06,  0.18, -0.06, -0.04, -0.85,  0.20, -0.78, -1.28, -0.06, -0.52, 1.0],
+        // 2 (19-28s): Chest Console (БРТА) & Left Wrist Checklist Inspection
+        [ 0.06,  0.08, -0.04,  0.42,  0.24,  0.08, -0.92, -0.35, -1.35, -0.55,  0.28, -1.28, 0.0],
+        // 3 (28-37s): Two-Handed Precision Avionics Cable Reseating inside S0 Bay
+        [ 0.26,  0.02,  0.00,  0.25,  0.00,  0.02, -1.12, -0.16, -0.65, -1.14,  0.14, -0.68, 0.0],
+        // 4 (37-46s): Earth & ISS Solar Array Gaze — drifting back gently in neutral zero-G posture!
+        [-0.08,  0.46, -0.08, -0.22,  0.52, -0.08, -0.45,  0.34, -0.68, -0.42, -0.30, -0.72, 0.0],
+        // 5 (46-55s): Lower Fastener Tightening & Clipping Power Tool toward Waist Caddy
+        [ 0.18, -0.14,  0.05,  0.22, -0.12,  0.03, -0.82,  0.24, -0.80, -0.98, -0.14, -0.78, 0.7],
+        // 6 (55-64s): Friendly Slow Pressurized-Suit Wave toward Camera!
+        [-0.02, -0.42, -0.04, -0.06, -0.46,  0.06, -2.05,  0.55, -0.55, -0.48, -0.22, -0.88, 0.0],
+        // 7 (64-72s): Handrail Regrip & Zero-G Stabilization before looping seamlessly
+        [ 0.12,  0.04,  0.02,  0.10,  0.04, -0.02, -0.88,  0.18, -0.76, -0.72, -0.16, -0.86, 0.0]
+      ];
+
+      const CYCLE = 72.0;
+      const segDur = CYCLE / POSES.length; // 9.0 seconds per phase
+      const tMod = ((timeSec % CYCLE) + CYCLE) % CYCLE;
+      const idx0 = Math.floor(tMod / segDur) % POSES.length;
+      const idx1 = (idx0 + 1) % POSES.length;
+      const uRaw = (tMod - idx0 * segDur) / segDur;
+      // Hold each action cleanly for ~55% of its phase, then transition smoothly with quintic easing!
+      const tTrans = Math.max(0.0, Math.min(1.0, (uRaw - 0.52) / 0.48));
+      const ease = tTrans * tTrans * tTrans * (tTrans * (tTrans * 6.0 - 15.0) + 10.0);
+
+      const p0 = POSES[idx0], p1 = POSES[idx1];
+      const lerp = (k) => p0[k] + (p1[k] - p0[k]) * ease;
+
+      let tPitch = lerp(0), tYaw = lerp(1), tRoll = lerp(2);
+      let hPitch = lerp(3), hYaw = lerp(4), hRoll = lerp(5);
+      let lPitch = lerp(6), lRoll = lerp(7), lElbow = lerp(8);
+      let rPitch = lerp(9), rRoll = lerp(10), rElbow = lerp(11);
+      const toolVib = lerp(12);
+
+      // Phase-specific live micro-actions so the cosmonaut is NEVER frozen during a hold!
+      if (idx0 === 0 && uRaw < 0.7) {
+        // Scanning avionics panel left-to-right with helmet headlamps
+        hYaw += Math.sin(timeSec * 1.1) * 0.24;
+        hPitch += Math.cos(timeSec * 0.85) * 0.08;
+      } else if ((idx0 === 1 || idx0 === 5) && uRaw < 0.72) {
+        // Driving upper then lower bolt with realistic torque recoil
+        const boltShift = Math.sin(timeSec * 1.45) * 0.16;
+        rPitch += boltShift;
+        rElbow += Math.sin(timeSec * 14.0) * 0.018 * toolVib;
+        tRoll  -= Math.sin(timeSec * 6.0) * 0.025 * toolVib; // Newton's 3rd law zero-G counter-torque!
+      } else if (idx0 === 2 && uRaw < 0.72) {
+        // Adjusting chest valve & reading wrist checklist
+        rElbow += Math.sin(timeSec * 2.2) * 0.12;
+        hPitch += Math.sin(timeSec * 1.3) * 0.06;
+      } else if (idx0 === 3 && uRaw < 0.72) {
+        // Fine alternating two-hand cable manipulation
+        lPitch += Math.sin(timeSec * 1.9) * 0.09;
+        rPitch += Math.cos(timeSec * 2.1) * 0.09;
+        lElbow += Math.cos(timeSec * 1.9) * 0.10;
+      } else if (idx0 === 6 && uRaw < 0.75) {
+        // Authentic slow weighted spacesuit wave (2 deliberate sweeps!) + gentle nod
+        lRoll  += Math.sin(timeSec * 2.5) * 0.26;
+        lElbow += Math.sin(timeSec * 2.5 - 0.5) * 0.22;
+        hPitch += Math.sin(timeSec * 1.8) * 0.08;
+      }
+
+      // Continuous organic microgravity buoyancy & breathing drift
+      const driftX = Math.sin(timeSec * 0.52) * 0.004;
+      const driftY = Math.sin(timeSec * 0.74 + 0.6) * 0.006;
+      const driftZ = Math.cos(timeSec * 0.44) * 0.004;
+      tPitch += Math.sin(timeSec * 0.65) * 0.028;
+      tRoll  += Math.cos(timeSec * 0.48) * 0.024;
+
+      // Root cosmonaut transform in ISS local space (anchored in APFR "Якорь", facing -X/-Z into S0 avionics bay!)
+      const suitScale = 0.135;
+      const baseYaw = -2.12;
+      this._buildJointMat(
+        this._mEvaTmp,
+        0.845 + driftX, 0.268 + driftY, 0.445 + driftZ,
+        tPitch, baseYaw + tYaw, tRoll, suitScale
+      );
+      mat4Multiply(this._mEvaTorso, issMat, this._mEvaTmp);
+      drawPart(rig.torso, this._mEvaTorso);
+
+      // Head / Orlan-MKS Helmet (child of Torso at neck pivot (0, 0.52, 0.02))
+      this._buildJointMat(this._mEvaTmp, 0.0, 0.52, 0.02, hPitch, hYaw, hRoll, 1.0);
+      mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
+      drawPart(rig.head, this._mEvaLimb);
+
+      // Left Arm (Shoulder -> Forearm with wrist checklist)
+      this._buildJointMat(this._mEvaTmp, 0.24, 0.39, 0.02, lPitch, 0.0, lRoll, 1.0);
+      mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
+      drawPart(rig.armL_upper, this._mEvaLimb);
+
+      this._buildJointMat(this._mEvaTmp, 0.0, -0.30, 0.0, lElbow, 0.0, 0.0, 1.0);
+      mat4Multiply(this._mEvaChild, this._mEvaLimb, this._mEvaTmp);
+      drawPart(rig.armL_forearm, this._mEvaChild);
+
+      // Right Arm (Shoulder -> Forearm gripping Pistol-Grip Power Tool)
+      this._buildJointMat(this._mEvaTmp, -0.24, 0.39, 0.02, rPitch, 0.0, rRoll, 1.0);
+      mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
+      drawPart(rig.armR_upper, this._mEvaLimb);
+
+      this._buildJointMat(this._mEvaTmp, 0.0, -0.30, 0.0, rElbow, 0.0, 0.0, 1.0);
+      mat4Multiply(this._mEvaChild, this._mEvaLimb, this._mEvaTmp);
+      drawPart(rig.armR_forearm, this._mEvaChild);
+
+      // Legs (Microgravity counter-balance physics: knees & hips gently flex opposite to torso pitch/yaw!)
+      const legCounterPitch = -tPitch * 0.55 + Math.sin(timeSec * 0.58) * 0.05;
+      const kneeBendL = 0.28 + Math.max(0.0, tPitch * 0.45) + Math.sin(timeSec * 0.62) * 0.04;
+      const kneeBendR = 0.24 + Math.max(0.0, tPitch * 0.45) + Math.cos(timeSec * 0.55) * 0.04;
+
+      // Left Leg
+      this._buildJointMat(this._mEvaTmp, 0.115, -0.09, 0.0, legCounterPitch - 0.14, -tYaw * 0.35, 0.05, 1.0);
+      mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
+      drawPart(rig.legL_upper, this._mEvaLimb);
+
+      this._buildJointMat(this._mEvaTmp, 0.0, -0.39, 0.0, kneeBendL, 0.0, 0.0, 1.0);
+      mat4Multiply(this._mEvaChild, this._mEvaLimb, this._mEvaTmp);
+      drawPart(rig.legL_lower, this._mEvaChild);
+
+      // Right Leg
+      this._buildJointMat(this._mEvaTmp, -0.115, -0.09, 0.0, legCounterPitch - 0.10, -tYaw * 0.35, -0.05, 1.0);
+      mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
+      drawPart(rig.legR_upper, this._mEvaLimb);
+
+      this._buildJointMat(this._mEvaTmp, 0.0, -0.39, 0.0, kneeBendR, 0.0, 0.0, 1.0);
+      mat4Multiply(this._mEvaChild, this._mEvaLimb, this._mEvaTmp);
+      drawPart(rig.legR_lower, this._mEvaChild);
+    }
+
+    /** Build a small, sleek 3D crimson-red Map Pin (slim metallic needle + glossy red sphere head) for progPbr */
+    _initMapPinVAO() {
+      const data = [];
+      const pushVert = (px, py, pz, nx, ny, nz, r, g, b, met, rough, emi) => {
+        data.push(px, py, pz, nx, ny, nz, r, g, b, met, rough, emi, 0, 0, 0, 0);
+      };
+      const pushTri = (a, b, c, col, met, rough, emi) => {
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nx /= l; ny /= l; nz /= l;
+        pushVert(a[0], a[1], a[2], nx, ny, nz, col[0], col[1], col[2], met, rough, emi);
+        pushVert(b[0], b[1], b[2], nx, ny, nz, col[0], col[1], col[2], met, rough, emi);
+        pushVert(c[0], c[1], c[2], nx, ny, nz, col[0], col[1], col[2], met, rough, emi);
+      };
+
+      // 1. Slim metallic needle cone from tip y=0.0 up to collar y=1.50
+      const segs = 20;
+      const needleCol = [0.78, 0.84, 0.90];
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const rBot = 0.018, rTop = 0.11;
+        const b0 = [rBot * Math.cos(a0), 0.0,  rBot * Math.sin(a0)];
+        const b1 = [rBot * Math.cos(a1), 0.0,  rBot * Math.sin(a1)];
+        const t0 = [rTop * Math.cos(a0), 1.50, rTop * Math.sin(a0)];
+        const t1 = [rTop * Math.cos(a1), 1.50, rTop * Math.sin(a1)];
+        pushTri(b0, t1, t0, needleCol, 0.85, 0.24, 0.12);
+        pushTri(b0, b1, t1, needleCol, 0.85, 0.24, 0.12);
+      }
+
+      // 2. Neat, deep crimson-red 3D spherical pinhead centered at (0, 1.88, 0), radius 0.48
+      const latS = 14, lonS = 22;
+      const headY = 1.88, headR = 0.48;
+      const redCol = [0.88, 0.02, 0.03];
+      const sphPt = (j, i) => {
+        const phi = (j / latS) * Math.PI;
+        const th = (i / lonS) * Math.PI * 2;
+        const sp = Math.sin(phi), cp = Math.cos(phi);
+        const nx = sp * Math.cos(th), ny = cp, nz = sp * Math.sin(th);
+        return { p: [nx * headR, headY + ny * headR, nz * headR], n: [nx, ny, nz] };
+      };
+      for (let j = 0; j < latS; j++) {
+        for (let i = 0; i < lonS; i++) {
+          const v00 = sphPt(j, i), v10 = sphPt(j, i + 1);
+          const v01 = sphPt(j + 1, i), v11 = sphPt(j + 1, i + 1);
+          const emitV = (v) => pushVert(v.p[0], v.p[1], v.p[2], v.n[0], v.n[1], v.n[2], redCol[0], redCol[1], redCol[2], 0.06, 0.26, 0.26);
+          emitV(v00); emitV(v11); emitV(v01);
+          emitV(v00); emitV(v10); emitV(v11);
+        }
+      }
+
+      const arr = new Float32Array(data);
+      this.vaoMapPin = this._buildSingleMeshVAO({ vertexData: arr, vertexCount: arr.length / 16 }, 1.0, 2.4);
     }
 
     _bindControls() {
@@ -1435,13 +2022,17 @@
           this.targetYaw -= dx * sens;
           this.targetPitch = Math.max(-1.48, Math.min(1.48, this.targetPitch + dy * sens));
         } else if (this.viewMode !== "hangar") {
-          const hit = this.pickSatellite(mx, my, 15);
-          if (hit !== this.hoveredIdx) {
-            this.hoveredIdx = hit;
-            c.style.cursor = hit >= 0 ? "pointer" : "grab";
-            if (this.onHover) this.onHover(hit, e.clientX, e.clientY);
-          } else if (hit >= 0 && this.onHover) {
-            this.onHover(hit, e.clientX, e.clientY);
+          if (this.pinPickMode) {
+            c.style.cursor = "crosshair";
+          } else {
+            const hit = this.pickSatellite(mx, my, 15);
+            if (hit !== this.hoveredIdx) {
+              this.hoveredIdx = hit;
+              c.style.cursor = hit >= 0 ? "pointer" : (this.allowClickPinOnGlobe ? "crosshair" : "grab");
+              if (this.onHover) this.onHover(hit, e.clientX, e.clientY);
+            } else if (hit >= 0 && this.onHover) {
+              this.onHover(hit, e.clientX, e.clientY);
+            }
           }
         }
       });
@@ -1451,8 +2042,20 @@
         dragging = false;
         if (!moved && this.viewMode !== "hangar") {
           const rect = c.getBoundingClientRect();
-          const hit = this.pickSatellite(e.clientX - rect.left, e.clientY - rect.top, 18);
-          if (this.onSelect) this.onSelect(hit);
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          if (this.pinPickMode) {
+            const geo = this.screenToEarthLatLon(mx, my, this.lastRenderJd);
+            if (geo && this.onEarthPick) this.onEarthPick(geo.latDeg, geo.lonDeg);
+            return;
+          }
+          const hit = this.pickSatellite(mx, my, 18);
+          if (hit >= 0) {
+            if (this.onSelect) this.onSelect(hit);
+          } else if (this.allowClickPinOnGlobe) {
+            const geo = this.screenToEarthLatLon(mx, my, this.lastRenderJd);
+            if (geo && this.onEarthPick) this.onEarthPick(geo.latDeg, geo.lonDeg);
+          }
         }
       };
       c.addEventListener("pointerup", endDrag);
@@ -1568,17 +2171,13 @@
         this.targetDist = this.hangarModelKey === "iss" ? 4.65 : 3.50;
         return;
       }
-      if (this.userLocation) {
-        this.flyToGeoLocation(this.userLocation.latDeg, this.userLocation.lonDeg, jd);
-        this.targetDist = 2.95;
-      } else {
-        const gmst = window.OrbitalMath.gmstFromJd(jd);
-        const lonEci = (37.62 * Math.PI) / 180.0 + gmst;
-        const desiredYaw = Math.atan2(Math.cos(lonEci), -Math.sin(lonEci));
-        this.targetYaw = normalizeAngleDiff(desiredYaw, this.camYaw);
-        this.targetPitch = 0.52;
-        this.targetDist = 3.05;
-      }
+      const gmst = window.OrbitalMath.gmstFromJd(jd);
+      const lonDeg = this.userLocation ? this.userLocation.lonDeg : 37.62;
+      const lonEci = (lonDeg * Math.PI) / 180.0 + gmst;
+      const desiredYaw = Math.atan2(Math.cos(lonEci), -Math.sin(lonEci));
+      this.targetYaw = normalizeAngleDiff(desiredYaw, this.camYaw);
+      this.targetPitch = 0.43;
+      this.targetDist = 15.6;
     }
 
     focusOnSatellite(satIndex, enterFollow = false) {
@@ -1604,6 +2203,48 @@
           ? 1.72
           : Math.max(2.10, Math.min(9.5, r * 1.35));
       }
+    }
+
+    /** Exact 3D ray-sphere intersection on rotating Earth -> geographic (latDeg, lonDeg) */
+    screenToEarthLatLon(cssX, cssY, jd) {
+      const w = this.viewportW || 1, h = this.viewportH || 1;
+      const ndcX = (cssX / w) * 2.0 - 1.0;
+      const ndcY = 1.0 - (cssY / h) * 2.0;
+      const aspect = (this.canvas.width || w) / (this.canvas.height || h);
+      const tanHalfFov = Math.tan((40.0 * Math.PI) / 360.0);
+
+      const v = this.mView;
+      const rx = v[0], ry = v[4], rz = v[8];
+      const ux = v[1], uy = v[5], uz = v[9];
+      const fx = -v[2], fy = -v[6], fz = -v[10];
+
+      const sx = ndcX * aspect * tanHalfFov;
+      const sy = ndcY * tanHalfFov;
+      let dx = fx + rx * sx + ux * sy;
+      let dy = fy + ry * sx + uy * sy;
+      let dz = fz + rz * sx + uz * sy;
+      const dl = Math.hypot(dx, dy, dz) || 1.0;
+      dx /= dl; dy /= dl; dz /= dl;
+
+      const ex = this.camEye[0], ey = this.camEye[1], ez = this.camEye[2];
+      const b = ex * dx + ey * dy + ez * dz;
+      const c = ex * ex + ey * ey + ez * ez - 1.0;
+      const disc = b * b - c;
+      if (disc < 0.0) return null;
+      const t = -b - Math.sqrt(disc);
+      if (t <= 0.0) return null;
+
+      const hx = ex + t * dx;
+      const hy = ey + t * dy;
+      const hz = ez + t * dz;
+
+      const gmst = window.OrbitalMath.gmstFromJd(jd);
+      const latDeg = (Math.asin(Math.max(-1.0, Math.min(1.0, hy))) * 180.0) / Math.PI;
+      const ra = Math.atan2(-hz, hx);
+      let lonDeg = (((ra - gmst) * 180.0) / Math.PI) % 360.0;
+      if (lonDeg > 180.0) lonDeg -= 360.0;
+      if (lonDeg < -180.0) lonDeg += 360.0;
+      return { latDeg, lonDeg };
     }
 
     pickSatellite(cssX, cssY, radiusPx = 16) {
@@ -1672,6 +2313,7 @@
     }
 
     render(jd, dtRealSec, timeSec) {
+      this.lastRenderJd = jd;
       this._stepPerformanceGovernor(dtRealSec);
 
       const gl = this.gl;
@@ -1724,9 +2366,23 @@
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
       // -----------------------------------------------------------------------
-      // PASS 1: STARFIELD + SOLAR CORONA DISC
+      // PASS 1: DEEP SPACE SKYBOX (MILKY WAY) + SUBTLE STARFIELD + 3D MOON + SOLAR CORONA
       // -----------------------------------------------------------------------
       gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+
+      // 1A. Celestial Skybox Sphere (Milky Way Galactic Band + Great Rift + Subtle Nebula)
+      gl.disable(gl.BLEND);
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.FRONT);
+      gl.useProgram(this.progSkybox);
+      gl.uniformMatrix4fv(this.uSkybox.uViewProjNoTrans, false, this.mViewProjNoTrans);
+      gl.uniform3fv(this.uSkybox.uSunDir, sunDir);
+      gl.bindVertexArray(this.vaoEarth);
+      gl.drawElements(gl.TRIANGLES, this.earthIndexCount, gl.UNSIGNED_INT, 0);
+
+      // 1B. Delicate Multi-Magnitude Starfield (11,500 stars aligned with Milky Way)
+      gl.disable(gl.CULL_FACE);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
       gl.useProgram(this.progStar);
@@ -1735,7 +2391,53 @@
       gl.bindVertexArray(this.vaoStar);
       gl.drawArrays(gl.POINTS, 0, this.starCount);
 
+      // 1C. Astronomical 3D Moon with Lunar Maria, Craters, Real Sun Phase & Faint Earthshine
+      {
+        const dJ2000 = jd - 2451545.0;
+        const DEG = Math.PI / 180.0;
+        const L = (218.316 + 13.176396 * dJ2000) * DEG;
+        const M = (134.963 + 13.064993 * dJ2000) * DEG;
+        const F = (93.272 + 13.229350 * dJ2000) * DEG;
+        const lam = L + 6.289 * DEG * Math.sin(M);
+        const beta = 5.128 * DEG * Math.sin(F);
+        const eps = 23.439 * DEG;
+        const cb = Math.cos(beta), sb = Math.sin(beta);
+        const xe = cb * Math.cos(lam), ye = cb * Math.sin(lam), ze = sb;
+        const mx = xe;
+        const my = ye * Math.sin(eps) + ze * Math.cos(eps);
+        const mz = -(ye * Math.cos(eps) - ze * Math.sin(eps));
+
+        gl.disable(gl.BLEND);
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(gl.BACK);
+        gl.useProgram(this.progMoon);
+        gl.uniformMatrix4fv(this.uMoon.uViewProjNoTrans, false, this.mViewProjNoTrans);
+        gl.uniform3f(this.uMoon.uMoonCenter, mx * 44.0, my * 44.0, mz * 44.0);
+        gl.uniform1f(this.uMoon.uMoonRadius, 0.88);
+        gl.uniform3fv(this.uMoon.uSunDir, sunDir);
+        gl.bindVertexArray(this.vaoEarth);
+        gl.drawElements(gl.TRIANGLES, this.earthIndexCount, gl.UNSIGNED_INT, 0);
+
+        // Subtle pale silver moonlight halo around the Moon so it catches the eye naturally
+        gl.disable(gl.CULL_FACE);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(this.progStar);
+        const mv = this.sunVertBuf;
+        mv[0] = mx * 45.0; mv[1] = my * 45.0; mv[2] = mz * 45.0;
+        mv[3] = 0.20; mv[4] = 0.24; mv[5] = 0.32; mv[6] = 10.5;
+        gl.bindVertexArray(this.vaoSun);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSun);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, mv);
+        gl.drawArrays(gl.POINTS, 0, 1);
+      }
+
+      // 1D. Solar Corona Disc
       if (this.graphics.opticalFx) {
+        gl.disable(gl.CULL_FACE);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(this.progStar);
         const sv = this.sunVertBuf;
         sv[0] = sunDir[0] * 50.0; sv[1] = sunDir[1] * 50.0; sv[2] = sunDir[2] * 50.0;
         sv[3] = 1.0; sv[4] = 0.95; sv[5] = 0.85; sv[6] = 74.0;
@@ -1784,13 +2486,9 @@
         const slowSolar = Math.sin(timeSec * 0.40) * 0.42;
         this._drawSpacecraftMesh(this.hangarModelKey, true, this.mSat, slowSolar, timeSec);
 
-        // Spacewalking Orlan-MKS Cosmonaut repairing outside the ISS in 3D Hangar!
-        if (this.hangarModelKey === "iss" && this.vaoEvaCosmonaut) {
-          gl.uniformMatrix4fv(this.uPbr.uModel, false, this.mSat);
-          gl.uniform1f(this.uPbr.uSolarAngle, 0.0);
-          gl.uniform1f(this.uPbr.uTimeSec, timeSec);
-          gl.bindVertexArray(this.vaoEvaCosmonaut.vao);
-          gl.drawArrays(gl.TRIANGLES, 0, this.vaoEvaCosmonaut.count);
+        // Articulated Spacewalking Orlan-MKS Cosmonaut performing 72-second EVA routine outside ISS in 3D Hangar!
+        if (this.hangarModelKey === "iss" && this.evaRigVAOs) {
+          this._renderAnimatedEvaCosmonaut(this.mSat, timeSec);
         }
         return selState;
       }
@@ -1874,12 +2572,34 @@
         const t2x = ny*t1z - nz*t1y, t2y = nz*t1x - nx*t1z, t2z = nx*t1y - ny*t1x;
 
         const buf = this.lineWorkBuf;
-        buf[0] = nx * 1.002; buf[1] = ny * 1.002; buf[2] = nz * 1.002; buf[3] = 1.0;
-        buf[4] = nx * 1.055; buf[5] = ny * 1.055; buf[6] = nz * 1.055; buf[7] = 0.0;
-        this._drawPolyLine(buf, 2, [0.0, 0.92, 1.0, 0.95], gl.LINES);
+        // Small, neat 3D Crimson-Red Map Pin standing along Earth surface normal
+        if (this.vaoMapPin) {
+          const pinScale = Math.min(0.022, Math.max(0.0045, this.camDist * 0.0052));
+          const M = this.mSat;
+          M[0] = t1x * pinScale; M[1] = t1y * pinScale; M[2] = t1z * pinScale; M[3] = 0;
+          M[4] = nx * pinScale;  M[5] = ny * pinScale;  M[6] = nz * pinScale;  M[7] = 0;
+          M[8] = t2x * pinScale; M[9] = t2y * pinScale; M[10] = t2z * pinScale; M[11] = 0;
+          M[12] = nx * 1.002;    M[13] = ny * 1.002;    M[14] = nz * 1.002;    M[15] = 1;
+
+          gl.disable(gl.BLEND);
+          gl.depthMask(true);
+          gl.enable(gl.DEPTH_TEST);
+          gl.useProgram(this.progPbr);
+          gl.uniformMatrix4fv(this.uPbr.uViewProj, false, this.mViewProj);
+          gl.uniformMatrix4fv(this.uPbr.uModel, false, M);
+          gl.uniform1f(this.uPbr.uSolarAngle, 0.0);
+          gl.uniform1f(this.uPbr.uTimeSec, timeSec);
+          gl.uniform3fv(this.uPbr.uSunDir, sunDir);
+          gl.uniform3fv(this.uPbr.uCamPos, this.camEye);
+          gl.uniform1f(this.uPbr.uIsHangar, 1.0);
+          gl.bindVertexArray(this.vaoMapPin.vao);
+          gl.drawArrays(gl.TRIANGLES, 0, this.vaoMapPin.count);
+          gl.enable(gl.BLEND);
+          gl.depthMask(false);
+        }
 
         const pulse = (timeSec * 0.75) % 1.0;
-        const rad = 0.008 + pulse * 0.032;
+        const rad = 0.004 + pulse * 0.018;
         const segs = 36;
         for (let s = 0; s <= segs; s++) {
           const a = (s / segs) * Math.PI * 2;
@@ -1889,7 +2609,41 @@
           buf[s * 4 + 2] = (nz + (t1z * ca + t2z * sa) * rad) * 1.006;
           buf[s * 4 + 3] = 1.0 - pulse;
         }
-        this._drawPolyLine(buf, segs + 1, [0.15, 0.95, 1.0, 0.9], gl.LINE_STRIP);
+        this._drawPolyLine(buf, segs + 1, [0.95, 0.14, 0.16, 0.86], gl.LINE_STRIP);
+
+        // Tight practical visibility cone ring (>25° above urban horizon, ~0.13 rad central angle)
+        if (this.allowClickPinOnGlobe) {
+          const hSegs = 64;
+          const cosH = Math.cos(0.13), sinH = Math.sin(0.13);
+          for (let s = 0; s <= hSegs; s++) {
+            const a = (s / hSegs) * Math.PI * 2;
+            const ca = Math.cos(a), sa = Math.sin(a);
+            buf[s * 4]     = 1.005 * (nx * cosH + (t1x * ca + t2x * sa) * sinH);
+            buf[s * 4 + 1] = 1.005 * (ny * cosH + (t1y * ca + t2y * sa) * sinH);
+            buf[s * 4 + 2] = 1.005 * (nz * cosH + (t1z * ca + t2z * sa) * sinH);
+            buf[s * 4 + 3] = s % 2 === 0 ? 0.50 : 0.14;
+          }
+          this._drawPolyLine(buf, hSegs + 1, [0.25, 0.90, 1.0, 0.68], gl.LINE_STRIP);
+        }
+
+        // Live RF / Laser Telecom Link Beams from Pin to Overhead Satellites!
+        if (this.activeCommLinkIndices && this.activeCommLinkIndices.length > 0) {
+          const linkCnt = Math.min(24, this.activeCommLinkIndices.length);
+          let vPtr = 0;
+          for (let k = 0; k < linkCnt; k++) {
+            const sIdx = this.activeCommLinkIndices[k];
+            if (sIdx < 0 || sIdx >= this.sys.count) continue;
+            const p3 = sIdx * 3;
+            buf[vPtr++] = nx * 1.004; buf[vPtr++] = ny * 1.004; buf[vPtr++] = nz * 1.004; buf[vPtr++] = 0.85;
+            buf[vPtr++] = this.sys.positions[p3];
+            buf[vPtr++] = this.sys.positions[p3 + 1];
+            buf[vPtr++] = this.sys.positions[p3 + 2];
+            buf[vPtr++] = 0.32;
+          }
+          if (vPtr > 0) {
+            this._drawPolyLine(buf, vPtr / 4, [0.0, 0.94, 1.0, 0.72], gl.LINES);
+          }
+        }
       }
 
       // -----------------------------------------------------------------------
@@ -2085,13 +2839,31 @@
           const ndcY = (vp[1] * sx + vp[5] * sy + vp[9] * sz + vp[13]) * invW;
           if (ndcY < -1.16 || ndcY > 1.16) continue;
 
-          // 2. Per-satellite orbital-radius-scaled range (LEO, MEO, GEO 35,786 km, HEO)
+          // 2. Per-satellite orbital-class-scaled range:
+          //    LEO keeps existing close-zoom feel; MEO requires closer zoom so only nearby MEO sats morph to 3D!
           const dx = sx - ex, dy = sy - ey, dz = sz - ez;
           const d2 = dx * dx + dy * dy + dz * dz;
           const rSat = Math.sqrt(sx * sx + sy * sy + sz * sz);
-          const satMaxRange = isFollow
-            ? 1.15
-            : baseRange * (1.0 + Math.max(0.0, rSat - 1.0) * 0.98) * deepSpaceGate;
+          const oCls = this.sys.orbitClass[i];
+          let satMaxRange;
+          if (isFollow) {
+            satMaxRange = 1.15;
+          } else if (oCls === 1) {
+            // MEO (GLONASS/GPS/Galileo): at default Earth view (camDist ~3.05, camera inside MEO shell),
+            // keep MEO as crisp dots; smoothly enable 3D models once camera zooms out toward MEO (>3.6),
+            // and keep a tighter range (6.7 vs old 9.65) so only the nearest MEO sats render as 3D models!
+            if (camRadius < 3.55) continue;
+            const meoZoomGate = Math.min(1.0, (camRadius - 3.55) / 0.85);
+            satMaxRange = baseRange * 3.15 * meoZoomGate * deepSpaceGate;
+          } else if (oCls === 2 || oCls === 3) {
+            // GEO / HEO: keep clean dots at default Earth view (camDist ~3.05), enable 3D once zoomed out (>4.2)
+            if (camRadius < 4.2) continue;
+            const geoZoomGate = Math.min(1.0, (camRadius - 4.2) / 1.2);
+            satMaxRange = baseRange * (1.0 + Math.max(0.0, rSat - 1.0) * 0.72) * geoZoomGate * deepSpaceGate;
+          } else {
+            // LEO: keep exact proven zoom appearance
+            satMaxRange = baseRange * (1.0 + Math.max(0.0, rSat - 1.0) * 0.98) * deepSpaceGate;
+          }
           const satMaxRangeSq = satMaxRange * satMaxRange;
           if (d2 >= satMaxRangeSq) continue;
 
@@ -2186,8 +2958,10 @@
         const rangeFade = Math.min(1.0, (1.0 - normDist) / 0.28);
         const mdlKey = this.sys.modelKeys[satIdx];
         const meshInfo = this.meshVAOsHigh[mdlKey] || this.meshVAOsHigh.buro1440;
+        const satOrbitCls = this.sys.orbitClass[satIdx];
+        const orbitSizeMult = satOrbitCls === 1 ? 0.48 : (satOrbitCls >= 2 ? 0.58 : 1.0);
 
-        const desiredScale = Math.min(0.22, Math.pow(Math.max(0.02, d), 0.62) * 0.0155) * meshInfo.baseScale * rangeFade;
+        const desiredScale = Math.min(0.22, Math.pow(Math.max(0.02, d), 0.62) * 0.0155) * meshInfo.baseScale * orbitSizeMult * rangeFade;
         const maxCamScale = Math.max(0.0005, (d - zNear * 2.5) * 0.48) / meshInfo.boundRadius;
         const maxSafeScale = (this.candMinSep[k] * 0.46) / meshInfo.boundRadius;
         const sc = Math.min(desiredScale, maxCamScale, maxSafeScale);

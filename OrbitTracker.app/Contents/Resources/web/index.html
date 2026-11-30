@@ -47,7 +47,7 @@
       <div class="brand-bar glass-pill">
         <img src="./assets/icon.png" alt="ORBITA" class="brand-logo" />
         <span class="brand-title">ORBITA</span>
-        <span class="brand-sub">Спутники Земли в реальном времени</span>
+        <span class="brand-sub" data-i18n="brand_sub">Спутники Земли в реальном времени</span>
       </div>
 
       <div class="search-wrap">
@@ -56,6 +56,7 @@
           id="search-input"
           type="text"
           class="search-input glass-pill"
+          data-i18n-ph="search_ph"
           placeholder="Найти МКС, Рассвет (Бюро 1440), ГЛОНАСС, Starlink, Хаббл или NORAD ID..."
           autocomplete="off"
         />
@@ -63,11 +64,17 @@
         <div id="search-results" class="search-results glass-panel"></div>
       </div>
 
-      <!-- Three-Dots Settings, Audio, CelesTrak & Share Menu -->
-      <div class="more-menu-wrap">
-        <button id="btn-more-menu" class="icon-circle-btn glass-pill" title="Настройки графики, музыка, синхронизация и отправка другу">
-          ⋯
-        </button>
+      <!-- Right-side Scale Hint + Three-Dots Settings, Audio, CelesTrak & Share Menu -->
+      <div class="topbar-right">
+        <div class="scale-caption" data-i18n-html="scale_caption_html">
+          Земля и орбиты в реальном масштабе<br />
+          Вращение — мышью/трекпадом · Зум — колесо/жест
+        </div>
+        <div class="more-menu-wrap">
+          <button id="btn-more-menu" class="icon-circle-btn glass-pill" title="Настройки графики, музыка, синхронизация и отправка другу">
+            ⋯
+          </button>
+        </div>
       </div>
     </div>
 
@@ -75,153 +82,181 @@
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <!-- View Mode Switcher -->
         <div class="seg-group glass-pill">
-          <button class="seg-btn active" data-view="globe">🌍 3D Глобус</button>
-          <button class="seg-btn" data-view="hangar">🛰️ 3D Ангар</button>
-          <button class="seg-btn" data-view="analytics">📊 Аналитика</button>
+          <button class="seg-btn active" data-view="globe" data-i18n="view_globe">🌍 3D Глобус</button>
+          <button class="seg-btn" data-view="pin" data-i18n="view_pin">📍 Моя точка · Небо и Связь</button>
+          <button class="seg-btn" data-view="hangar" data-i18n="view_hangar">🛰️ 3D Ангар</button>
+          <button class="seg-btn" data-view="analytics" data-i18n="view_analytics">📊 Аналитика</button>
         </div>
 
         <!-- Dedicated Layers Tab Button -->
-        <button id="btn-layers-menu" class="btn-pill glass-pill" title="Управление слоями карты и схемы высот орбит">
+        <button id="btn-layers-menu" class="btn-pill glass-pill" data-i18n="btn_layers" title="Управление слоями карты и схемы высот орбит">
           🗂 Слои
         </button>
 
         <!-- Orbit Regime Switcher -->
         <div class="seg-group glass-pill">
-          <button class="seg-btn active" data-orbit="-1">Все высоты</button>
+          <button class="seg-btn active" data-orbit="-1" data-i18n="orbit_all">Все высоты</button>
           <button class="seg-btn" data-orbit="0" title="Низкая околоземная орбита (< 2000 км)">LEO</button>
           <button class="seg-btn" data-orbit="1" title="Средняя орбита (ГЛОНАСС / GPS)">MEO</button>
           <button class="seg-btn" data-orbit="2" title="Геостационарный пояс (~35 786 км)">GEO</button>
-          <button class="seg-btn" data-orbit="3" title="Высокоэллиптическая орбита «Молния» / «Арктика-М»">HEO · Молния</button>
+          <button class="seg-btn" data-orbit="3" data-i18n="orbit_heo" title="Высокоэллиптическая орбита «Молния» / «Арктика-М»">HEO · Молния</button>
         </div>
 
-        <button id="btn-quick-follow" class="btn-pill glass-pill accent">
+        <button id="btn-quick-follow" class="btn-pill glass-pill accent" data-i18n="btn_quick_follow">
           🎯 Следить за спутником
         </button>
       </div>
-
-      <div class="scale-caption">
-        Земля и орбиты в реальном масштабе<br />
-        Вращение — мышью/трекпадом · Зум — колесо/жест
-      </div>
     </div>
 
-    <!-- Constellation & Country Filter Chips -->
+    <!-- Constellation & Country Grouped Filter Bar -->
     <div id="constellation-chips" class="chips-row"></div>
   </header>
 
+  <!-- GROUPED FILTER DROPDOWN POPOVER (Countries / Companies & Comms / Navigation / Science & EO) -->
+  <div id="filter-group-popover" class="filter-group-popover glass-panel"></div>
+
+  <!-- TOP-LEFT FILTER GROUP DOSSIER CARD (Shows concise info + Wikipedia link when a group filter is active) -->
+  <aside id="filter-info-card" class="filter-info-card glass-panel">
+    <div class="filter-info-head">
+      <div style="min-width:0; flex:1;">
+        <div id="filter-info-title" class="filter-info-title">Группировка</div>
+        <div id="filter-info-meta" class="filter-info-meta"></div>
+      </div>
+      <button id="btn-filter-info-close" class="insp-close" title="Скрыть справку">✕</button>
+    </div>
+    <div id="filter-info-summary" class="filter-info-body"></div>
+    <div id="filter-info-diff" class="filter-info-diff"></div>
+    <a id="filter-info-wiki" href="https://ru.wikipedia.org/" target="_blank" rel="noopener noreferrer" class="btn-action primary" data-i18n="btn_wiki" style="width:100%; margin-top:2px;">
+      📖 Читать подробнее в Википедии ↗
+    </a>
+  </aside>
+
   <!-- DEDICATED LAYERS (🗂 СЛОИ) POPOVER PANEL -->
   <div id="layers-popover" class="layers-popover glass-panel">
-    <div class="pop-section-title">Визуальные слои орбит и Земли</div>
+    <div class="pop-section-title" data-i18n="lyr_heading">Визуальные слои орбит и Земли</div>
 
     <label class="layer-switch-item">
       <input id="lyr-alt-scale" type="checkbox" checked />
       <div>
-        <div class="layer-item-title">Шкала расстояний от Земли</div>
-        <div class="layer-item-desc">Ненавязчивая 3D-схема высот орбит (420 км МКС — 35 786 км ГСО)</div>
+        <div class="layer-item-title" data-i18n="lyr_scale_t">Шкала расстояний от Земли</div>
+        <div class="layer-item-desc" data-i18n="lyr_scale_d">Ненавязчивая 3D-схема высот орбит (420 км МКС — 35 786 км ГСО)</div>
       </div>
     </label>
 
     <label class="layer-switch-item">
       <input id="lyr-models3d" type="checkbox" checked />
       <div>
-        <div class="layer-item-title">3D-модели спутников на орбитах</div>
-        <div class="layer-item-desc">Плавный переход точек в объёмные КА без пересечений (LEO / MEO / GEO)</div>
+        <div class="layer-item-title" data-i18n="lyr_models_t">3D-модели спутников на орбитах</div>
+        <div class="layer-item-desc" data-i18n="lyr_models_d">Плавный переход точек в объёмные КА без пересечений (LEO / MEO / GEO)</div>
       </div>
     </label>
 
     <label class="layer-switch-item">
       <input id="lyr-clouds" type="checkbox" checked />
       <div>
-        <div class="layer-item-title">Объёмный облачный покров</div>
-        <div class="layer-item-desc">Движущаяся сфера циклонов с тенями на поверхности</div>
+        <div class="layer-item-title" data-i18n="lyr_clouds_t">Объёмный облачный покров</div>
+        <div class="layer-item-desc" data-i18n="lyr_clouds_d">Движущаяся сфера циклонов с тенями на поверхности</div>
       </div>
     </label>
 
     <label class="layer-switch-item">
       <input id="lyr-night" type="checkbox" checked />
       <div>
-        <div class="layer-item-title">Огни ночных городов</div>
-        <div class="layer-item-desc">Свечение мегаполисов на теневой стороне планеты</div>
+        <div class="layer-item-title" data-i18n="lyr_night_t">Огни ночных городов</div>
+        <div class="layer-item-desc" data-i18n="lyr_night_d">Свечение мегаполисов на теневой стороне планеты</div>
       </div>
     </label>
 
     <label class="layer-switch-item">
       <input id="lyr-terminator" type="checkbox" />
       <div>
-        <div class="layer-item-title">Линия солнечного терминатора</div>
-        <div class="layer-item-desc">Контур границы дня, сумерек и конуса тени Земли</div>
+        <div class="layer-item-title" data-i18n="lyr_term_t">Линия солнечного терминатора</div>
+        <div class="layer-item-desc" data-i18n="lyr_term_d">Контур границы дня, сумерек и конуса тени Земли</div>
       </div>
     </label>
 
     <label class="layer-switch-item">
       <input id="lyr-graticule" type="checkbox" />
       <div>
-        <div class="layer-item-title">Координатная сетка Земли</div>
-        <div class="layer-item-desc">Меридианы, параллели и линия экватора</div>
+        <div class="layer-item-title" data-i18n="lyr_grat_t">Координатная сетка Земли</div>
+        <div class="layer-item-desc" data-i18n="lyr_grat_d">Меридианы, параллели и линия экватора</div>
       </div>
     </label>
   </div>
 
-  <!-- THREE-DOTS (⋯) POPOVER MENU: GRAPHICS PRESETS, AMBIENT MUSIC, CELESTRAK & SHARE -->
+  <!-- THREE-DOTS (⋯) POPOVER MENU: LANGUAGE, GRAPHICS PRESETS, AMBIENT MUSIC, CELESTRAK & SHARE -->
   <div id="more-popover" class="more-popover glass-panel">
+    <div class="setting-row">
+      <div class="setting-label">
+        <span data-i18n="set_lang">🌐 Язык интерфейса / Language</span>
+      </div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-cfg-lang="ru">Русский</button>
+        <button class="seg-btn" data-cfg-lang="en">English</button>
+      </div>
+    </div>
+
+    <div class="pop-divider"></div>
+
     <div>
-      <div class="pop-section-title">Пресет графики</div>
+      <div class="pop-section-title" data-i18n="set_preset">Пресет графики</div>
       <div class="seg-group glass-pill full">
-        <button class="seg-btn active" data-preset="max">Максимальный</button>
-        <button class="seg-btn" data-preset="standard">Стандартный</button>
-        <button class="seg-btn" data-preset="custom">Индивидуальный</button>
+        <button class="seg-btn active" data-preset="max" data-i18n="preset_max">Максимальный</button>
+        <button class="seg-btn" data-preset="standard" data-i18n="preset_std">Стандартный</button>
+        <button class="seg-btn" data-preset="custom" data-i18n="preset_custom">Индивидуальный</button>
       </div>
     </div>
 
     <div class="setting-row">
       <div class="setting-label">
-        <span>Детализация 3D-спутников</span>
+        <span data-i18n="set_sat_detail">Детализация 3D-спутников</span>
       </div>
       <div class="seg-group glass-pill full">
-        <button class="seg-btn active" data-cfg-detail="high">Высокая</button>
-        <button class="seg-btn" data-cfg-detail="low">Низкая</button>
+        <button class="seg-btn active" data-cfg-detail="high" data-i18n="opt_high">Высокая</button>
+        <button class="seg-btn" data-cfg-detail="low" data-i18n="opt_low">Низкая</button>
       </div>
-      <div class="setting-note">В «3D Ангаре» модели всегда отображаются в максимальном качестве</div>
+      <div class="setting-note" data-i18n="set_hangar_note">В «3D Ангаре» модели всегда отображаются в максимальном качестве</div>
     </div>
 
     <div class="setting-row">
       <div class="setting-label">
-        <span>Дальность появления 3D-моделей</span>
+        <span data-i18n="set_dist">Дальность появления 3D-моделей</span>
       </div>
       <div class="seg-group glass-pill full">
-        <button class="seg-btn active" data-cfg-dist="far">Дальше</button>
-        <button class="seg-btn" data-cfg-dist="medium">Средняя</button>
-        <button class="seg-btn" data-cfg-dist="near">Ближе</button>
-      </div>
-    </div>
-
-    <div class="setting-row">
-      <div class="setting-label">
-        <span>Детализация Земли и атмосферы</span>
-      </div>
-      <div class="seg-group glass-pill full">
-        <button class="seg-btn active" data-cfg-earth="ultra">Ультра 3D</button>
-        <button class="seg-btn" data-cfg-earth="standard">Стандартная</button>
+        <button class="seg-btn active" data-cfg-dist="far" data-i18n="opt_far">Дальше</button>
+        <button class="seg-btn" data-cfg-dist="medium" data-i18n="opt_med">Средняя</button>
+        <button class="seg-btn" data-cfg-dist="near" data-i18n="opt_near">Ближе</button>
       </div>
     </div>
 
     <div class="setting-row">
       <div class="setting-label">
-        <span>Солнечная корона и рассеяние Ми</span>
+        <span data-i18n="set_earth">Детализация Земли и ночных огней</span>
       </div>
       <div class="seg-group glass-pill full">
-        <button class="seg-btn active" data-cfg-fx="on">Вкл</button>
-        <button class="seg-btn" data-cfg-fx="off">Выкл</button>
+        <button class="seg-btn active" data-cfg-earth="ultra" data-i18n="opt_earth_ultra">8K Спутники (Новая)</button>
+        <button class="seg-btn" data-cfg-earth="standard" data-i18n="opt_earth_std">2K Классическая</button>
+      </div>
+      <div class="setting-note" data-i18n="set_earth_note">8K NASA Blue/Black Marble, 3D-облака и точечные гирлянды городов как с МКС</div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-label">
+        <span data-i18n="set_fx">Солнечная корона и рассеяние Ми</span>
+      </div>
+      <div class="seg-group glass-pill full">
+        <button class="seg-btn active" data-cfg-fx="on" data-i18n="opt_on">Вкл</button>
+        <button class="seg-btn" data-cfg-fx="off" data-i18n="opt_off">Выкл</button>
       </div>
     </div>
 
     <div class="setting-row">
       <div class="setting-label">
-        <span>Дизайн интерфейса</span>
+        <span data-i18n="set_ui">Дизайн интерфейса</span>
       </div>
       <div class="seg-group glass-pill full">
         <button class="seg-btn active" data-cfg-ui="liquid">Liquid Glass</button>
-        <button class="seg-btn" data-cfg-ui="classic">Обычный</button>
+        <button class="seg-btn" data-cfg-ui="classic" data-i18n="opt_ui_classic">Обычный</button>
       </div>
     </div>
 
@@ -230,18 +265,18 @@
     <!-- Calm Space Ambient Background Music Control -->
     <div class="setting-row">
       <div class="setting-label">
-        <span>🎵 Фоновая музыка (Space Ambient)</span>
+        <span data-i18n="set_music">🎵 Фоновая музыка (Space Ambient)</span>
       </div>
       <div class="seg-group glass-pill full">
-        <button class="seg-btn active" data-music="on">Вкл</button>
-        <button class="seg-btn" data-music="off">Выкл</button>
+        <button class="seg-btn active" data-music="on" data-i18n="opt_on">Вкл</button>
+        <button class="seg-btn" data-music="off" data-i18n="opt_off">Выкл</button>
       </div>
       <div class="vol-slider-row">
-        <span style="font-size:11px; color:var(--text-muted);">Тихо</span>
+        <span style="font-size:11px; color:var(--text-muted);" data-i18n="opt_quiet">Тихо</span>
         <input id="music-vol-slider" type="range" class="vol-slider" min="2" max="55" value="22" />
-        <span style="font-size:11px; color:var(--text-muted);">Громче</span>
+        <span style="font-size:11px; color:var(--text-muted);" data-i18n="opt_loud">Громче</span>
       </div>
-      <div class="setting-note">В стиле Space Music Orchestra — Calm Space Ambient (Synth &amp; White Noise)</div>
+      <div class="setting-note" data-i18n="set_music_note">В стиле Space Music Orchestra — Calm Space Ambient (Synth &amp; White Noise)</div>
     </div>
 
     <div class="pop-divider"></div>
@@ -249,13 +284,13 @@
     <button id="btn-sync-tle" class="pop-menu-btn">
       <span style="display:flex; align-items:center; gap:8px;">
         <span id="tle-status-dot" class="status-dot"></span>
-        <span id="tle-status-text">Синхронизировать орбиты (CelesTrak)</span>
+        <span id="tle-status-text" data-i18n="btn_sync_tle">Синхронизировать орбиты (CelesTrak)</span>
       </span>
       <span>↻</span>
     </button>
 
     <button id="btn-open-install" class="pop-menu-btn">
-      <span>📲 Установить на ПК / Отправить другу</span>
+      <span data-i18n="btn_open_install">📲 Установить на ПК / Отправить другу</span>
       <span>›</span>
     </button>
   </div>
@@ -290,39 +325,39 @@
     </div>
 
     <div class="insp-cta-row">
-      <button id="btn-insp-follow" class="btn-action primary">🎥 Лететь рядом (3D Орбита)</button>
-      <button id="btn-insp-hangar" class="btn-action">🛰️ В 3D Ангар</button>
+      <button id="btn-insp-follow" class="btn-action primary" data-i18n="btn_insp_follow">🎥 Лететь рядом (3D Орбита)</button>
+      <button id="btn-insp-hangar" class="btn-action" data-i18n="btn_insp_hangar">🛰️ В 3D Ангар</button>
     </div>
 
     <div class="insp-stepper">
-      <button id="btn-step-prev" class="step-btn">◀ Пред. КА</button>
+      <button id="btn-step-prev" class="step-btn" data-i18n="btn_step_prev">◀ Пред. КА</button>
       <span id="insp-step-pos">КА 1</span>
-      <button id="btn-step-next" class="step-btn">След. КА ▶</button>
+      <button id="btn-step-next" class="step-btn" data-i18n="btn_step_next">След. КА ▶</button>
     </div>
 
     <div class="telemetry-grid">
       <div class="tele-box">
-        <div class="tele-label">Высота орбиты</div>
+        <div class="tele-label" data-i18n="tele_alt">Высота орбиты</div>
         <div id="tele-alt" class="tele-val">—</div>
       </div>
       <div class="tele-box">
-        <div class="tele-label">Орбитальная скорость</div>
+        <div class="tele-label" data-i18n="tele_vel">Орбитальная скорость</div>
         <div id="tele-vel" class="tele-val">—</div>
       </div>
       <div class="tele-box">
-        <div class="tele-label">Период витка</div>
+        <div class="tele-label" data-i18n="tele_period">Период витка</div>
         <div id="tele-period" class="tele-val">—</div>
       </div>
       <div class="tele-box">
-        <div class="tele-label">Наклонение</div>
+        <div class="tele-label" data-i18n="tele_inc">Наклонение</div>
         <div id="tele-inc" class="tele-val">—</div>
       </div>
       <div class="tele-box">
-        <div class="tele-label">Перигей / Апогей</div>
+        <div class="tele-label" data-i18n="tele_apsides">Перигей / Апогей</div>
         <div id="tele-apsides" class="tele-val">—</div>
       </div>
       <div class="tele-box">
-        <div class="tele-label">Подспутниковая точка</div>
+        <div class="tele-label" data-i18n="tele_coords">Подспутниковая точка</div>
         <div id="tele-coords" class="tele-val" style="font-size:12px;">—</div>
       </div>
     </div>
@@ -332,20 +367,164 @@
     <div class="insp-toggles">
       <label class="toggle-row">
         <input id="chk-orbit" type="checkbox" checked />
-        <span>Показывать 3D-траекторию витка</span>
+        <span data-i18n="chk_orbit">Показывать 3D-траекторию витка</span>
       </label>
       <label class="toggle-row">
         <input id="chk-footprint" type="checkbox" checked />
-        <span>Зона радиовидимости на поверхности Земли</span>
+        <span data-i18n="chk_footprint">Зона радиовидимости на поверхности Земли</span>
       </label>
+    </div>
+  </aside>
+
+  <!-- PIN OBSERVER PANEL: SKY PASSES (7 DAYS + CLOUDS) & TELECOM / GNSS ANALYZER -->
+  <section id="pin-panel" class="pin-panel glass-panel">
+    <div class="pin-head-row">
+      <div style="min-width:0; flex:1;">
+        <div class="hangar-header-title" data-i18n="pin_title">БУЛАВКА НАБЛЮДАТЕЛЯ</div>
+        <div class="pin-friendly-hint" data-i18n="pin_hint">
+          Кликните в любое место на 3D-Земле или введите адрес — узнайте, что летит в небе, когда прояснится для наблюдения МКС и как здесь ловит связь.
+        </div>
+      </div>
+      <button id="btn-pin-close" class="insp-close" title="Закрыть панель и вернуться к 3D-глобусу">✕</button>
+    </div>
+
+    <!-- Location Search + Click on Globe + Presets -->
+    <div class="pin-loc-box">
+      <div class="pin-loc-current">
+        <span class="pin-badge-icon">📍</span>
+        <div style="min-width:0; flex:1;">
+          <div id="pin-place-title" class="pin-place-title">Санкт-Петербург</div>
+          <div id="pin-place-coords" class="pin-place-coords">59.94° с.ш., 30.31° в.д.</div>
+        </div>
+        <button id="btn-pin-pick-globe" class="pin-mini-btn" data-i18n="btn_pin_pick" title="Указать точку кликом на 3D-глобусе Земли">📌 На карте</button>
+        <button id="btn-pin-my-gps" class="pin-mini-btn" title="Определить моё текущее местоположение">🎯 GPS</button>
+        <button id="btn-pin-clear" class="pin-mini-btn" data-i18n="btn_pin_clear" style="display:none;" title="Убрать булавку с 3D-глобуса">✕ Убрать</button>
+      </div>
+
+      <div class="pin-addr-wrap">
+        <input
+          id="pin-addr-input"
+          type="text"
+          class="pin-addr-input"
+          data-i18n-ph="pin_addr_ph"
+          placeholder="Введите город, улицу или координаты (напр. Санкт-Петербург, Тикси)..."
+          autocomplete="off"
+        />
+        <div id="pin-addr-results" class="pin-addr-results glass-panel"></div>
+      </div>
+
+      <!-- 1-Click Demo Presets -->
+      <div id="pin-preset-chips" class="pin-preset-row"></div>
+    </div>
+
+    <!-- Sub-mode Switcher: Sky Observation vs Radio Telecom & GNSS (AT TOP!) -->
+    <div class="seg-group glass-pill full">
+      <button class="seg-btn active" data-pin-tab="sky" data-i18n="pin_tab_sky">🔭 Небо и пролёты (7 дн)</button>
+      <button class="seg-btn" data-pin-tab="comm" data-i18n="pin_tab_comm">📡 Связь и Навигация</button>
+    </div>
+
+    <!-- TAB 1: SKY OBSERVATION -->
+    <div id="pin-tab-sky" class="pin-tab-body">
+      <div id="pin-weather-card" class="pin-weather-card">
+        <div class="pin-weather-top">
+          <div>
+            <div id="pin-sky-status" class="pin-sky-status">Загрузка метеосводки облачности...</div>
+            <div id="pin-cloud-detail" class="pin-cloud-detail">Модели ECMWF / ICON / MET Nordic (3 яруса облаков)</div>
+          </div>
+          <a id="pin-yandex-radar" href="https://yandex.ru/pogoda/maps/nowcast" target="_blank" rel="noopener noreferrer" class="pin-radar-link" data-i18n="pin_radar">
+            🌧 Радар туч ↗
+          </a>
+        </div>
+        <div id="pin-clear-windows" class="pin-clear-windows"></div>
+      </div>
+
+      <div class="pin-scope-row">
+        <div class="seg-group glass-pill full" style="flex:1;">
+          <button class="seg-btn active" data-pin-scope="now" data-i18n="pin_scope_now">Сейчас над точкой</button>
+          <button class="seg-btn" data-pin-scope="visible" data-i18n="pin_scope_vis">Видимые глазом</button>
+        </div>
+        <span id="pin-now-count" class="pin-count-pill">0 КА</span>
+      </div>
+
+      <div id="pin-overhead-list" class="pin-list-scroll"></div>
+
+      <div class="pin-sky-toolbar">
+        <button id="btn-toggle-skydome" class="btn-action primary" data-i18n="btn_skydome" style="width:100%;">
+          🌌 Карта звёздного неба (Купол и компас)
+        </button>
+      </div>
+
+      <div class="pin-subhead" style="margin-top:4px;">
+        <span data-i18n="pin_passes_h">Ночные яркие пролёты на 7 дней</span>
+        <label class="pin-inline-chk">
+          <input id="chk-only-clear-passes" type="checkbox" checked />
+          <span data-i18n="pin_clear_only">Только с прояснением</span>
+        </label>
+      </div>
+      <div class="pin-friendly-sub" data-i18n="pin_passes_sub">
+        Только тёмное ночное небо (Солнце ниже −9°) и высота &gt;25° над домами и деревьями. Нажмите на пролёт, чтобы увидеть его дугу по звёздам!
+      </div>
+      <div id="pin-passes-list" class="pin-passes-scroll"></div>
+    </div>
+
+    <!-- TAB 2: RADIO TELECOM, PING & GNSS NAVIGATION -->
+    <div id="pin-tab-comm" class="pin-tab-body" style="display:none;">
+      <div class="pin-friendly-sub" data-i18n="pin_comm_sub">
+        Реальная геометрия радиовидимости в выбранной точке: число КА над рабочим углом места, задержка сигнала (RTT Ping) и точность спутниковой навигации.
+      </div>
+
+      <div id="pin-comm-cards" class="pin-comm-grid"></div>
+
+      <div id="pin-gnss-box" class="pin-gnss-box"></div>
+
+      <div class="pin-subhead" style="margin-top:4px;">
+        <span data-i18n="pin_24h_h">Доступность связи на 24 часа вперёд</span>
+        <span style="font-size:10.5px; color:var(--text-muted);" data-i18n="pin_24h_step">шаг 15 мин</span>
+      </div>
+      <div class="pin-friendly-sub" data-i18n-html="pin_24h_sub_html">
+        Цветные блоки — непрерывная связь, тёмно-красные промежутки — «окна ожидания» без спутника. Попробуйте пресет <strong>«Тикси (Арктика)»</strong>, чтобы увидеть работу «Арктики-М»!
+      </div>
+      <canvas id="pin-comm-24h-canvas" class="pin-comm-canvas"></canvas>
+    </div>
+  </section>
+
+  <!-- DEDICATED FLOATING STARRY SKY DOME WINDOW -->
+  <aside id="sky-dome-card" class="sky-dome-card glass-panel">
+    <div class="sky-dome-header">
+      <div>
+        <div class="hangar-header-title" data-i18n="skydome_title">КУПОЛ ЗВЁЗДНОГО НЕБА</div>
+        <div id="sky-dome-subtitle" class="sky-dome-sub">Центр — зенит над головой · Край — горизонт</div>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button id="btn-skydome-size" class="insp-close" title="Увеличить / уменьшить карту неба">⤢</button>
+        <button id="btn-skydome-close" class="insp-close" title="Скрыть карту неба">✕</button>
+      </div>
+    </div>
+
+    <div class="sky-dome-canvas-wrap">
+      <canvas id="sky-dome-canvas"></canvas>
+    </div>
+
+    <div id="sky-dome-pass-banner" class="sky-dome-pass-banner" style="display:none;"></div>
+
+    <div class="sky-dome-legend">
+      <span><i style="background:#ffe159;"></i> <span data-i18n="skydome_leg_iss">МКС / Пролёт</span></span>
+      <span><i style="background:#7ceeff;"></i> <span data-i18n="skydome_leg_sun">Освещён (виден)</span></span>
+      <label class="pin-inline-chk" style="margin-left:4px;">
+        <input id="chk-skydome-all" type="checkbox" />
+        <span data-i18n="skydome_show_all">Показать тусклые / в тени</span>
+      </label>
+    </div>
+    <div class="pin-friendly-sub" style="margin-top:4px;" data-i18n-html="skydome_hint_html">
+      Сориентируйтесь по сторонам света и знакомым созвездиям (<strong>Ковш Большой Медведицы</strong>, <strong>Полярная звезда</strong>, <strong>Кассиопея</strong>, <strong>Орион</strong>) — кликните на точку спутника для подробностей.
     </div>
   </aside>
 
   <!-- 3D HANGAR SHOWCASE OVERLAY -->
   <section id="hangar-panel" class="hangar-panel glass-panel">
     <div>
-      <div class="hangar-header-title">3D-АНГАР ПЛАТФОРМ</div>
-      <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">
+      <div class="hangar-header-title" data-i18n="hangar_title">3D-АНГАР ПЛАТФОРМ</div>
+      <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;" data-i18n="hangar_sub">
         Максимальная детализация с металлической обшивкой — вращайте и приближайте модель
       </div>
     </div>
@@ -356,12 +535,12 @@
   <!-- ANALYTICS VIEW OVERLAY -->
   <section id="analytics-overlay" class="analytics-overlay glass-panel">
     <div class="chart-card">
-      <h3>РОСТ ГРУППИРОВКИ ЗЕМЛИ (1957 — 2026)</h3>
-      <p style="font-size:12.5px; color:var(--text-secondary);">
+      <h3 data-i18n="an_growth_h">РОСТ ГРУППИРОВКИ ЗЕМЛИ (1957 — 2026)</h3>
+      <p style="font-size:12.5px; color:var(--text-secondary);" data-i18n="an_growth_p">
         От запуска Первого искусственного спутника Земли (4 октября 1957 г.) до эпохи низкоорбитальных мегагруппировок ШПД.
       </p>
       <canvas id="history-chart-canvas" class="chart-canvas"></canvas>
-      <div style="padding:11px; border-radius:11px; background:rgba(0,229,255,0.08); border:0.5px solid rgba(0,229,255,0.20); font-size:12.5px; line-height:1.5; color:var(--text-secondary);">
+      <div style="padding:11px; border-radius:11px; background:rgba(0,229,255,0.08); border:0.5px solid rgba(0,229,255,0.20); font-size:12.5px; line-height:1.5; color:var(--text-secondary);" data-i18n-html="an_ru_note_html">
         <strong style="color:#fff;">Справка по российской группировке и «Бюро 1440»:</strong><br />
         В каталоге представлены миссии <strong>«Рассвет-1»</strong> (2023), <strong>«Рассвет-2»</strong> (2024) и серийные кластеры
         <strong>«Рассвет-3»</strong> (2026), точная 1:1 модель <strong>МКС</strong> (вкл. «Звезду», «Зарю», МЛМ «Наука», «Причал»),
@@ -370,7 +549,7 @@
     </div>
 
     <div class="chart-card">
-      <h3>ОПЕРАТОРЫ И ГРУППИРОВКИ</h3>
+      <h3 data-i18n="an_ops_h">ОПЕРАТОРЫ И ГРУППИРОВКИ</h3>
       <div id="constellation-bars" class="constellation-bars"></div>
     </div>
   </section>
@@ -388,12 +567,12 @@
 
     <div class="bottom-center">
       <div class="seg-group glass-pill" title="Скорость хода орбитального времени">
-        <button class="seg-btn active" data-speed="1">1× Реал</button>
+        <button class="seg-btn active" data-speed="1" data-i18n="spd_1">1× Реал</button>
         <button class="seg-btn" data-speed="20">20×</button>
         <button class="seg-btn" data-speed="100">100×</button>
         <button class="seg-btn" data-speed="300">300×</button>
       </div>
-      <button id="btn-now" class="btn-pill glass-pill" title="Синхронизировать с текущим моментом UTC">⟳ Сейчас</button>
+      <button id="btn-now" class="btn-pill glass-pill" data-i18n="btn_now" title="Синхронизировать с текущим моментом UTC">⟳ Сейчас</button>
     </div>
 
     <div class="timeline-spark-wrap">
@@ -450,6 +629,9 @@
   <script src="./js/tle_sync.js"></script>
   <script src="./js/space_audio.js"></script>
   <script src="./js/spacecraft_models.js"></script>
+  <script src="./js/observer_sky_comm.js"></script>
+  <script src="./js/filter_dossiers.js"></script>
+  <script src="./js/i18n.js"></script>
   <script src="./js/webgl_engine.js"></script>
   <script src="./js/app.js"></script>
 </body>
