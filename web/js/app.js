@@ -1936,6 +1936,7 @@
       const isNight = scan ? scan.sunElDeg < -12 : false;
       const isTwilight = scan ? (scan.sunElDeg >= -12 && scan.sunElDeg < -4.5) : false;
       const isDay = scan ? scan.sunElDeg >= -4.5 : false;
+      const hasBrightOverhead = !!(scan && scan.above && scan.above.some((s) => s.norad === 25544 || (s.sunlit && s.mag <= 4.5)));
 
       const timeOfDayTxt = !scan
         ? ""
@@ -1953,6 +1954,8 @@
             : (wNow.eff <= 68
                 ? (en ? "🌤 Partly cloudy" : "🌤 Переменная облачность")
                 : (en ? "☁️ Overcast" : "☁️ Пасмурно"));
+          const skyBlocked = wNow.eff >= 75 || wNow.precip >= 45;
+          const suppressDupVerdict = pinState.scope === "visible" && hasBrightOverhead && (isDay || skyBlocked);
 
           // Unified, non-contradictory viewing verdict combining BOTH Sun elevation AND verified cloud cover + precip!
           let verdict = "";
@@ -1980,7 +1983,7 @@
               : (en ? "✨ excellent viewing (clear dark sky)" : "✨ отличные условия для наблюдений");
           }
 
-          statusEl.textContent = `${skyIcon} (${wNow.eff}%) · ${wNow.temp >= 0 ? "+" : ""}${wNow.temp}°C${timeOfDayTxt ? ` · ${timeOfDayTxt} (${verdict})` : ""}`;
+          statusEl.textContent = `${skyIcon} (${wNow.eff}%) · ${wNow.temp >= 0 ? "+" : ""}${wNow.temp}°C${timeOfDayTxt ? ` · ${timeOfDayTxt}${suppressDupVerdict ? "" : ` (${verdict})`}` : ""}`;
 
           // Multi-source verification summary
           const srcs = Array.isArray(wNow.sources) ? wNow.sources : [];
@@ -2024,11 +2027,12 @@
             : `☁️ На ближайшие ночи плотная облачность — ловите редкие просветы по радару осадков.`;
         }
       } else {
+        const suppressOfflineDup = pinState.scope === "visible" && hasBrightOverhead && isDay;
         const offlineNote = isDay
           ? (en ? "not visible to naked eye" : "глазом не видно")
           : (en ? "dark sky — check clouds locally" : "тёмное небо — проверьте облачность");
         statusEl.textContent = timeOfDayTxt
-          ? `${timeOfDayTxt} (${offlineNote})`
+          ? `${timeOfDayTxt}${suppressOfflineDup ? "" : ` (${offlineNote})`}`
           : (en ? "Offline astronomical calculation" : "Автономный астрономический расчёт");
         detailEl.textContent = en
           ? "Offline mode: pass predictions computed without live multi-source cloud check"
