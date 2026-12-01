@@ -13,13 +13,22 @@
     mat4RotateY, buildSpacecraftMatrix, normalizeAngleDiff
   } = M;
 
-  const ALTITUDE_RINGS = [
+  const EARTH_ALTITUDE_RINGS = [
     { altKm: 420,   r: 1.0658, label: "420 км · МКС" },
     { altKm: 550,   r: 1.0862, label: "550 км · НОО (Starlink / Рассвет)" },
     { altKm: 1200,  r: 1.1881, label: "1 200 км · OneWeb" },
     { altKm: 8070,  r: 2.2653, label: "8 070 км · СОО (Скиф-Д)" },
     { altKm: 19130, r: 3.9993, label: "19 130 км · ГЛОНАСС / GPS" },
     { altKm: 35786, r: 6.6107, label: "35 786 км · Геостационарная (ГСО)" }
+  ];
+
+  const MOON_ALTITUDE_RINGS = [
+    { altKm: 100,   r: 1.0576, label: "100 км · НЛО (LRO / Чандраян-2 / Danuri)" },
+    { altKm: 500,   r: 1.2878, label: "500 км · СЛО" },
+    { altKm: 4000,  r: 3.3023, label: "4 000 км · Средняя лунная" },
+    { altKm: 16940, r: 10.750, label: "16 940 км · Цюэцяо-2 (связь)" },
+    { altKm: 36000, r: 21.721, label: "36 000 км · Орбита DRO" },
+    { altKm: 68500, r: 40.427, label: "68 500 км · Гало NRHO (CAPSTONE)" }
   ];
 
   // Static 72-second 8-phase Orlan-MKS EVA choreography poses (hoisted out of render loop -> 0 GC!)
@@ -92,6 +101,11 @@
       this.camEye = new Float32Array([0, 0, 15.6]);
 
       this.viewMode = "globe"; // "globe" | "follow" | "hangar"
+      this.activeBody = (orbitalSystem && orbitalSystem.bodyId) || "earth"; // "earth" | "moon"
+      this.hoveredCompanion = null;
+      this.bodyTransition = null;
+      this.onCompanionHover = null;
+      this.onCompanionClick = null;
       this.hangarModelKey = "iss";
       this.selectedIdx = -1;
       this.hoveredIdx = -1;
@@ -103,6 +117,11 @@
       this.activeCommLinkIndices = [];
       this.lastRenderJd = 2461374.5;
       this.positionsDirty = true;
+      this._moonDir = new Float32Array([1, 0, 0]);
+      this._earthDirFromMoon = new Float32Array([-1, 0, 0]);
+      this._mCompanion = new Float32Array(16);
+      this._companionHit = { active: false, body: null, sx: 0, sy: 0, sr: 0 };
+      this._fovDeg = 40.0;
 
       // Graphics Settings (DEFAULT = MAXIMUM with 3-tier satDetail: "normal" | "high" | "max")
       this.graphics = {
@@ -151,7 +170,8 @@
       this._issVel = new Float32Array(3);
       this._colScratch = new Float32Array(4);
       this._scaleProjs = [];
-      for (let i = 0; i < ALTITUDE_RINGS.length; i++) {
+      const maxRingCount = Math.max(EARTH_ALTITUDE_RINGS.length, MOON_ALTITUDE_RINGS.length);
+      for (let i = 0; i < maxRingCount; i++) {
         this._scaleProjs.push({ label: "", x: 0, y: 0 });
       }
       this._scaleProjCount = 0;
@@ -236,7 +256,13 @@
       this.uSkybox = this._uniforms(this.progSkybox, ["uViewProjNoTrans", "uSkyCube", "uSunDir"]);
 
       this.progMoon = this._compile(G.MOON_VS, G.MOON_FS);
-      this.uMoon = this._uniforms(this.progMoon, ["uViewProjNoTrans", "uMoonCenter", "uMoonRadius", "uSunDir"]);
+      this.uMoon = this._uniforms(this.progMoon, [
+        "uViewProj", "uModel", "uTexMoon", "uTexMoonBump",
+        "uSunDir", "uCamPos", "uEarthDir", "uHasMoonTex", "uIsHero", "uShowGraticule"
+      ]);
+      gl.useProgram(this.progMoon);
+      gl.uniform1i(this.uMoon.uTexMoon, 5);
+      gl.uniform1i(this.uMoon.uTexMoonBump, 6);
 
       this.progStar = this._compile(G.STAR_VS, G.STAR_FS);
       this.uStar = this._uniforms(this.progStar, ["uViewProjNoTrans", "uDpr"]);
@@ -458,13 +484,18 @@
       this.sphereLowIndexCount = lo.indexCount;
     }
 
+    _getActiveRings() {
+      return this.activeBody === "moon" ? MOON_ALTITUDE_RINGS : EARTH_ALTITUDE_RINGS;
+    }
+
     _initAltitudeScaleGeometry() {
       const gl = this.gl;
+      const rings = this._getActiveRings();
       const verts = [];
       const segs = 144;
-      for (let rIdx = 0; rIdx < ALTITUDE_RINGS.length; rIdx++) {
-        const R = ALTITUDE_RINGS[rIdx].r;
-        const isMajor = rIdx === 0 || rIdx === 4 || rIdx === 5;
+      for (let rIdx = 0; rIdx < rings.length; rIdx++) {
+        const R = rings[rIdx].r;
+        const isMajor = rIdx === 0 || rIdx === 3 || rIdx === 4 || rIdx === 5;
         const baseAlpha = isMajor ? 0.24 : 0.14;
         for (let s = 0; s < segs; s++) {
           if (!isMajor && s % 2 === 1) continue;
@@ -474,24 +505,30 @@
           verts.push(R * Math.cos(a1), 0, R * Math.sin(a1), baseAlpha);
         }
       }
+      const maxR = rings[rings.length - 1].r;
+      const bodyR = this.activeBody === "moon" ? 1737.4 : 6378.137;
+      const tickStep = this.activeBody === "moon" ? 10000 : 5000;
+      const tickMax = this.activeBody === "moon" ? 60000 : 35000;
       for (let k = 0; k < 4; k++) {
         const ang = (k * Math.PI) / 2 + Math.PI / 6;
         const ca = Math.cos(ang), sa = Math.sin(ang);
         verts.push(1.03 * ca, 0, 1.03 * sa, 0.22);
-        verts.push(6.6107 * ca, 0, 6.6107 * sa, 0.10);
+        verts.push(maxR * ca, 0, maxR * sa, 0.10);
         if (k === 0) {
-          for (let km = 5000; km <= 35000; km += 5000) {
-            const rt = 1.0 + km / 6378.137;
+          for (let km = tickStep; km <= tickMax; km += tickStep) {
+            const rt = 1.0 + km / bodyR;
             verts.push(rt * ca, -0.04, rt * sa, 0.24);
             verts.push(rt * ca,  0.04, rt * sa, 0.24);
           }
         }
       }
       this.scaleLineCount = verts.length / 4;
-      this.vaoScale = gl.createVertexArray();
+      if (!this.vaoScale) {
+        this.vaoScale = gl.createVertexArray();
+        this.vboScale = gl.createBuffer();
+      }
       gl.bindVertexArray(this.vaoScale);
-      const vbo = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboScale);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0);
@@ -500,12 +537,13 @@
       gl.bindVertexArray(null);
     }
 
-    /** Zero-GC projection of 3D Altitude Scale Ring labels strictly occluded behind Earth */
+    /** Zero-GC projection of 3D Altitude Scale Ring labels strictly occluded behind Earth / Moon */
     getScaleLabelProjections() {
-      if (!this.layers.altitudeScale || this.viewMode === "hangar") {
+      if (!this.layers.altitudeScale || this.viewMode === "hangar" || this.bodyTransition) {
         this._scaleProjCount = 0;
         return this._scaleProjs.slice(0, 0);
       }
+      const rings = this._getActiveRings();
       const vp = this.mViewProj;
       const w = this.viewportW, h = this.viewportH;
       const ex = this.camEye[0], ey = this.camEye[1], ez = this.camEye[2];
@@ -514,15 +552,15 @@
       const earthW = vp[15] || 1.0;
       const earthSx = ((vp[12] / earthW) * 0.5 + 0.5) * w;
       const earthSy = (0.5 - (vp[13] / earthW) * 0.5) * h;
-      const earthScreenR = (1.0 / (Math.max(1.05, camR) * Math.tan(20.0 * Math.PI / 180.0))) * (h * 0.5);
+      const earthScreenR = (1.0 / (Math.max(1.05, camR) * Math.tan((this._fovDeg * 0.5) * Math.PI / 180.0))) * (h * 0.5);
 
       const baseAng = -this.camYaw + 0.58;
       const ca = Math.cos(baseAng), sa = Math.sin(baseAng);
       let count = 0;
 
-      for (let i = 0; i < ALTITUDE_RINGS.length; i++) {
-        const ring = ALTITUDE_RINGS[i];
-        if (ring.r < 1.25 && camR > 4.2) continue;
+      for (let i = 0; i < rings.length; i++) {
+        const ring = rings[i];
+        if (ring.r < 1.32 && camR > 4.6) continue;
 
         const x = ring.r * sa;
         const z = ring.r * ca;
@@ -593,20 +631,28 @@
       this.texDay = makePlaceholder(12, 48, 120);
       this.texMaps = makePlaceholder(220, 60, 0);
       this.texNight = makePlaceholder(0, 0, 0);
+      this.texMoon = makePlaceholder(140, 138, 134);
+      this.texMoonBump = makePlaceholder(128, 128, 128);
+      this.hasMoonTex = false;
       this.texWhite1x1 = makePlaceholder(255, 255, 255);
 
       // Load 8K/4K JPEG textures from web/assets/textures/*.jpg (with automatic WKWebView & file:// offline fallback!)
       const loader = window.OrbitaGlbLoader;
       if (loader && typeof loader.loadEarthTextureImage === "function") {
         const jobs = [
-          [this.texDay,   "day",   "./assets/textures/earth_day_8k.jpg"],
-          [this.texMaps,  "maps",  "./assets/textures/earth_maps_4k.jpg"],
-          [this.texNight, "night", "./assets/textures/earth_night_8k.jpg"]
+          [this.texDay,      "day",      "./assets/textures/earth_day_8k.jpg"],
+          [this.texMaps,     "maps",     "./assets/textures/earth_maps_4k.jpg"],
+          [this.texNight,    "night",    "./assets/textures/earth_night_8k.jpg"],
+          [this.texMoon,     "moon",     "./assets/textures/moon_surface_8k.jpg"],
+          [this.texMoonBump, "moonBump", "./assets/textures/moon_bump_4k.jpg"]
         ];
         Promise.all(jobs.map(async ([tex, key, relPath]) => {
           try {
             const img = await loader.loadEarthTextureImage(key, relPath);
-            if (img) this._uploadImageToTexture(tex, img);
+            if (img) {
+              this._uploadImageToTexture(tex, img);
+              if (key === "moon") this.hasMoonTex = true;
+            }
           } catch (_) {}
         })).then(() => {
           // Free temporary offline texture strings from JS heap once uploaded to VRAM!
@@ -1064,6 +1110,7 @@
     }
 
     _applyZoomFactor(factor) {
+      if (this.bodyTransition) return;
       if (this.viewMode === "follow") {
         const mdlKey = this.selectedIdx >= 0 ? this.sys.modelKeys[this.selectedIdx] : "buro1440";
         const minFollow = this._getFollowMinDist(mdlKey);
@@ -1073,7 +1120,8 @@
       } else {
         const issIdx = this.sys.noradToIndex.has(25544) ? this.sys.noradToIndex.get(25544) : -1;
         const minGlobe = this.selectedIdx === issIdx ? 1.155 : 1.12;
-        this.targetDist = Math.max(minGlobe, Math.min(22.0, this.targetDist * factor));
+        const maxGlobe = this.activeBody === "moon" ? 68.0 : 22.0;
+        this.targetDist = Math.max(minGlobe, Math.min(maxGlobe, this.targetDist * factor));
       }
     }
 
@@ -1153,7 +1201,7 @@
         if (activePointers.size < 2) lastPinchDist = 0;
         if (!dragging) return;
         dragging = false;
-        if (!moved && this.viewMode !== "hangar") {
+        if (!moved && this.viewMode !== "hangar" && !this.bodyTransition) {
           const mx = e.clientX;
           const my = e.clientY;
           if (this.pinPickMode) {
@@ -1164,9 +1212,14 @@
           const hit = this.pickSatellite(mx, my, 18);
           if (hit >= 0) {
             if (this.onSelect) this.onSelect(hit);
-          } else if (this.allowClickPinOnGlobe) {
-            const geo = this.screenToEarthLatLon(mx, my, this.lastRenderJd);
-            if (geo && this.onEarthPick) this.onEarthPick(geo.latDeg, geo.lonDeg);
+          } else {
+            const compBody = this.pickCompanionBody(mx, my);
+            if (compBody && this.onCompanionClick) {
+              this.onCompanionClick(compBody);
+            } else if (this.allowClickPinOnGlobe) {
+              const geo = this.screenToEarthLatLon(mx, my, this.lastRenderJd);
+              if (geo && this.onEarthPick) this.onEarthPick(geo.latDeg, geo.lonDeg);
+            }
           }
         }
       };
@@ -1245,12 +1298,75 @@
       }
     }
 
+    /** Switch central celestial body ("earth" <-> "moon") & swap orbital catalog buffers */
+    setActiveBody(bodyId, newSys) {
+      this.activeBody = bodyId === "moon" ? "moon" : "earth";
+      if (newSys) this.sys = newSys;
+      this.selectedIdx = -1;
+      this.hoveredIdx = -1;
+      this.hoveredCompanion = null;
+      this.userLocation = null;
+      this.activeCommLinkIndices = [];
+      this._cachedOrbitIdx = -1;
+      this.syncCatalogBuffers();
+      this._initAltitudeScaleGeometry();
+    }
+
+    /** Cinematic 1.75s spacecraft fly-to transition between Earth and Moon (depart -> warp -> brake into orbit!) */
+    flyToBody(targetBody, onMidpointSwap) {
+      if (targetBody === this.activeBody && !this.bodyTransition) return;
+      if (this.viewMode === "follow" || this.viewMode === "hangar") this.viewMode = "globe";
+
+      // Aim camera directly toward the distant companion body during Stage 1 approach!
+      const jd = this.lastRenderJd;
+      const mDir = window.OrbitalMath.moonDirectionInto(jd, this._moonDir);
+      const tx = targetBody === "moon" ? mDir[0] : -mDir[0];
+      const ty = targetBody === "moon" ? mDir[1] : -mDir[1];
+      const tz = targetBody === "moon" ? mDir[2] : -mDir[2];
+      const aimYaw = normalizeAngleDiff(Math.atan2(-tx, -tz), this.camYaw);
+      const aimPitch = Math.max(-1.38, Math.min(1.38, -Math.asin(Math.max(-0.98, Math.min(0.98, ty)))));
+
+      // Arrival framing: showcase the sunlit crescent / near side cleanly with distant Earth/Moon visible
+      const sunDir = window.OrbitalMath.sunDirectionInto(jd, this._sunDir);
+      const arrYawBase = Math.atan2(sunDir[0], sunDir[2]) + (targetBody === "moon" ? -0.58 : -0.68);
+
+      this.bodyTransition = {
+        targetBody,
+        elapsed: 0.0,
+        duration: 1.75,
+        swapped: false,
+        onMidpointSwap,
+        startYaw: this.camYaw,
+        startPitch: this.camPitch,
+        startDist: this.camDist,
+        aimYaw,
+        aimPitch,
+        arrYaw: arrYawBase,
+        arrPitch: targetBody === "moon" ? 0.24 : 0.43,
+        arrStartDist: targetBody === "moon" ? 13.5 : 22.0,
+        arrEndDist: targetBody === "moon" ? 3.25 : 15.6
+      };
+      this.selectedIdx = -1;
+      this.hoveredIdx = -1;
+      this.hoveredCompanion = null;
+    }
+
+    /** Screen-space hit test for clicking or hovering the distant 3D Moon (from Earth) or 3D Earth (from Moon) */
+    pickCompanionBody(cssX, cssY) {
+      const h = this._companionHit;
+      if (!h || !h.active || !h.body) return null;
+      const hitR = Math.max(24, h.sr * 1.28);
+      const dx = cssX - h.sx, dy = cssY - h.sy;
+      if (dx * dx + dy * dy <= hitR * hitR) return h.body;
+      return null;
+    }
+
     flyToGeoLocation(latDeg, lonDeg, jd) {
       this.userLocation = { latDeg, lonDeg };
       if (this.viewMode === "follow" || this.viewMode === "hangar") this.viewMode = "globe";
-      const gmst = window.OrbitalMath.gmstFromJd(jd);
+      const spinRad = this.sys.getBodyRotationRad ? this.sys.getBodyRotationRad(jd) : window.OrbitalMath.gmstFromJd(jd);
       const lat = (latDeg * Math.PI) / 180.0;
-      const lonEci = (lonDeg * Math.PI) / 180.0 + gmst;
+      const lonEci = (lonDeg * Math.PI) / 180.0 + spinRad;
       const desiredYaw = Math.atan2(Math.cos(lat) * Math.cos(lonEci), -Math.cos(lat) * Math.sin(lonEci));
       this.targetYaw = normalizeAngleDiff(desiredYaw, this.camYaw);
       this.targetPitch = Math.max(-1.42, Math.min(1.42, lat));
@@ -1265,13 +1381,13 @@
         this.targetDist = this.hangarModelKey === "iss" ? 4.65 : 3.50;
         return;
       }
-      const gmst = window.OrbitalMath.gmstFromJd(jd);
-      const lonDeg = this.userLocation ? this.userLocation.lonDeg : 37.62;
-      const lonEci = (lonDeg * Math.PI) / 180.0 + gmst;
+      const spinRad = this.sys.getBodyRotationRad ? this.sys.getBodyRotationRad(jd) : window.OrbitalMath.gmstFromJd(jd);
+      const lonDeg = this.userLocation ? this.userLocation.lonDeg : (this.activeBody === "moon" ? 0.0 : 37.62);
+      const lonEci = (lonDeg * Math.PI) / 180.0 + spinRad;
       const desiredYaw = Math.atan2(Math.cos(lonEci), -Math.sin(lonEci));
       this.targetYaw = normalizeAngleDiff(desiredYaw, this.camYaw);
-      this.targetPitch = 0.43;
-      this.targetDist = 15.6;
+      this.targetPitch = this.activeBody === "moon" ? 0.24 : 0.43;
+      this.targetDist = this.activeBody === "moon" ? 3.25 : 15.6;
     }
 
     focusOnSatellite(satIndex, enterFollow = false) {
@@ -1292,7 +1408,8 @@
         const issIdx = this.sys.noradToIndex.has(25544) ? this.sys.noradToIndex.get(25544) : -1;
         this.targetYaw = normalizeAngleDiff(Math.atan2(px, pz), this.camYaw);
         this.targetPitch = Math.max(-1.35, Math.min(1.35, Math.asin(py / r)));
-        this.targetDist = satIndex === issIdx ? 1.72 : Math.max(2.10, Math.min(9.5, r * 1.35));
+        const maxFocus = this.activeBody === "moon" ? 58.0 : 9.5;
+        this.targetDist = satIndex === issIdx ? 1.72 : Math.max(2.10, Math.min(maxFocus, r * 1.38));
       }
     }
 
@@ -1325,10 +1442,10 @@
       if (t <= 0.0) return null;
 
       const hx = ex + t * dx, hy = ey + t * dy, hz = ez + t * dz;
-      const gmst = window.OrbitalMath.gmstFromJd(jd);
+      const spinRad = this.sys.getBodyRotationRad ? this.sys.getBodyRotationRad(jd) : window.OrbitalMath.gmstFromJd(jd);
       const latDeg = (Math.asin(Math.max(-1.0, Math.min(1.0, hy))) * 180.0) / Math.PI;
       const ra = Math.atan2(-hz, hx);
-      let lonDeg = (((ra - gmst) * 180.0) / Math.PI) % 360.0;
+      let lonDeg = (((ra - spinRad) * 180.0) / Math.PI) % 360.0;
       if (lonDeg > 180.0) lonDeg -= 360.0;
       if (lonDeg < -180.0) lonDeg += 360.0;
       return { latDeg, lonDeg };
@@ -1414,8 +1531,34 @@
       gl.drawArrays(gl.TRIANGLES, 0, m.count);
     }
 
-    /** Draw deep-space baked Milky Way Cubemap + Stars + 3D Moon + Solar Corona (Early-Z LEQUAL!) */
-    _renderDeepSpaceBackdrop(jd, sunDir, useDepthTest) {
+    _renderMoonMesh(viewProjMat, modelMat, sunDir, camPos, earthDir, isHero) {
+      const gl = this.gl;
+      gl.useProgram(this.progMoon);
+      gl.uniformMatrix4fv(this.uMoon.uViewProj, false, viewProjMat);
+      gl.uniformMatrix4fv(this.uMoon.uModel, false, modelMat);
+      gl.uniform3fv(this.uMoon.uSunDir, sunDir);
+      gl.uniform3fv(this.uMoon.uCamPos, camPos);
+      gl.uniform3fv(this.uMoon.uEarthDir, earthDir);
+      gl.uniform1i(this.uMoon.uHasMoonTex, this.hasMoonTex ? 1 : 0);
+      gl.uniform1i(this.uMoon.uIsHero, isHero ? 1 : 0);
+      gl.uniform1i(this.uMoon.uShowGraticule, isHero && this.layers.graticule ? 1 : 0);
+
+      gl.activeTexture(gl.TEXTURE5);
+      gl.bindTexture(gl.TEXTURE_2D, this.texMoon);
+      gl.activeTexture(gl.TEXTURE6);
+      gl.bindTexture(gl.TEXTURE_2D, this.texMoonBump);
+
+      if (isHero) {
+        gl.bindVertexArray(this.vaoEarth);
+        gl.drawElements(gl.TRIANGLES, this.earthIndexCount, gl.UNSIGNED_INT, 0);
+      } else {
+        gl.bindVertexArray(this.vaoSphereLow);
+        gl.drawElements(gl.TRIANGLES, this.sphereLowIndexCount, gl.UNSIGNED_INT, 0);
+      }
+    }
+
+    /** Draw deep-space baked Milky Way Cubemap + Stars + Clickable Companion (Moon or Earth!) + Solar Corona */
+    _renderDeepSpaceBackdrop(jd, sunDir, useDepthTest, gmst = 0, timeSec = 0) {
       const gl = this.gl;
       gl.depthMask(false);
       if (useDepthTest) {
@@ -1447,50 +1590,124 @@
       gl.bindVertexArray(this.vaoStar);
       gl.drawArrays(gl.POINTS, 0, this.starCount);
 
-      // 1C. 3D Astronomical Moon (using lightweight 24x48 sphere instead of 96x192!)
-      const dJ2000 = jd - 2451545.0;
-      const DEG = Math.PI / 180.0;
-      const L = (218.316 + 13.176396 * dJ2000) * DEG;
-      const M_an = (134.963 + 13.064993 * dJ2000) * DEG;
-      const F = (93.272 + 13.229350 * dJ2000) * DEG;
-      const lam = L + 6.289 * DEG * Math.sin(M_an);
-      const beta = 5.128 * DEG * Math.sin(F);
-      const eps = 23.439 * DEG;
-      const cb = Math.cos(beta), sb = Math.sin(beta);
-      const xe = cb * Math.cos(lam), ye = cb * Math.sin(lam), ze = sb;
-      const mx = xe;
-      const my = ye * Math.sin(eps) + ze * Math.cos(eps);
-      const mz = -(ye * Math.cos(eps) - ze * Math.sin(eps));
+      // 1C. Clickable Companion Body: 8K 3D Moon (when at Earth) OR 8K 3D Earthrise (when at Moon)!
+      const mDir = window.OrbitalMath.moonDirectionInto(jd, this._moonDir);
+      const isMoonMode = this.activeBody === "moon" && this.viewMode !== "hangar";
+      const compBody = isMoonMode ? "earth" : "moon";
+      const cxDir = isMoonMode ? -mDir[0] : mDir[0];
+      const cyDir = isMoonMode ? -mDir[1] : mDir[1];
+      const czDir = isMoonMode ? -mDir[2] : mDir[2];
+
+      let compDist = isMoonMode ? 36.0 : 38.0;
+      const compRadius = isMoonMode ? 3.45 : 1.32;
+
+      // During Stage 1 of spacecraft flight, rush the target Moon/Earth straight toward the camera!
+      if (this.bodyTransition && !this.bodyTransition.swapped && this.bodyTransition.targetBody === compBody) {
+        const p1 = Math.min(1.0, this.bodyTransition.elapsed / (this.bodyTransition.duration * 0.5));
+        const easeIn = p1 * p1 * p1;
+        const closeDist = isMoonMode ? 7.2 : 3.2;
+        compDist = compDist * Math.pow(closeDist / compDist, easeIn);
+      }
+
+      const tx = cxDir * compDist, ty = cyDir * compDist, tz = czDir * compDist;
+
+      // Project companion center & screen radius for click/hover picking!
+      this._companionHit.active = false;
+      if (this.viewMode !== "hangar" && !this.bodyTransition) {
+        const vpNT = this.mViewProjNoTrans;
+        const cw = vpNT[3] * tx + vpNT[7] * ty + vpNT[11] * tz + vpNT[15];
+        if (cw > 0.2) {
+          const nx = (vpNT[0] * tx + vpNT[4] * ty + vpNT[8] * tz + vpNT[12]) / cw;
+          const ny = (vpNT[1] * tx + vpNT[5] * ty + vpNT[9] * tz + vpNT[13]) / cw;
+          if (nx > -1.08 && nx < 1.08 && ny > -1.08 && ny < 1.08) {
+            const sx = (nx * 0.5 + 0.5) * this.viewportW;
+            const sy = (0.5 - ny * 0.5) * this.viewportH;
+            const sr = (compRadius / (compDist * Math.tan((this._fovDeg * 0.5) * Math.PI / 180.0))) * (this.viewportH * 0.5);
+            const gW = this.mViewProj[15] || 1.0;
+            const gSx = ((this.mViewProj[12] / gW) * 0.5 + 0.5) * this.viewportW;
+            const gSy = (0.5 - (this.mViewProj[13] / gW) * 0.5) * this.viewportH;
+            const gSr = (1.0 / (Math.max(1.05, this.camDist) * Math.tan((this._fovDeg * 0.5) * Math.PI / 180.0))) * (this.viewportH * 0.5);
+            if (Math.hypot(sx - gSx, sy - gSy) > gSr * 0.92) {
+              this._companionHit.active = true;
+              this._companionHit.body = compBody;
+              this._companionHit.sx = sx;
+              this._companionHit.sy = sy;
+              this._companionHit.sr = sr;
+            }
+          }
+        }
+      }
 
       gl.disable(gl.BLEND);
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
-      gl.useProgram(this.progMoon);
-      gl.uniformMatrix4fv(this.uMoon.uViewProjNoTrans, false, this.mViewProjNoTrans);
-      gl.uniform3f(this.uMoon.uMoonCenter, mx * 44.0, my * 44.0, mz * 44.0);
-      gl.uniform1f(this.uMoon.uMoonRadius, 0.88);
-      gl.uniform3fv(this.uMoon.uSunDir, sunDir);
-      gl.bindVertexArray(this.vaoSphereLow);
-      gl.drawElements(gl.TRIANGLES, this.sphereLowIndexCount, gl.UNSIGNED_INT, 0);
 
-      // Subtle moonlight halo
-      gl.disable(gl.CULL_FACE);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-      gl.useProgram(this.progStar);
-      const mv = this.sunVertBuf;
-      mv[0] = mx * 45.0; mv[1] = my * 45.0; mv[2] = mz * 45.0;
-      mv[3] = 0.20; mv[4] = 0.24; mv[5] = 0.32; mv[6] = 10.5;
-      gl.bindVertexArray(this.vaoSun);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSun);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, mv);
-      gl.drawArrays(gl.POINTS, 0, 1);
+      if (!isMoonMode) {
+        const moonSpin = window.OrbitalMath.moonSpinAngleFromJd(jd);
+        const mc = this._mCompanion;
+        mat4RotateY(mc, moonSpin);
+        for (let k = 0; k < 12; k++) mc[k] *= compRadius;
+        mc[12] = tx; mc[13] = ty; mc[14] = tz; mc[15] = 1.0;
+        this._earthDirFromMoon[0] = -mDir[0];
+        this._earthDirFromMoon[1] = -mDir[1];
+        this._earthDirFromMoon[2] = -mDir[2];
+        this._renderMoonMesh(this.mViewProjNoTrans, mc, sunDir, [0, 0, 0], this._earthDirFromMoon, false);
+
+        gl.disable(gl.CULL_FACE);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(this.progStar);
+        const mv = this.sunVertBuf;
+        mv[0] = cxDir * (compDist + 1.0); mv[1] = cyDir * (compDist + 1.0); mv[2] = czDir * (compDist + 1.0);
+        mv[3] = 0.24; mv[4] = 0.29; mv[5] = 0.38; mv[6] = this.hoveredCompanion === "moon" ? 26.0 : 14.0;
+        gl.bindVertexArray(this.vaoSun);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSun);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, mv);
+        gl.drawArrays(gl.POINTS, 0, 1);
+      } else {
+        const mc = this._mCompanion;
+        mat4RotateY(mc, gmst);
+        for (let k = 0; k < 12; k++) mc[k] *= compRadius;
+        mc[12] = tx; mc[13] = ty; mc[14] = tz; mc[15] = 1.0;
+
+        gl.useProgram(this.progEarth);
+        gl.uniformMatrix4fv(this.uEarth.uViewProj, false, this.mViewProjNoTrans);
+        gl.uniformMatrix4fv(this.uEarth.uModel, false, mc);
+        gl.uniform1i(this.uEarth.uEarthUltra, this.graphics.earthDetail === "ultra" ? 1 : 0);
+        gl.uniform1i(this.uEarth.uOpticalFx, this.graphics.opticalFx ? 1 : 0);
+        gl.uniform1i(this.uEarth.uShowClouds, this.layers.clouds ? 1 : 0);
+        gl.uniform1i(this.uEarth.uShowNightLights, this.layers.nightLights ? 1 : 0);
+        gl.uniform1i(this.uEarth.uShowGraticule, 0);
+        gl.uniform3fv(this.uEarth.uSunDir, sunDir);
+        gl.uniform3f(this.uEarth.uCamPos, 0, 0, 0);
+        gl.uniform1f(this.uEarth.uCloudDrift, this.cloudDrift);
+        gl.uniform1f(this.uEarth.uTimeSec, timeSec);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texDay);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.texMaps);
+        gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.texNight);
+        gl.bindVertexArray(this.vaoSphereLow);
+        gl.drawElements(gl.TRIANGLES, this.sphereLowIndexCount, gl.UNSIGNED_INT, 0);
+
+        gl.disable(gl.CULL_FACE);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(this.progStar);
+        const ev = this.sunVertBuf;
+        ev[0] = cxDir * (compDist + 1.0); ev[1] = cyDir * (compDist + 1.0); ev[2] = czDir * (compDist + 1.0);
+        ev[3] = 0.22; ev[4] = 0.56; ev[5] = 1.0; ev[6] = this.hoveredCompanion === "earth" ? 42.0 : 28.0;
+        gl.bindVertexArray(this.vaoSun);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSun);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, ev);
+        gl.drawArrays(gl.POINTS, 0, 1);
+      }
 
       // 1D. Solar Corona Disc
       if (this.graphics.opticalFx) {
         const sv = this.sunVertBuf;
         sv[0] = sunDir[0] * 50.0; sv[1] = sunDir[1] * 50.0; sv[2] = sunDir[2] * 50.0;
         sv[3] = 1.0; sv[4] = 0.95; sv[5] = 0.85; sv[6] = 74.0;
+        gl.bindVertexArray(this.vaoSun);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSun);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, sv);
         gl.drawArrays(gl.POINTS, 0, 1);
       }
@@ -1504,14 +1721,61 @@
 
       const gl = this.gl;
       const gmst = window.OrbitalMath.gmstFromJd(jd);
+      const spinRad = this.sys.getBodyRotationRad ? this.sys.getBodyRotationRad(jd) : gmst;
       const sunDir = window.OrbitalMath.sunDirectionInto(jd, this._sunDir);
       this.cloudDrift = (this.cloudDrift + dtRealSec * 0.00038) % 1.0;
 
-      const damp = 1.0 - Math.exp(-dtRealSec * 10.5);
-      this.camYaw += (this.targetYaw - this.camYaw) * damp;
-      this.camPitch += (this.targetPitch - this.camPitch) * damp;
-      this.camDist += (this.targetDist - this.camDist) * damp;
+      // Cinematic Spacecraft Flight Transition between Earth and Moon ("жух!")
+      let fovDeg = 40.0;
+      if (this.bodyTransition) {
+        const tr = this.bodyTransition;
+        tr.elapsed += dtRealSec;
+        const u = Math.min(1.0, tr.elapsed / tr.duration);
+        fovDeg = 40.0 + 24.0 * Math.sin(u * Math.PI);
 
+        if (u < 0.5) {
+          const p = u / 0.5;
+          const ease = p * p * (3.0 - 2.0 * p);
+          this.camYaw = tr.startYaw + (tr.aimYaw - tr.startYaw) * ease;
+          this.camPitch = tr.startPitch + (tr.aimPitch - tr.startPitch) * ease;
+          this.camDist = tr.startDist + (Math.max(tr.startDist * 1.45, 9.0) - tr.startDist) * (p * p);
+          this.targetYaw = this.camYaw;
+          this.targetPitch = this.camPitch;
+          this.targetDist = this.camDist;
+        } else {
+          if (!tr.swapped) {
+            tr.swapped = true;
+            if (typeof tr.onMidpointSwap === "function") tr.onMidpointSwap(tr.targetBody);
+            this.camYaw = tr.arrYaw - 0.55;
+            this.camPitch = tr.arrPitch + 0.14;
+            this.camDist = tr.arrStartDist;
+            this.camTarget[0] = this.camTarget[1] = this.camTarget[2] = 0;
+          }
+          const p = (u - 0.5) / 0.5;
+          const easeOut = 1.0 - Math.pow(1.0 - p, 3.0);
+          this.camYaw = (tr.arrYaw - 0.55) + 0.55 * easeOut;
+          this.camPitch = (tr.arrPitch + 0.14) - 0.14 * easeOut;
+          this.camDist = tr.arrStartDist + (tr.arrEndDist - tr.arrStartDist) * easeOut;
+          this.targetYaw = tr.arrYaw;
+          this.targetPitch = tr.arrPitch;
+          this.targetDist = tr.arrEndDist;
+        }
+        if (u >= 1.0) {
+          this.camYaw = tr.arrYaw;
+          this.camPitch = tr.arrPitch;
+          this.camDist = tr.arrEndDist;
+          this.bodyTransition = null;
+          fovDeg = 40.0;
+        }
+      } else {
+        const damp = 1.0 - Math.exp(-dtRealSec * 10.5);
+        this.camYaw += (this.targetYaw - this.camYaw) * damp;
+        this.camPitch += (this.targetPitch - this.camPitch) * damp;
+        this.camDist += (this.targetDist - this.camDist) * damp;
+      }
+      this._fovDeg = fovDeg;
+
+      const dampT = 1.0 - Math.exp(-dtRealSec * 10.5);
       let selState = null;
       if (this.selectedIdx >= 0 && this.selectedIdx < this.sys.count) {
         selState = this.sys.getSatelliteState(this.selectedIdx, jd);
@@ -1526,9 +1790,9 @@
         this.camTarget[1] = 0.0;
         this.camTarget[2] = 0.0;
       } else {
-        this.camTarget[0] += (0 - this.camTarget[0]) * damp;
-        this.camTarget[1] += (0 - this.camTarget[1]) * damp;
-        this.camTarget[2] += (0 - this.camTarget[2]) * damp;
+        this.camTarget[0] += (0 - this.camTarget[0]) * dampT;
+        this.camTarget[1] += (0 - this.camTarget[1]) * dampT;
+        this.camTarget[2] += (0 - this.camTarget[2]) * dampT;
       }
 
       const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
@@ -1539,8 +1803,8 @@
 
       const aspect = (this.canvas.width || 1) / (this.canvas.height || 1);
       const zNear = this.viewMode === "follow" ? 0.002 : (this.camDist < 1.9 ? 0.003 : 0.030);
-      const zFar = 95.0;
-      mat4Perspective(this.mProj, 40.0 * Math.PI / 180.0, aspect, zNear, zFar);
+      const zFar = 140.0;
+      mat4Perspective(this.mProj, fovDeg * Math.PI / 180.0, aspect, zNear, zFar);
       mat4LookAt(this.mView, this.camEye, this.camTarget, UP_VEC);
       mat4Multiply(this.mViewProj, this.mProj, this.mView);
 
@@ -1548,17 +1812,24 @@
       this.mViewNoTrans[12] = this.mViewNoTrans[13] = this.mViewNoTrans[14] = 0;
       mat4Multiply(this.mViewProjNoTrans, this.mProj, this.mViewNoTrans);
 
-      // Process throttled 1x/frame pointer hover raycast
-      if (this._hoverDirty && this.viewMode !== "hangar") {
+      // Process throttled 1x/frame pointer hover raycast (Satellites + Clickable Distant Moon/Earth!)
+      if (this._hoverDirty && this.viewMode !== "hangar" && !this.bodyTransition) {
         this._hoverDirty = false;
         const hit = this.pickSatellite(this._hoverMx, this._hoverMy, 15);
+        const compHit = hit < 0 ? this.pickCompanionBody(this._hoverMx, this._hoverMy) : null;
         if (hit !== this.hoveredIdx) {
           this.hoveredIdx = hit;
-          this.canvas.style.cursor = hit >= 0 ? "pointer" : (this.allowClickPinOnGlobe ? "crosshair" : "grab");
           if (this.onHover) this.onHover(hit, this._hoverClientX, this._hoverClientY);
         } else if (hit >= 0 && this.onHover) {
           this.onHover(hit, this._hoverClientX, this._hoverClientY);
         }
+        if (compHit !== this.hoveredCompanion) {
+          this.hoveredCompanion = compHit;
+          if (this.onCompanionHover) this.onCompanionHover(compHit, this._hoverClientX, this._hoverClientY);
+        } else if (compHit && this.onCompanionHover) {
+          this.onCompanionHover(compHit, this._hoverClientX, this._hoverClientY);
+        }
+        this.canvas.style.cursor = (hit >= 0 || compHit) ? "pointer" : (this.allowClickPinOnGlobe ? "crosshair" : "grab");
       }
 
       gl.clearColor(0.005, 0.008, 0.020, 1.0);
@@ -1581,7 +1852,7 @@
         this._renderEarthMesh(sunDir, timeSec);
 
         // Early-Z Skybox + Stars + Moon behind Hangar Earth!
-        this._renderDeepSpaceBackdrop(jd, sunDir, true);
+        this._renderDeepSpaceBackdrop(jd, sunDir, true, gmst, timeSec);
 
         if (this.graphics.earthDetail === "ultra" && this.layers.clouds) {
           gl.enable(gl.DEPTH_TEST);
@@ -1617,7 +1888,7 @@
       }
 
       // -----------------------------------------------------------------------
-      // PASS 1 (EARLY-Z): OPAQUE EARTH FIRST -> REJECTS SKYBOX/STARS UNDER EARTH DISC!
+      // PASS 1 (EARLY-Z): OPAQUE CENTRAL BODY (8K EARTH OR 8K NASA LRO MOON!)
       // -----------------------------------------------------------------------
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);
@@ -1625,34 +1896,45 @@
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
 
-      mat4RotateY(this.mEarth, gmst);
-      this._renderEarthMesh(sunDir, timeSec);
+      if (this.activeBody === "moon") {
+        mat4RotateY(this.mEarth, spinRad);
+        const mDir = window.OrbitalMath.moonDirectionInto(jd, this._moonDir);
+        this._earthDirFromMoon[0] = -mDir[0];
+        this._earthDirFromMoon[1] = -mDir[1];
+        this._earthDirFromMoon[2] = -mDir[2];
+        this._renderMoonMesh(this.mViewProj, this.mEarth, sunDir, this.camEye, this._earthDirFromMoon, true);
+      } else {
+        mat4RotateY(this.mEarth, gmst);
+        this._renderEarthMesh(sunDir, timeSec);
+      }
 
-      // PASS 2: DEEP SPACE BACKDROP (Baked Milky Way Cubemap + Stars + Low-Poly Moon + Solar Corona)
-      this._renderDeepSpaceBackdrop(jd, sunDir, true);
+      // PASS 2: DEEP SPACE BACKDROP (Baked Milky Way Cubemap + Stars + Clickable Companion + Corona)
+      this._renderDeepSpaceBackdrop(jd, sunDir, true, gmst, timeSec);
 
-      // PASS 2B: ELEVATED 3D CLOUD SHELL + PHYSICAL RAYLEIGH/MIE ATMOSPHERE (Low-Poly Sphere!)
+      // PASS 2B: ELEVATED 3D CLOUD SHELL + PHYSICAL RAYLEIGH/MIE ATMOSPHERE (Earth only — Moon is airless!)
       gl.enable(gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
 
-      if (this.graphics.earthDetail === "ultra" && this.layers.clouds) {
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-        this._renderCloudShell(sunDir);
-      }
+      if (this.activeBody === "earth") {
+        if (this.graphics.earthDetail === "ultra" && this.layers.clouds) {
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          this._renderCloudShell(sunDir);
+        }
 
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.cullFace(gl.FRONT);
-      gl.useProgram(this.progAtmo);
-      gl.uniformMatrix4fv(this.uAtmo.uViewProj, false, this.mViewProj);
-      gl.uniform3fv(this.uAtmo.uSunDir, sunDir);
-      gl.uniform3fv(this.uAtmo.uCamPos, this.camEye);
-      gl.uniform1i(this.uAtmo.uOpticalFx, this.graphics.opticalFx ? 1 : 0);
-      gl.bindVertexArray(this.vaoSphereLow);
-      gl.drawElements(gl.TRIANGLES, this.sphereLowIndexCount, gl.UNSIGNED_INT, 0);
-      gl.cullFace(gl.BACK);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.cullFace(gl.FRONT);
+        gl.useProgram(this.progAtmo);
+        gl.uniformMatrix4fv(this.uAtmo.uViewProj, false, this.mViewProj);
+        gl.uniform3fv(this.uAtmo.uSunDir, sunDir);
+        gl.uniform3fv(this.uAtmo.uCamPos, this.camEye);
+        gl.uniform1i(this.uAtmo.uOpticalFx, this.graphics.opticalFx ? 1 : 0);
+        gl.bindVertexArray(this.vaoSphereLow);
+        gl.drawElements(gl.TRIANGLES, this.sphereLowIndexCount, gl.UNSIGNED_INT, 0);
+        gl.cullFace(gl.BACK);
+      }
 
       // -----------------------------------------------------------------------
       // PASS 2C: ALTITUDE SCALE DIAGRAM, TERMINATOR RING & 3D OBSERVER PIN
@@ -1688,7 +1970,7 @@
 
       if (this.userLocation) {
         const lat = (this.userLocation.latDeg * Math.PI) / 180.0;
-        const lonEci = (this.userLocation.lonDeg * Math.PI) / 180.0 + gmst;
+        const lonEci = (this.userLocation.lonDeg * Math.PI) / 180.0 + spinRad;
         const nx = Math.cos(lat) * Math.cos(lonEci);
         const ny = Math.sin(lat);
         const nz = -Math.cos(lat) * Math.sin(lonEci);
@@ -1964,7 +2246,8 @@
       let candCount = 0;
       const baseRange = distCfg === "far" ? 2.45 : (distCfg === "medium" ? 1.95 : 1.50);
       const camRadius = Math.sqrt(camDistSq);
-      const deepSpaceGate = this.viewMode === "follow"
+      const isMoonBody = this.activeBody === "moon";
+      const deepSpaceGate = (this.viewMode === "follow" || isMoonBody)
         ? 1.0
         : (camRadius > 13.5 ? Math.max(0.0, 1.0 - (camRadius - 13.5) / 3.5) : 1.0);
       const vp = this.mViewProj;
@@ -1996,6 +2279,10 @@
           let satMaxRange;
           if (isFollow) {
             satMaxRange = 1.15;
+          } else if (isMoonBody) {
+            // Only 11 active lunar orbiters -> render them as crisp 3D PBR spacecraft generously across cislunar zoom!
+            const rSat = Math.sqrt(sx * sx + sy * sy + sz * sz);
+            satMaxRange = baseRange * (3.6 + Math.max(0.0, rSat - 1.0) * 1.15);
           } else if (oCls === 1) {
             if (camRadius < 3.55) continue;
             satMaxRange = baseRange * 3.15 * Math.min(1.0, (camRadius - 3.55) / 0.85) * deepSpaceGate;

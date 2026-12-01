@@ -1614,6 +1614,102 @@
   }
 
   // ===========================================================================
+  // 12. SCIENTIFIC LUNAR ORBITER (NASA LRO / ISRO Chandrayaan-2 / KARI Danuri / ARTEMIS)
+  // ===========================================================================
+  function buildLunarOrbiter(hi = true) {
+    const b = new MeshBuilder();
+    const segs = hi ? 16 : 8;
+
+    // Main octagonal gold MLI spacecraft bus + upper radiator deck
+    b.addCylinder(0.56, 0.56, 0.88, 8, MAT.GOLD_MLI, { uvScale: [3, 2] });
+    b.addCylinder(0.52, 0.58, 0.14, 8, MAT.ALUM_WHIPPLE, { ty: 0.50 });
+    b.addBox(0.76, 0.06, 0.58, MAT.RADIATOR, { ty: 0.59, uvScale: [2, 2] });
+
+    // Nadir (-Y) LROC high-res narrow-angle optical camera bay + LOLA laser altimeter lenses
+    b.addCylinder(0.19, 0.22, 0.44, segs, MAT.DARK_ANOD, { tx: 0.18, ty: -0.58 });
+    b.addCylinder(0.15, 0.15, 0.06, segs, MAT.OPTIC_GLASS, { tx: 0.18, ty: -0.80 });
+    b.addCylinder(0.13, 0.15, 0.36, segs, MAT.TITANIUM, { tx: -0.18, ty: -0.54, tz: 0.12 });
+    b.addCylinder(0.09, 0.09, 0.05, segs, MAT.LASER_LENS, { tx: -0.18, ty: -0.72, tz: 0.12 });
+    // Main bi-propellant orbit insertion engine nozzle (-X aft)
+    b.addCylinder(0.11, 0.22, 0.32, segs, MAT.TITANIUM, { tx: -0.66, ty: -0.10, rz: Math.PI / 2 });
+
+    // Large High-Gain Parabolic Dish (HGA) on articulated dorsal-side boom (Earth comms!)
+    b.addTube([0.24, 0.46, -0.26], [0.58, 0.92, -0.68], 0.032, hi ? 8 : 5, MAT.TITANIUM);
+    b.addDish(0.58, 0.17, MAT.WHITE_THERM, MAT.GOLD_MLI, { tx: 0.62, ty: 0.96, tz: -0.72, rx: -0.55, rz: -0.35, hi });
+
+    // Iconic LRO / Danuri asymmetric large multi-panel solar array wing along +Z (rotates via tag=1.0!)
+    b.addTube([0, 0.05, 0.52], [0, 0.05, 0.74], 0.034, hi ? 8 : 5, MAT.TITANIUM, 1.0);
+    const nPan = hi ? 3 : 1;
+    const pLen = hi ? 0.62 : 1.92;
+    for (let p = 0; p < nPan; p++) {
+      const cz = 0.78 + (p + 0.5) * pLen + p * 0.03;
+      b.addBox(0.86, 0.024, pLen, MAT.DARK_ANOD, { ty: 0.05, tz: cz, tag: 1.0 });
+      b.addBox(0.80, 0.028, pLen - 0.05, MAT.SOLAR_CELL, { ty: 0.056, tz: cz, tag: 1.0, uvScale: [1.8, 1.6] });
+      if (hi) {
+        b.addBox(0.88, 0.032, 0.028, MAT.GOLD_MLI, { ty: 0.05, tz: cz - pLen * 0.5, tag: 1.0 });
+      }
+    }
+
+    // Counterbalance magnetometer boom along -Z (Danuri / ARTEMIS magnetic field sensor!)
+    b.addTube([0, 0.12, -0.52], [0, 0.18, -1.38], 0.016, hi ? 6 : 4, MAT.CARBON);
+    b.addSphere(0.055, 8, 10, MAT.GOLD_MLI, { ty: 0.18, tz: -1.38 });
+    if (hi) {
+      b.addRcsQuadPods(0.46, -0.25, 0.42, 0.85);
+    }
+    b.addSphere(0.028, 6, 8, MAT.BEACON_WHITE, { tx: 0.42, ty: 0.62, tz: 0.25, tag: 3.0 });
+    return b.toFloat32Array();
+  }
+
+  // ===========================================================================
+  // 13. QUEQIAO-2 / TIANDU-1 LUNAR RELAY SPACECRAFT (4.2m Golden Mesh Umbrella Dish!)
+  // ===========================================================================
+  function buildQueqiaoRelay(hi = true) {
+    const b = new MeshBuilder();
+    const segs = hi ? 24 : 12;
+
+    // Compact gold MLI cube-octagonal bus + white radiator side panels
+    b.addBox(0.76, 0.72, 0.76, MAT.GOLD_MLI, { uvScale: [2.4, 2.2] });
+    b.addBox(0.80, 0.56, 0.54, MAT.RADIATOR, { uvScale: [2, 2] });
+    b.addCylinder(0.12, 0.24, 0.30, hi ? 14 : 8, MAT.TITANIUM, { ty: -0.50, rx: Math.PI });
+
+    // ICONIC 4.2-METER GOLDEN UMBRELLA DEPLOYABLE MESH PARABOLIC ANTENNA on +Y zenith mast!
+    b.addCylinder(0.09, 0.12, 0.34, 10, MAT.TITANIUM, { ty: 0.52 });
+    // Golden translucent-look metallic mesh reflector bowl (large 1.28-radius signature silhouette!)
+    b.addDish(1.28, 0.36, MAT.GOLD_MLI, MAT.TITANIUM, { ty: 0.70, hi });
+    if (hi) {
+      // 12 radial deployable umbrella ribs + outer tension rim ring
+      for (let r = 0; r < 12; r++) {
+        const a = (r / 12) * Math.PI * 2;
+        b.addTube([0, 0.70, 0], [Math.cos(a) * 1.26, 1.06, Math.sin(a) * 1.26], 0.011, 5, MAT.CARBON);
+      }
+      b.addTorus(1.26, 0.016, 24, 6, MAT.GOLD_MLI, { ty: 1.06 });
+      // Central feed horn tower & tripod struts rising above umbrella bowl
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2;
+        b.addTube([Math.cos(a) * 0.52, 0.78, Math.sin(a) * 0.52], [0, 1.38, 0], 0.014, 6, MAT.TITANIUM);
+      }
+      b.addCylinder(0.08, 0.11, 0.18, 12, MAT.COPPER, { ty: 1.38 });
+    }
+
+    // Secondary Earth-link X-band parabolic dish on +X face
+    b.addDish(0.32, 0.09, MAT.WHITE_THERM, MAT.TITANIUM, { tx: 0.56, ty: -0.05, rz: -Math.PI / 2, hi });
+
+    // Twin symmetrical 3-panel solar array wings along +-Z (rotating via tag=1.0)
+    for (const sgn of [-1, 1]) {
+      b.addTube([0, -0.04, sgn * 0.40], [0, -0.04, sgn * 0.64], 0.030, hi ? 8 : 5, MAT.TITANIUM, 1.0);
+      const nPan = hi ? 3 : 1;
+      const pLen = hi ? 0.56 : 1.72;
+      for (let p = 0; p < nPan; p++) {
+        const cz = sgn * (0.68 + (p + 0.5) * pLen + p * 0.025);
+        b.addBox(0.58, 0.022, pLen, MAT.DARK_ANOD, { ty: -0.04, tz: cz, tag: 1.0 });
+        b.addBox(0.52, 0.026, pLen - 0.05, MAT.SOLAR_CELL, { ty: -0.034, tz: cz, tag: 1.0, uvScale: [1.5, 1.5] });
+      }
+    }
+    b.addSphere(0.026, 6, 8, MAT.BEACON_GOLD || MAT.BEACON_WHITE, { tx: -0.40, ty: 0.38, tz: 0.36, tag: 3.0 });
+    return b.toFloat32Array();
+  }
+
+  // ===========================================================================
   // MODEL REGISTRY & TRIPLE-LOD BUILDER (reads metadata from window.SPACECRAFT_SPECS!)
   // ===========================================================================
   const MODEL_BUILDERS = {
@@ -1627,7 +1723,9 @@
     russian_eo: buildRussianEO,
     oneweb: buildOneWeb,
     geo_comms: buildGeoComms,
-    telescope: buildTelescope
+    telescope: buildTelescope,
+    lunar_orbiter: buildLunarOrbiter,
+    queqiao_relay: buildQueqiaoRelay
   };
 
   // Exact Orlan-MKS skeletal joint translations in suit-local space (used by both WebGL animator & .glb exporter!)

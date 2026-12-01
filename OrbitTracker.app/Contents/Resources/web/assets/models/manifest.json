@@ -77,6 +77,20 @@
       "bytes": 266136,
       "boundRadius": 2.704,
       "baseScale": 1.12
+    },
+    "lunar_orbiter": {
+      "file": "lunar_orbiter.glb",
+      "triangles": 2824,
+      "bytes": 134080,
+      "boundRadius": 2.95,
+      "baseScale": 1.08
+    },
+    "queqiao_relay": {
+      "file": "queqiao_relay.glb",
+      "triangles": 3548,
+      "bytes": 182096,
+      "boundRadius": 3.15,
+      "baseScale": 1.15
     }
   },
   "eva": "cosmonaut_orlan.glb",

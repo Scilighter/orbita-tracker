@@ -62,6 +62,8 @@ def build_offline_bundle():
         "day": ("earth_day_8k.jpg", "image/jpeg"),
         "maps": ("earth_maps_4k.jpg", "image/jpeg"),
         "night": ("earth_night_8k.jpg", "image/jpeg"),
+        "moon": ("moon_surface_8k.jpg", "image/jpeg"),
+        "moonBump": ("moon_bump_4k.jpg", "image/jpeg"),
     }
     for tkey, (fn, mime) in tex_map.items():
         full = os.path.join(TEXTURES_DIR, fn)

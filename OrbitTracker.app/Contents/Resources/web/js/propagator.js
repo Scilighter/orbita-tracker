@@ -10,6 +10,7 @@
   "use strict";
 
   const R_EARTH_KM = 6378.137;
+  const R_MOON_KM = 1737.4;
   const MU_EARTH = 398600.4418; // km^3 / s^2
   const J2 = 1.08262668e-3;
   const DEG2RAD = Math.PI / 180.0;
@@ -32,6 +33,34 @@
       (T * T * T) / 38710000.0;
     gmstDeg = ((gmstDeg % 360.0) + 360.0) % 360.0;
     return gmstDeg * DEG2RAD;
+  }
+
+  /** Unit vector from Earth toward Moon in WebGL ECI coordinates (astronomical orbital longitude + inclination) */
+  function moonDirectionInto(jd, out) {
+    const d = jd - 2451545.0;
+    const L = (218.316 + 13.176396 * d) * DEG2RAD;
+    const M = (134.963 + 13.064993 * d) * DEG2RAD;
+    const F = (93.272 + 13.229350 * d) * DEG2RAD;
+    const lam = L + 6.289 * DEG2RAD * Math.sin(M);
+    const bet = 5.128 * DEG2RAD * Math.sin(F);
+    const eps = 23.439 * DEG2RAD;
+    const cb = Math.cos(bet), sb = Math.sin(bet);
+    const cl = Math.cos(lam), sl = Math.sin(lam);
+    const xEq = cb * cl;
+    const yEq = cb * sl * Math.cos(eps) - sb * Math.sin(eps);
+    const zEq = cb * sl * Math.sin(eps) + sb * Math.cos(eps);
+    const len = Math.sqrt(xEq * xEq + yEq * yEq + zEq * zEq) || 1.0;
+    out[0] = xEq / len;
+    out[1] = zEq / len;
+    out[2] = -yEq / len;
+    return out;
+  }
+
+  /** Lunar sidereal rotation angle (radians) — tidally locked so prime meridian (0° lon, Near Side) faces Earth! */
+  const _moonTmpDir = [1, 0, 0];
+  function moonSpinAngleFromJd(jd) {
+    moonDirectionInto(jd, _moonTmpDir);
+    return Math.atan2(_moonTmpDir[2], -_moonTmpDir[0]);
   }
 
   /** Zero-allocation Sun direction vector in WebGL ECI coordinates (x, y, z) */
@@ -110,11 +139,21 @@
 
   class OrbitalSystem {
     constructor(catalogData) {
+      const body = catalogData.body || {};
+      this.bodyId = body.id || "earth";
+      this.bodyRadiusKm = body.radiusKm || R_EARTH_KM;
+      this.muBody = body.muKm3s2 || MU_EARTH;
+      this.j2Body = body.j2 !== undefined ? body.j2 : J2;
       this.groups = catalogData.groups;
-      this.history = catalogData.history;
-      this.meta = catalogData.meta || {};
-      this.defaultEpochJd = msToJulianDate(Date.parse(catalogData.epochIso || "2026-11-30T00:00:00Z"));
+      this.history = catalogData.history || [];
+      this.meta = catalogData.meta || catalogData.featuredMeta || {};
+      this.landmarks = catalogData.landmarks || [];
+      this.defaultEpochJd = catalogData.epochJd || msToJulianDate(Date.parse(catalogData.epochIso || "2026-11-30T00:00:00Z"));
       this._initFromRecords(catalogData.sats);
+    }
+
+    getBodyRotationRad(jd) {
+      return this.bodyId === "moon" ? moonSpinAngleFromJd(jd) : gmstFromJd(jd);
     }
 
     _initFromRecords(records) {
@@ -181,11 +220,11 @@
         this.launchYears[i] = r[5];
         this.noradToIndex.set(nid, i);
 
-        // If GEO satellite with near-zero inclination, align mean anomaly with geographic slot at epoch
+        // If Earth GEO satellite with near-zero inclination, align mean anomaly with geographic slot at epoch
         let raanDeg = r[7];
         let maDeg = r[10];
         const mmRevDay = r[11];
-        if (mmRevDay > 0.98 && mmRevDay < 1.02 && r[6] < 5.0) {
+        if (this.bodyId === "earth" && mmRevDay > 0.98 && mmRevDay < 1.02 && r[6] < 5.0) {
           raanDeg = 0.0;
           maDeg = (gmstEpochDeg + r[10]) % 360.0;
         }
@@ -204,11 +243,11 @@
       const incRad = incDeg * DEG2RAD;
       const e = Math.max(0.0, Math.min(0.95, eccVal));
       const nRadSec = (mmRevDay * TWO_PI) / SEC_PER_DAY;
-      const aKm = Math.cbrt(MU_EARTH / (nRadSec * nRadSec));
-      const aUnits = aKm / R_EARTH_KM;
+      const aKm = Math.cbrt(this.muBody / (nRadSec * nRadSec));
+      const aUnits = aKm / this.bodyRadiusKm;
 
       const pSemiLatus = aUnits * (1.0 - e * e);
-      const j2Factor = 1.5 * J2 * nRadSec / (pSemiLatus * pSemiLatus);
+      const j2Factor = 1.5 * this.j2Body * nRadSec / (pSemiLatus * pSemiLatus);
       const cosI = Math.cos(incRad);
 
       this.epochJd[i] = epochJd;
@@ -224,8 +263,8 @@
       this.semiMajorUnits[i] = aUnits;
       this.semiMinorUnits[i] = aUnits * Math.sqrt(1.0 - e * e);
 
-      const perKm = aKm * (1.0 - e) - R_EARTH_KM;
-      const apoKm = aKm * (1.0 + e) - R_EARTH_KM;
+      const perKm = aKm * (1.0 - e) - this.bodyRadiusKm;
+      const apoKm = aKm * (1.0 + e) - this.bodyRadiusKm;
       this.perigeeKm[i] = perKm;
       this.apogeeKm[i] = apoKm;
       this.periodMin[i] = 1440.0 / mmRevDay;
@@ -233,15 +272,22 @@
       this.raanDot[i] = -j2Factor * cosI;
       this.argPeDot[i] = 0.5 * j2Factor * (5.0 * cosI * cosI - 1.0);
 
-      // Classify orbit regime: 0=LEO, 1=MEO, 2=GEO, 3=HEO
-      if (e > 0.22) {
-        this.orbitClass[i] = 3; // HEO / Molniya ("Арктика-М", "Меридиан", "Экспресс-РВ")
-      } else if (perKm > 33000 && apoKm < 38500 && incDeg < 12.0) {
-        this.orbitClass[i] = 2; // Equatorial GEO (ГСО)
-      } else if (apoKm <= 2000) {
-        this.orbitClass[i] = 0; // LEO
+      if (this.bodyId === "moon") {
+        // Moon orbit classes: 0=LLO (<500 km), 1=ELFO/Relay (Queqiao-2, Tiandu), 2=HEO/NRHO/DRO
+        if (apoKm <= 600) this.orbitClass[i] = 0;
+        else if (this.groupKeys[i] === "moon_relay") this.orbitClass[i] = 1;
+        else this.orbitClass[i] = 2;
       } else {
-        this.orbitClass[i] = 1; // MEO (ГЛОНАСС, GPS, Galileo, Скиф-Д)
+        // Earth orbit classes: 0=LEO, 1=MEO, 2=GEO, 3=HEO
+        if (e > 0.22) {
+          this.orbitClass[i] = 3; // HEO / Molniya ("Арктика-М", "Меридиан", "Экспресс-РВ")
+        } else if (perKm > 33000 && apoKm < 38500 && incDeg < 12.0) {
+          this.orbitClass[i] = 2; // Equatorial GEO (ГСО)
+        } else if (apoKm <= 2000) {
+          this.orbitClass[i] = 0; // LEO
+        } else {
+          this.orbitClass[i] = 1; // MEO (ГЛОНАСС, GPS, Galileo, Скиф-Д)
+        }
       }
     }
 
@@ -546,8 +592,8 @@
 
       // Orbital plane velocity (km/s)
       const rUnits = aUnits * (1.0 - e * cosE);
-      const rKm = rUnits * R_EARTH_KM;
-      const vFactor = Math.sqrt(MU_EARTH * aKm) / rKm;
+      const rKm = rUnits * this.bodyRadiusKm;
+      const vFactor = Math.sqrt(this.muBody * aKm) / rKm;
       const vxOrb = -vFactor * sinE;
       const vyOrb = vFactor * sqrt1me2 * cosE;
 
@@ -578,12 +624,12 @@
       ];
 
       const speedKmS = Math.hypot(vel[0], vel[1], vel[2]);
-      const altKm = rKm - R_EARTH_KM;
+      const altKm = rKm - this.bodyRadiusKm;
 
-      // Sub-satellite geographic Lat/Lon
-      const gmst = gmstFromJd(jd);
+      // Sub-satellite geographic / selenographic Lat/Lon
+      const spinRad = this.getBodyRotationRad(jd);
       const ra = Math.atan2(-pos[2], pos[0]);
-      let lonDeg = ((ra - gmst) * RAD2DEG) % 360.0;
+      let lonDeg = ((ra - spinRad) * RAD2DEG) % 360.0;
       if (lonDeg > 180.0) lonDeg -= 360.0;
       if (lonDeg < -180.0) lonDeg += 360.0;
       const latDeg = Math.asin(Math.max(-1.0, Math.min(1.0, pos[1] / rUnits))) * RAD2DEG;
@@ -686,8 +732,11 @@
 
   window.OrbitalMath = {
     R_EARTH_KM,
+    R_MOON_KM,
     msToJulianDate,
     gmstFromJd,
+    moonDirectionInto,
+    moonSpinAngleFromJd,
     sunDirectionInto,
     sunDirectionFromJd,
     parseTleText,

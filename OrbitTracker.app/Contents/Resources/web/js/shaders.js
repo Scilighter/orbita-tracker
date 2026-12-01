@@ -256,23 +256,40 @@
     fragColor = vec4(col, 1.0);
   }`;
 
-  // 3D Astronomical Moon Shader (Procedural Lunar Maria + Craters + Real Sun Phase + Earthshine)
+  // 3D Astronomical Moon Shader (NASA LRO 8K Albedo + LOLA Elevation Bump + Regolith Lommel-Seeliger Shading + Earthshine)
   const MOON_VS = `#version 300 es
   layout(location=0) in vec3 aPos;
-  uniform mat4 uViewProjNoTrans;
-  uniform vec3 uMoonCenter;
-  uniform float uMoonRadius;
-  out vec3 vLocalNorm;
+  layout(location=1) in vec2 aUv;
+  uniform mat4 uViewProj;
+  uniform mat4 uModel;
+  out vec3 vLocalPos;
+  out vec3 vWorldPos;
+  out vec3 vWorldNorm;
+  out vec2 vUv;
   void main() {
-    vLocalNorm = normalize(aPos);
-    vec3 worldPos = uMoonCenter + aPos * uMoonRadius;
-    gl_Position = uViewProjNoTrans * vec4(worldPos, 1.0);
+    vLocalPos = aPos;
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vWorldNorm = normalize((uModel * vec4(aPos, 0.0)).xyz);
+    vUv = aUv;
+    gl_Position = uViewProj * wp;
   }`;
 
   const MOON_FS = `#version 300 es
   precision highp float;
-  in vec3 vLocalNorm;
+  in vec3 vLocalPos;
+  in vec3 vWorldPos;
+  in vec3 vWorldNorm;
+  in vec2 vUv;
+
+  uniform sampler2D uTexMoon;
+  uniform sampler2D uTexMoonBump;
   uniform vec3 uSunDir;
+  uniform vec3 uCamPos;
+  uniform vec3 uEarthDir;
+  uniform int uHasMoonTex;
+  uniform int uIsHero;
+  uniform int uShowGraticule;
   out vec4 fragColor;
 
   float hash31(vec3 p) {
@@ -300,36 +317,72 @@
     );
   }
 
-  float fbmMoon(vec3 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-      v += a * vnoise3(p);
-      p = p * 2.12 + vec3(4.3, -2.9, 6.7);
-      a *= 0.5;
-    }
-    return v;
-  }
-
   void main() {
-    vec3 N = normalize(vLocalNorm);
+    vec3 N0 = normalize(vWorldNorm);
     vec3 L = normalize(uSunDir);
-    float mariaNoise = fbmMoon(N * 2.4 + vec3(1.2, -0.5, 2.8));
-    float mariaMask = smoothstep(0.44, 0.60, mariaNoise);
-    float microCraters = fbmMoon(N * 14.5);
-    float fineDust = vnoise3(N * 34.0);
+    vec3 V = normalize(uCamPos - vWorldPos);
+    float ndlMacro = dot(N0, L);
 
-    vec3 highlands = vec3(0.84, 0.83, 0.79);
-    vec3 maria = vec3(0.36, 0.38, 0.42);
-    vec3 albedo = mix(highlands, maria, mariaMask);
-    albedo *= (0.82 + 0.30 * microCraters) * (0.92 + 0.14 * fineDust);
+    vec3 albedo;
+    vec3 N = N0;
 
-    float bump = (microCraters - 0.5) * 0.28;
-    float ndl = dot(N, L) + bump * 0.38;
-    float lit = smoothstep(-0.05, 0.12, ndl) * pow(max(0.0, ndl), 0.65);
+    if (uHasMoonTex == 1) {
+      albedo = texture(uTexMoon, vUv).rgb;
+      // Compute crisp LOLA + 8K micro-crater normal relief near terminator & sunlit side!
+      if (uIsHero == 1 && ndlMacro > -0.14) {
+        vec2 duvB = vec2(1.0 / 1440.0, 1.0 / 720.0);
+        float hL = texture(uTexMoonBump, vUv - vec2(duvB.x, 0.0)).r;
+        float hR = texture(uTexMoonBump, vUv + vec2(duvB.x, 0.0)).r;
+        float hD = texture(uTexMoonBump, vUv + vec2(0.0, duvB.y)).r;
+        float hU = texture(uTexMoonBump, vUv - vec2(0.0, duvB.y)).r;
 
-    vec3 earthshine = vec3(0.075, 0.092, 0.130) * albedo;
-    vec3 col = albedo * lit * 1.38 + earthshine * (1.0 - lit * 0.65);
+        // Also blend fine 8K crater rim micro-relief from albedo luminance
+        vec2 duvF = vec2(1.0 / 4096.0, 1.0 / 2048.0);
+        float fL = dot(texture(uTexMoon, vUv - vec2(duvF.x, 0.0)).rgb, vec3(0.333));
+        float fR = dot(texture(uTexMoon, vUv + vec2(duvF.x, 0.0)).rgb, vec3(0.333));
+        float fD = dot(texture(uTexMoon, vUv + vec2(0.0, duvF.y)).rgb, vec3(0.333));
+        float fU = dot(texture(uTexMoon, vUv - vec2(0.0, duvF.y)).rgb, vec3(0.333));
+
+        float dX = (hL - hR) * 3.4 + (fL - fR) * 0.75;
+        float dY = (hD - hU) * 3.4 + (fD - fU) * 0.75;
+
+        vec3 upRef = abs(N0.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        vec3 T = normalize(cross(upRef, N0));
+        vec3 B = cross(N0, T);
+        N = normalize(N0 + T * dX + B * dY);
+      }
+    } else {
+      vec3 ln = normalize(vLocalPos);
+      float m = smoothstep(0.42, 0.62, vnoise3(ln * 3.2) * 0.6 + vnoise3(ln * 7.5) * 0.4);
+      albedo = mix(vec3(0.76, 0.75, 0.72), vec3(0.34, 0.36, 0.39), m);
+    }
+
+    // Physically realistic Lunar dusty regolith (Lommel-Seeliger + subtle opposition surge, zero wet specular!)
+    float ndl = max(0.0, dot(N, L));
+    float ndv = max(0.08, dot(N, V));
+    float termSoft = smoothstep(-0.045, 0.065, ndlMacro);
+    float lommel = (ndl / (ndl + ndv * 0.72 + 0.001)) * 1.48;
+    float oppSurge = 1.0 + 0.14 * pow(max(0.0, dot(V, L)), 6.0);
+    float lit = termSoft * mix(ndl, lommel, 0.62) * oppSurge;
+
+    // Cool pale-blue Earthshine illuminating the dark lunar side facing Earth!
+    float earthSide = max(0.0, dot(N0, normalize(uEarthDir)));
+    vec3 earthshine = albedo * vec3(0.048, 0.068, 0.112) * (0.35 + 0.65 * earthSide);
+    vec3 col = albedo * lit * 1.28 + earthshine * (1.0 - termSoft * 0.78);
+
+    // Optional selenographic lat/lon graticule when active in Layers
+    if (uIsHero == 1 && uShowGraticule == 1) {
+      float lonDeg = (vUv.x - 0.5) * 360.0;
+      float latDeg = (0.5 - vUv.y) * 180.0;
+      float gLon = smoothstep(0.32, 0.0, abs(fract((lonDeg + 180.0) / 30.0 + 0.5) - 0.5) * 30.0);
+      float gLat = smoothstep(0.32, 0.0, abs(fract((latDeg + 90.0) / 30.0 + 0.5) - 0.5) * 30.0);
+      float eqLine = smoothstep(0.45, 0.0, abs(latDeg));
+      float grid = max(max(gLon, gLat) * 0.32, eqLine * 0.55);
+      col = mix(col, vec3(0.55, 0.88, 1.0), grid * 0.42);
+    }
+
+    // Gentle exposure curve to prevent bright highlands (Tycho/Aristarchus) from clipping
+    col = col / (1.0 + col * 0.18);
     fragColor = vec4(col, 1.0);
   }`;
 

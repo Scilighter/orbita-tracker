@@ -15,7 +15,11 @@
   const EN_STRINGS = {
     // Top bar & modes
     brand_sub: "Real-Time Earth Satellites",
-    search_ph: "Search ISS, Rassvet (Buro 1440), GLONASS, Starlink, Hubble or NORAD ID...",
+    body_earth: "🌍 Earth",
+    body_moon: "🌙 Moon",
+    title_body_earth: "Earth Orbit (or click the 3D Earth in the lunar sky!)",
+    title_body_moon: "Fly to Lunar Orbit — or click directly on the 3D Moon in space!",
+    search_ph: "Search ISS, Rassvet (Buro 1440), LRO, Queqiao-2, Starlink, Hubble or NORAD ID...",
     scale_caption_html: "True-to-scale Earth &amp; orbits<br />Rotate — mouse/trackpad · Zoom — wheel/pinch",
     view_globe: "🌍 3D Globe",
     view_pin: "📍 My Point · Sky & Comm",
@@ -183,6 +187,7 @@
     EU: "🇪🇺 Europe (ESA)",
     JP: "🇯🇵 Japan",
     IN: "🇮🇳 India",
+    KR: "🇰🇷 South Korea",
     BR: "🇧🇷 Brazil",
     TR: "🇹🇷 Turkey",
     SA: "🇸🇦 Saudi Arabia",
@@ -339,6 +344,32 @@
         "Stepped silver-MLI optical tube with structural rings, open aperture door & sun baffle",
         "Primary & secondary mirror assembly mounted on spider vanes inside light shield",
         "Twin high-gain parabolic communication booms & steerable solar wings"
+      ]
+    },
+    lunar_orbiter: {
+      title: "Lunar Science Orbiter (LRO / Chandrayaan-2 / Danuri)",
+      subtitle: "Robotic Lunar Remote-Sensing & Mapping Spacecraft",
+      mass: "~678–2,379 kg",
+      orbitInfo: "Lunar Polar Orbit 50–160 km",
+      story: "Robotic lunar explorers such as NASA's LRO (operating since 2009), India's Chandrayaan-2 orbiter and South Korea's Danuri (KPLO) continuously map the Moon at sub-meter resolution, hunting for water ice inside permanently shadowed South Pole craters using laser altimeters (LOLA) and ultra-sensitive ShadowCam optics.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Lunar_Reconnaissance_Orbiter",
+      features: [
+        "Octagonal gold-MLI spacecraft bus with nadir-pointing LROC camera bay and LOLA laser altimeter",
+        "Large articulated high-gain parabolic dish (HGA) for deep-space Earth communications",
+        "Asymmetric multi-panel rotating solar array wing and counterbalance magnetometer boom"
+      ]
+    },
+    queqiao_relay: {
+      title: "Queqiao-2 (Lunar Relay Satellite)",
+      subtitle: "Deep-Space Relay for the Lunar Far Side & South Pole",
+      mass: "~1,200 kg",
+      orbitInfo: "Elliptical Frozen Lunar Orbit 300 × 16,940 km",
+      story: "China's Queqiao-2 ('Magpie Bridge 2', launched March 2024) delivers continuous high-bandwidth communications between Earth, the lunar Far Side (supporting Chang'e-6 sample return), and future South Pole bases. Its unmistakable centerpiece is a deployable 4.2-meter golden umbrella mesh parabolic dish.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Queqiao-2",
+      features: [
+        "Deployable 4.2m golden mesh umbrella parabolic reflector with 12 carbon ribs and tripod feed horn",
+        "Dual symmetrical rotating solar array wings and side-mounted X-band Earth link dish",
+        "Gold-MLI bus with orbit-maintenance propulsion for 24-hour South Pole loitering"
       ]
     }
   };
@@ -686,6 +717,18 @@
   };
 
   const EN_GROUPS = {
+    moon_science: {
+      label: "Lunar Science & Mapping",
+      desc: "Polar & equatorial lunar orbiters mapping topography, geology and polar water ice (LRO, Chandrayaan-2, Danuri, ARTEMIS)."
+    },
+    moon_relay: {
+      label: "Lunar Comms Relay (Queqiao-2)",
+      desc: "Deep-space lunar relay & navigation spacecraft serving the lunar Far Side and South Pole (Queqiao-2, Tiandu-1/2)."
+    },
+    moon_cislunar: {
+      label: "Halo NRHO & DRO Orbits",
+      desc: "Spacecraft pioneering cislunar Near Rectilinear Halo Orbits (CAPSTONE) and Distant Retrograde Orbits (DRO-A/B)."
+    },
     buro1440: {
       label: "Buro 1440 · Rassvet",
       desc: "Russian low-Earth-orbit 5G NTN broadband constellation with optical laser inter-satellite links (Rassvet-1, Rassvet-2, Rassvet-3)."
@@ -901,11 +944,13 @@
 
   function satMeta(meta) {
     if (!meta || currentLang !== "en") return meta;
+    if (meta.en) return { ...meta.en, wikiUrl: meta.wikiUrl };
     return {
       date: translateSatDate(meta.date),
       site: EN_META_SITE[meta.site] || translitCyrillic(meta.site),
       operator: EN_META_OPERATOR[meta.operator] || translitCyrillic(meta.operator),
-      role: EN_META_ROLE[meta.role] || translitCyrillic(meta.role)
+      role: EN_META_ROLE[meta.role] || translitCyrillic(meta.role),
+      wikiUrl: meta.wikiUrl
     };
   }
 
@@ -936,6 +981,11 @@
       .replace(/РЕСУРС-П/g, "RESURS-P")
       .replace(/СИТРО-АИС/g, "SITRO-AIS")
       .replace(/ЯМАЛ/g, "YAMAL")
+      .replace(/ЦЮЭЦЯО-2/g, "QUEQIAO-2")
+      .replace(/ТЯНЬДУ-1/g, "TIANDU-1")
+      .replace(/ТЯНЬДУ-2/g, "TIANDU-2")
+      .replace(/ДАЛЬНЯЯ РЕТРОГРАДНАЯ/g, "DISTANT RETROGRADE")
+      .replace(/ЦИСЛУННАЯ НАВИГАЦИЯ/g, "CISLUNAR NAV")
       .replace(/№/g, "#");
     if (/[А-Яа-яЁё]/.test(out)) {
       out = out.replace(/[А-Яа-яЁё]/g, (ch) => CYR_MAP[ch] ?? ch);
@@ -949,7 +999,13 @@
     "1 200 км · OneWeb": "1,200 km · OneWeb",
     "8 070 км · СОО (Скиф-Д)": "8,070 km · MEO",
     "19 130 км · ГЛОНАСС / GPS": "19,130 km · GLONASS / GPS",
-    "35 786 км · Геостационарная (ГСО)": "35,786 km · Geostationary (GEO)"
+    "35 786 км · Геостационарная (ГСО)": "35,786 km · Geostationary (GEO)",
+    "100 км · НЛО (LRO / Чандраян-2 / Danuri)": "100 km · LLO (LRO / Chandrayaan-2 / Danuri)",
+    "500 км · СЛО": "500 km · MLO",
+    "4 000 км · Средняя лунная": "4,000 km · Medium Lunar",
+    "16 940 км · Цюэцяо-2 (связь)": "16,940 km · Queqiao-2 Relay",
+    "36 000 км · Орбита DRO": "36,000 km · DRO Orbit",
+    "68 500 км · Гало NRHO (CAPSTONE)": "68,500 km · NRHO Halo (CAPSTONE)"
   };
 
   // Capture original Russian DOM text once so switching EN -> RU restores 100% faithfully!

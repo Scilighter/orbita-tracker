@@ -155,10 +155,10 @@
   // ===========================================================================
   // 3. TOPOCENTRIC HORIZON FRAME & COMPASS HELPERS
   // ===========================================================================
-  function buildObserverFrame(latDeg, lonDeg, jd) {
-    const gmst = window.OrbitalMath.gmstFromJd(jd);
+  function buildObserverFrame(latDeg, lonDeg, jd, spinRadOverride = null) {
+    const spin = spinRadOverride !== null ? spinRadOverride : window.OrbitalMath.gmstFromJd(jd);
     const lat = latDeg * DEG2RAD;
-    const lonEci = lonDeg * DEG2RAD + gmst;
+    const lonEci = lonDeg * DEG2RAD + spin;
     const clat = Math.cos(lat), slat = Math.sin(lat);
     const clon = Math.cos(lonEci), slon = Math.sin(lonEci);
 
@@ -171,7 +171,7 @@
     };
   }
 
-  function satToAzEl(frame, sx, sy, sz) {
+  function satToAzEl(frame, sx, sy, sz, bodyRadiusKm = null) {
     const dx = sx - frame.up[0];
     const dy = sy - frame.up[1];
     const dz = sz - frame.up[2];
@@ -185,7 +185,7 @@
 
     const elDeg = Math.asin(Math.max(-1.0, Math.min(1.0, uZ))) * RAD2DEG;
     const azDeg = ((Math.atan2(uE, uN) * RAD2DEG) % 360.0 + 360.0) % 360.0;
-    const slantKm = distUnits * window.OrbitalMath.R_EARTH_KM;
+    const slantKm = distUnits * (bodyRadiusKm || window.OrbitalMath.R_EARTH_KM);
     return { azDeg, elDeg, slantKm, distUnits };
   }
 
@@ -764,10 +764,14 @@
   //    Cuts off the low urban horizon band (<25°) blocked by buildings, trees & light pollution!
   // ===========================================================================
   function scanOverheadNow(sys, latDeg, lonDeg, jd) {
-    const frame = buildObserverFrame(latDeg, lonDeg, jd);
+    const isMoon = sys.bodyId === "moon";
+    const bodyR = sys.bodyRadiusKm || window.OrbitalMath.R_EARTH_KM;
+    const spinRad = sys.getBodyRotationRad ? sys.getBodyRotationRad(jd) : window.OrbitalMath.gmstFromJd(jd);
+    const frame = buildObserverFrame(latDeg, lonDeg, jd, spinRad);
     const sunDir = window.OrbitalMath.sunDirectionFromJd(jd);
     const sunAzEl = unitVecToAzEl(frame, sunDir[0], sunDir[1], sunDir[2]);
-    const isObserverDark = sunAzEl.elDeg < -8.0;
+    // On the airless Moon, the sky is always pitch-black with stars visible even in lunar daylight!
+    const isObserverDark = isMoon ? true : (sunAzEl.elDeg < -8.0);
 
     const pos = sys.positions;
     const above = [];
@@ -775,18 +779,16 @@
     for (let i = 0; i < sys.count; i++) {
       const p3 = i * 3;
       const sx = pos[p3], sy = pos[p3 + 1], sz = pos[p3 + 2];
-      // Fast dot product check before full az/el: dot(pos - up, up) > 0 <=> dot(pos, up) > 1.0
       if (sx * frame.up[0] + sy * frame.up[1] + sz * frame.up[2] <= 1.001) continue;
 
-      const ae = satToAzEl(frame, sx, sy, sz);
-      // Cut off low horizon (<25°; 15° for ISS) where trees, high-rises & city glare block visibility!
-      const minPracticalEl = sys.norad[i] === 25544 ? 15.0 : 25.0;
+      const ae = satToAzEl(frame, sx, sy, sz, bodyR);
+      const minPracticalEl = isMoon ? 5.0 : (sys.norad[i] === 25544 ? 15.0 : 25.0);
       if (ae.elDeg < minPracticalEl) continue;
 
       const sunlit = isSatSunlit(sx, sy, sz, sunDir);
       const visInfo = estimateVisualMag(sys, i, ae.slantKm, ae.elDeg);
-      const nakedEyeNow = isObserverDark && sunlit && visInfo.mag <= 4.5;
-      const altKm = Math.round((Math.hypot(sx, sy, sz) - 1.0) * window.OrbitalMath.R_EARTH_KM);
+      const nakedEyeNow = isObserverDark && sunlit && (isMoon ? true : visInfo.mag <= 4.5);
+      const altKm = Math.round((Math.hypot(sx, sy, sz) - 1.0) * bodyR);
       const appearance = describeVisualAppearance(sys, i, visInfo.mag, sunlit);
 
       above.push({

@@ -80,6 +80,12 @@
 
     <div class="controls-row">
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <!-- Planet / Moon Switcher (also click directly on the 3D Moon or Earth in space!) -->
+        <div class="seg-group glass-pill body-switcher">
+          <button class="seg-btn active" data-body="earth" data-i18n="body_earth" data-i18n-title="title_body_earth" title="Орбита Земли (или кликните по 3D-Земле из космоса)">🌍 Земля</button>
+          <button class="seg-btn" data-body="moon" data-i18n="body_moon" data-i18n-title="title_body_moon" title="Перелететь на орбиту Луны — также можно нажать прямо на 3D-Луну в небе!">🌙 Луна</button>
+        </div>
+
         <!-- View Mode Switcher -->
         <div class="seg-group glass-pill">
           <button class="seg-btn active" data-view="globe" data-i18n="view_globe">🌍 3D Глобус</button>
@@ -94,7 +100,7 @@
         </button>
 
         <!-- Orbit Regime Switcher -->
-        <div class="seg-group glass-pill">
+        <div id="orbit-regime-group" class="seg-group glass-pill">
           <button class="seg-btn active" data-orbit="-1" data-i18n="orbit_all">Все высоты</button>
           <button class="seg-btn" data-orbit="0" data-i18n-title="title_leo" title="Низкая околоземная орбита (< 2000 км)">LEO</button>
           <button class="seg-btn" data-orbit="1" data-i18n-title="title_meo" title="Средняя орбита (ГЛОНАСС / GPS)">MEO</button>
@@ -402,7 +408,7 @@
         <button id="btn-pin-clear" class="pin-mini-btn" data-i18n="btn_pin_clear" style="display:none;" title="Убрать булавку с 3D-глобуса">✕ Убрать</button>
       </div>
 
-      <div class="pin-addr-wrap">
+      <div id="pin-addr-wrap" class="pin-addr-wrap">
         <input
           id="pin-addr-input"
           type="text"
@@ -419,7 +425,7 @@
     </div>
 
     <!-- Sub-mode Switcher: Sky Observation vs Radio Telecom & GNSS (AT TOP!) -->
-    <div class="seg-group glass-pill full">
+    <div id="pin-tabs-bar" class="seg-group glass-pill full">
       <button class="seg-btn active" data-pin-tab="sky" data-i18n="pin_tab_sky">🔭 Небо и пролёты (7 дн)</button>
       <button class="seg-btn" data-pin-tab="comm" data-i18n="pin_tab_comm">📡 Связь и Навигация</button>
     </div>
@@ -440,7 +446,7 @@
       </div>
 
       <div class="pin-scope-row">
-        <div class="seg-group glass-pill full" style="flex:1;">
+        <div id="pin-scope-bar" class="seg-group glass-pill full" style="flex:1;">
           <button class="seg-btn active" data-pin-scope="now" data-i18n="pin_scope_now">Сейчас над точкой</button>
           <button class="seg-btn" data-pin-scope="visible" data-i18n="pin_scope_vis">Наблюдаемые</button>
         </div>
@@ -455,17 +461,19 @@
         </button>
       </div>
 
-      <div class="pin-subhead" style="margin-top:4px;">
-        <span data-i18n="pin_passes_h">Ночные яркие пролёты на 7 дней</span>
-        <label class="pin-inline-chk">
-          <input id="chk-only-clear-passes" type="checkbox" checked />
-          <span data-i18n="pin_clear_only">Только с прояснением</span>
-        </label>
+      <div id="pin-passes-section">
+        <div class="pin-subhead" style="margin-top:4px;">
+          <span data-i18n="pin_passes_h">Ночные яркие пролёты на 7 дней</span>
+          <label class="pin-inline-chk">
+            <input id="chk-only-clear-passes" type="checkbox" checked />
+            <span data-i18n="pin_clear_only">Только с прояснением</span>
+          </label>
+        </div>
+        <div class="pin-friendly-sub" data-i18n="pin_passes_sub">
+          Только тёмное ночное небо (Солнце ниже −9°) и высота &gt;25° над домами и деревьями. Нажмите на пролёт, чтобы увидеть его дугу по звёздам!
+        </div>
+        <div id="pin-passes-list" class="pin-passes-scroll"></div>
       </div>
-      <div class="pin-friendly-sub" data-i18n="pin_passes_sub">
-        Только тёмное ночное небо (Солнце ниже −9°) и высота &gt;25° над домами и деревьями. Нажмите на пролёт, чтобы увидеть его дугу по звёздам!
-      </div>
-      <div id="pin-passes-list" class="pin-passes-scroll"></div>
     </div>
 
     <!-- TAB 2: RADIO TELECOM, PING & GNSS NAVIGATION -->
@@ -633,6 +641,7 @@
 
   <!-- Self-contained scripts (ordered, zero external dependencies, 100% file:// compatible) -->
   <script src="./data/catalog.js"></script>
+  <script src="./data/moon_catalog.js"></script>
   <script src="./data/spacecraft_specs.js"></script>
   <script src="./js/propagator.js"></script>
   <script src="./js/tle_sync.js"></script>

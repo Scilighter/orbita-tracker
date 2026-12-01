@@ -2117,6 +2117,13 @@ body.zen-mode .zen-toggle-btn:hover {
   vertical-align: middle;
 }
 
+.body-switcher .seg-btn[data-body="moon"].active {
+  background: linear-gradient(135deg, rgba(190, 215, 255, 0.28), rgba(130, 175, 255, 0.16));
+  border-color: rgba(210, 232, 255, 0.55);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(180, 215, 255, 0.25);
+}
+
 /* Toast Notification */
 .toast-msg {
   position: fixed;

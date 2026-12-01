@@ -22,6 +22,7 @@
     GB: "🇬🇧 Великобритания",
     JP: "🇯🇵 Япония",
     IN: "🇮🇳 Индия",
+    KR: "🇰🇷 Южная Корея",
     BR: "🇧🇷 Бразилия",
     TR: "🇹🇷 Турция",
     SA: "🇸🇦 Саудовская Аравия"
@@ -48,7 +49,15 @@
     "скиф": "СКИФ",
     "гонец": "ГОНЕЦ",
     "старлинк": "STARLINK",
-    "уанвеб": "ONEWEB"
+    "уанвеб": "ONEWEB",
+    "лро": "LRO",
+    "луна": "LRO",
+    "цюэцяо": "QUEQIAO",
+    "тяньду": "TIANDU",
+    "чандраян": "CHANDRAYAAN",
+    "данури": "DANURI",
+    "капстоун": "CAPSTONE",
+    "артемис": "ARTEMIS"
   };
 
   const TZ_COORDS = {
@@ -75,7 +84,11 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     const canvas = document.getElementById("globe-canvas");
-    const sys = new window.OrbitalMath.OrbitalSystem(window.SAT_CATALOG);
+    const earthSys = new window.OrbitalMath.OrbitalSystem(window.SAT_CATALOG);
+    const moonSys = window.MOON_CATALOG ? new window.OrbitalMath.OrbitalSystem(window.MOON_CATALOG) : null;
+    let sys = earthSys;
+    let activeBody = "earth"; // "earth" | "moon"
+    const isMoonBody = () => activeBody === "moon";
     const meshes = window.SpacecraftLibrary.buildAllMeshes();
     const engine = new window.OrbitalEngine(canvas, sys, meshes);
 
@@ -452,6 +465,7 @@
         b.classList.toggle("active", b.dataset.cfgLang === lang);
       });
       window.OrbitaI18n.applyDomTranslations();
+      if (typeof syncBodyHudUI === "function") syncBodyHudUI();
       renderChips();
       updateBottomCounter();
       updateFilterInfoCard();
@@ -791,19 +805,48 @@
     }
 
     function renderChips(overheadSetArg = undefined) {
+      const overheadSet = overheadSetArg === undefined ? buildPinScopeSet() : overheadSetArg;
+      chipsContainer.innerHTML = "";
+      const i18n = window.OrbitaI18n;
+      const en = isEn();
+      const loc = en ? "en-US" : "ru-RU";
+
+      // Dedicated Lunar Filter Bar when orbiting the Moon!
+      if (isMoonBody()) {
+        const moonPills = [
+          { key: "all",           label: en ? "All Lunar Sats" : "Все КА Луны",             color: "#ffffff" },
+          { key: "moon_science",  label: en ? "🔭 Science & Mapping" : "🔭 Наука и разведка", color: "#59e0ff" },
+          { key: "moon_relay",    label: en ? "📡 Relay (Queqiao-2)" : "📡 Связь (Цюэцяо-2)", color: "#ffc747" },
+          { key: "moon_cislunar", label: en ? "🌌 Halo NRHO & DRO" : "🌌 Гало NRHO и DRO",   color: "#c285ff" },
+          { key: "country_US",    label: en ? "🇺🇸 NASA (USA)" : "🇺🇸 NASA (США)",           color: "#90c8ff" },
+          { key: "country_CN",    label: en ? "🇨🇳 China (CNSA)" : "🇨🇳 Китай (CNSA)",       color: "#ff786b" },
+          { key: "country_IN",    label: en ? "🇮🇳 India (ISRO)" : "🇮🇳 Индия (ISRO)",       color: "#ffc266" },
+          { key: "country_KR",    label: en ? "🇰🇷 S. Korea (KARI)" : "🇰🇷 Корея (KARI)",    color: "#7ceeff" }
+        ];
+        for (const d of moonPills) {
+          const cnt = countMatching(d.key, activeOrbit);
+          const btn = document.createElement("button");
+          btn.className = `chip glass-pill ${activeFilter === d.key ? "active" : ""}`;
+          btn.innerHTML = `
+            <span class="chip-dot" style="background:${d.color}; box-shadow: 0 0 8px ${d.color}"></span>
+            <span>${d.label}</span>
+            <span class="chip-count" data-chip-cnt="${d.key}">${cnt.toLocaleString(loc)}</span>
+          `;
+          btn.addEventListener("click", () => selectFilterKey(d.key));
+          chipsContainer.appendChild(btn);
+        }
+        return;
+      }
+
       const quickPills = [
         { key: "all",      label: "Все спутники",       color: "#ffffff", cls: "" },
         { key: "buro1440", label: "Бюро 1440 · Рассвет", color: "#00e5ff", cls: "featured-buro" },
         { key: "stations", label: "МКС и станции",      color: "#ffdb3d", cls: "" }
       ];
 
-      const overheadSet = overheadSetArg === undefined ? buildPinScopeSet() : overheadSetArg;
       const quickCounts = computeQuickChipCounts(overheadSet);
-      chipsContainer.innerHTML = "";
 
       // 1. Quick 1-click pills
-      const i18n = window.OrbitaI18n;
-      const loc = i18n && i18n.isEn() ? "en-US" : "ru-RU";
       for (const d of quickPills) {
         const cnt = quickCounts[d.key] || 0;
         const lbl = i18n ? i18n.filterItemLabel(d.key, d.label) : d.label;
@@ -838,11 +881,13 @@
     }
 
     function updateChipCountsInPlace(overheadSet) {
-      const quickCounts = computeQuickChipCounts(overheadSet);
+      const quickCounts = isMoonBody() ? null : computeQuickChipCounts(overheadSet);
       const loc = nLoc();
       chipsContainer.querySelectorAll("[data-chip-cnt]").forEach((el) => {
         const k = el.dataset.chipCnt;
-        const val = k === "__active_sub" ? visibleIndices.length : (quickCounts[k] || 0);
+        const val = k === "__active_sub"
+          ? visibleIndices.length
+          : (isMoonBody() ? countMatching(k, activeOrbit) : (quickCounts[k] || 0));
         const txt = val.toLocaleString(loc);
         if (el.textContent !== txt) el.textContent = txt;
       });
@@ -945,21 +990,173 @@
     const inspector = document.getElementById("inspector-card");
     const tooltip = document.getElementById("sat-tooltip");
 
+    function syncBodyHudUI() {
+      const moon = isMoonBody();
+      const en = isEn();
+      document.querySelectorAll("[data-body]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.body === activeBody);
+      });
+
+      // Update Orbit Regime buttons between Earth (LEO/MEO/GEO/HEO) & Moon (LLO/ELFO/HEO-Halo)
+      const orbGroup = document.getElementById("orbit-regime-group");
+      if (orbGroup) {
+        const bAll = orbGroup.querySelector('[data-orbit="-1"]');
+        const b0 = orbGroup.querySelector('[data-orbit="0"]');
+        const b1 = orbGroup.querySelector('[data-orbit="1"]');
+        const b2 = orbGroup.querySelector('[data-orbit="2"]');
+        const b3 = orbGroup.querySelector('[data-orbit="3"]');
+        if (moon) {
+          if (bAll) bAll.textContent = en ? "All Orbits" : "Все орбиты";
+          if (b0) { b0.textContent = "LLO"; b0.title = en ? "Low Lunar Orbit (< 500 km: LRO, Chandrayaan-2, Danuri)" : "Низкая лунная орбита (< 500 км: LRO, Чандраян-2, Danuri)"; }
+          if (b1) { b1.textContent = en ? "Relay" : "Связь"; b1.title = en ? "Elliptical Frozen Lunar Relay Orbit (Queqiao-2, Tiandu)" : "Эллиптическая орбита связи (Цюэцяо-2, Тяньду)"; }
+          if (b2) { b2.textContent = en ? "Halo / DRO" : "Гало / DRO"; b2.title = en ? "Cislunar NRHO Halo, ARTEMIS & DRO orbits" : "Гало-орбита NRHO (CAPSTONE), ARTEMIS и DRO"; }
+          if (b3) b3.style.display = "none";
+        } else {
+          if (bAll) bAll.textContent = en ? "All Orbits" : "Все высоты";
+          if (b0) { b0.textContent = "LEO"; b0.title = en ? "Low Earth Orbit (< 2,000 km)" : "Низкая околоземная орбита (< 2000 км)"; }
+          if (b1) { b1.textContent = "MEO"; b1.title = en ? "Medium Earth Orbit (GLONASS / GPS)" : "Средняя орбита (ГЛОНАСС / GPS)"; }
+          if (b2) { b2.textContent = "GEO"; b2.title = en ? "Geostationary Belt (~35,786 km)" : "Геостационарный пояс (~35 786 км)"; }
+          if (b3) { b3.style.display = ""; b3.textContent = en ? "HEO · Molniya" : "HEO · Молния"; }
+        }
+      }
+
+      // Hide Earth-only Analytics button on the Moon; adapt Pin button label
+      const btnAn = document.querySelector('[data-view="analytics"]');
+      if (btnAn) btnAn.style.display = moon ? "none" : "";
+      const btnPin = document.querySelector('[data-view="pin"]');
+      if (btnPin) {
+        btnPin.textContent = moon
+          ? (en ? "📍 Lunar Point · Overhead" : "📍 Точка на Луне")
+          : (en ? "📍 My Point · Sky & Comm" : "📍 Моя точка · Небо и Связь");
+      }
+      const btnGlobe = document.querySelector('[data-view="globe"]');
+      if (btnGlobe) {
+        btnGlobe.textContent = moon
+          ? (en ? "🌙 3D Moon" : "🌙 3D Луна")
+          : (en ? "🌍 3D Globe" : "🌍 3D Глобус");
+      }
+
+      // Simplify Pin Observer panel on the Moon (no comm tab, no weather, no 7-day passes — just "Overhead Now"!)
+      const hideOnMoon = (id, displayWhenEarth) => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = moon ? "none" : displayWhenEarth;
+      };
+      hideOnMoon("pin-tabs-bar", "flex");
+      hideOnMoon("pin-weather-card", "flex");
+      hideOnMoon("pin-scope-bar", "flex");
+      hideOnMoon("pin-passes-section", "block");
+      hideOnMoon("pin-addr-wrap", "block");
+      hideOnMoon("btn-pin-my-gps", "inline-flex");
+      const pinTabSky = document.getElementById("pin-tab-sky");
+      const pinTabComm = document.getElementById("pin-tab-comm");
+      if (moon) {
+        pinState.tab = "sky";
+        pinState.scope = "now";
+        if (pinTabSky) pinTabSky.style.display = "flex";
+        if (pinTabComm) pinTabComm.style.display = "none";
+      }
+      if (typeof renderPinPresetChips === "function") renderPinPresetChips();
+    }
+
+    function flyToCelestialBody(targetBody, afterArrivalCb = null) {
+      if (!moonSys) return;
+      if (targetBody === activeBody) {
+        if (currentTopView !== "globe") switchTopView("globe");
+        if (typeof afterArrivalCb === "function") afterArrivalCb();
+        return;
+      }
+      const en = isEn();
+      tooltip.style.display = "none";
+      setPanelOpen(inspector, false, "block");
+      setPanelOpen(morePopover, false, "flex");
+      setPanelOpen(layersPopover, false, "flex");
+      closeFilterGroupPopover();
+      if (currentTopView !== "globe") switchTopView("globe");
+
+      showToast(targetBody === "moon"
+        ? (en ? "🚀 Trans-lunar injection — flying to the Moon..." : "🚀 Перелёт на орбиту Луны...")
+        : (en ? "🚀 Returning to Earth orbit..." : "🚀 Возвращение на орбиту Земли..."));
+
+      engine.flyToBody(targetBody, (newBody) => {
+        activeBody = newBody;
+        sys = newBody === "moon" ? moonSys : earthSys;
+        upperNameCache = [];
+        activeFilter = "all";
+        activeOrbit = -1;
+        dismissedFilterInfoKey = null;
+        document.querySelectorAll("[data-orbit]").forEach((b) => b.classList.toggle("active", b.dataset.orbit === "-1"));
+
+        const jdNow = window.OrbitalMath.msToJulianDate(simTimeMs);
+        sys.propagateAll(jdNow);
+        engine.setActiveBody(newBody, sys);
+        forcePropagateOnce = true;
+
+        // Default lunar surface pin to South Pole (Shackleton) when switching to Moon, SPb on Earth
+        if (newBody === "moon") {
+          pinState.lat = -89.5;
+          pinState.lon = 0.0;
+          pinState.title = "Южный полюс (Шеклтон)";
+        } else {
+          pinState.lat = 59.9386;
+          pinState.lon = 30.3141;
+          pinState.title = "Санкт-Петербург";
+        }
+        pinState.lastScan = null;
+        if (skyDome) skyDome.activePass = null;
+
+        syncBodyHudUI();
+        applyFilters();
+        updateFollowButtonUI();
+
+        if (typeof afterArrivalCb === "function") {
+          setTimeout(afterArrivalCb, 920);
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-body]").forEach((btn) => {
+      btn.addEventListener("click", () => flyToCelestialBody(btn.dataset.body));
+    });
+
+    engine.onCompanionHover = (compBody, clientX, clientY) => {
+      if (!compBody) {
+        if (engine.hoveredIdx < 0) tooltip.style.display = "none";
+        return;
+      }
+      const en = isEn();
+      if (compBody === "moon") {
+        document.getElementById("tt-name").textContent = en ? "🌙 The Moon (8K NASA LRO)" : "🌙 Луна (8K NASA LRO)";
+        document.getElementById("tt-sub").textContent = en ? "Click to fly to Lunar Orbit & satellites 🚀" : "Нажмите, чтобы перелететь на орбиту Луны 🚀";
+      } else {
+        document.getElementById("tt-name").textContent = en ? "🌍 Planet Earth" : "🌍 Планета Земля";
+        document.getElementById("tt-sub").textContent = en ? "Click to return to Earth Orbit 🚀" : "Нажмите, чтобы вернуться на орбиту Земли 🚀";
+      }
+      tooltip.style.left = clientX + "px";
+      tooltip.style.top = clientY + "px";
+      tooltip.style.display = "block";
+    };
+
+    engine.onCompanionClick = (compBody) => {
+      flyToCelestialBody(compBody);
+    };
+
     engine.onHover = (idx, clientX, clientY) => {
       if (idx < 0) {
-        tooltip.style.display = "none";
+        if (!engine.hoveredCompanion) tooltip.style.display = "none";
         return;
       }
       const gKey = sys.groupKeys[idx];
       const gInfo = sys.groups[gKey];
       const gLbl = gInfo ? (window.OrbitaI18n ? window.OrbitaI18n.groupLabel(gKey, gInfo.label) : gInfo.label) : "";
+      const bodyR = sys.bodyRadiusKm || window.OrbitalMath.R_EARTH_KM;
       const alt = Math.round((Math.hypot(
         sys.positions[idx * 3],
         sys.positions[idx * 3 + 1],
         sys.positions[idx * 3 + 2]
-      ) - 1.0) * window.OrbitalMath.R_EARTH_KM);
+      ) - 1.0) * bodyR);
       document.getElementById("tt-name").textContent = dispSatName(sys.names[idx]);
-      document.getElementById("tt-sub").textContent = `NORAD ${sys.norad[idx]} · ${alt.toLocaleString(nLoc())} ${isEn() ? "km" : "км"} · ${gLbl}`;
+      const idPrefix = isMoonBody() ? "🌙 " : `NORAD ${sys.norad[idx]} · `;
+      document.getElementById("tt-sub").textContent = `${idPrefix}${alt.toLocaleString(nLoc())} ${isEn() ? "km" : "км"} · ${gLbl}`;
       tooltip.style.left = clientX + "px";
       tooltip.style.top = clientY + "px";
       tooltip.style.display = "block";
@@ -1008,25 +1205,49 @@
         <span>${gLabel}</span>
       `;
       document.getElementById("insp-title").textContent = dispSatName(st.name);
-      document.getElementById("insp-norad").textContent = en
-        ? `NORAD ID: ${st.norad} · ${countryStr} · Launch: ${st.launchYear}`
-        : `NORAD ID: ${st.norad} · ${countryStr} · Запуск: ${st.launchYear} г.`;
+      const moon = isMoonBody();
+      document.getElementById("insp-norad").textContent = moon
+        ? (en
+            ? `🌙 Lunar Orbit · ${countryStr} · Launch: ${st.launchYear}`
+            : `🌙 Орбита Луны · ${countryStr} · Запуск: ${st.launchYear} г.`)
+        : (en
+            ? `NORAD ID: ${st.norad} · ${countryStr} · Launch: ${st.launchYear}`
+            : `NORAD ID: ${st.norad} · ${countryStr} · Запуск: ${st.launchYear} г.`);
+
+      // Update apsides & coordinates labels for Moon (Perilune/Apolune + Selenographic) vs Earth
+      const apLbl = document.querySelector('[data-i18n="tele_apsides"]');
+      if (apLbl) {
+        apLbl.textContent = moon
+          ? (en ? "Perilune / Apolune" : "Периселений / Апоселений")
+          : (en ? "Perigee / Apogee" : "Перигей / Апогей");
+      }
+      const coLbl = document.querySelector('[data-i18n="tele_coords"]');
+      if (coLbl) {
+        coLbl.textContent = moon
+          ? (en ? "Selenographic Point" : "Селенографические коорд.")
+          : (en ? "Sub-Satellite Point" : "Подспутниковая точка");
+      }
 
       const dossier = document.getElementById("insp-dossier");
       if (st.meta) {
         const meta = i18n ? i18n.satMeta(st.meta) : st.meta;
+        const wikiBtn = meta.wikiUrl
+          ? `<div style="margin-top:8px;"><a href="${meta.wikiUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="width:100%; font-size:11.5px;">${en ? "📖 Read more on Wikipedia ↗" : "📖 Подробнее в Википедии ↗"}</a></div>`
+          : "";
         dossier.innerHTML = en
           ? `
             <div><strong>Operator:</strong> ${meta.operator}</div>
             <div><strong>Launch:</strong> ${meta.date} · ${meta.site}</div>
             <div><strong>3D Platform:</strong> ${mdlSpec.title}</div>
             <div style="margin-top:5px;">${meta.role}</div>
+            ${wikiBtn}
           `
           : `
             <div><strong>Оператор:</strong> ${meta.operator}</div>
             <div><strong>Запуск:</strong> ${meta.date} · ${meta.site}</div>
             <div><strong>3D-платформа:</strong> ${mdlSpec.title}</div>
             <div style="margin-top:5px;">${meta.role}</div>
+            ${wikiBtn}
           `;
       } else {
         dossier.innerHTML = en
@@ -1121,6 +1342,7 @@
     });
 
     const featuredNorads = [25544, 68360, 59779, 37847, 47719, 56005, 20580];
+    const featuredMoonNorads = [90001, 90004, 90002, 90003, 90007];
     let featuredCursor = 0;
     document.getElementById("btn-quick-follow").addEventListener("click", () => {
       if (activeFilter !== "all" && visibleIndices.length > 0) {
@@ -1128,7 +1350,8 @@
         const nextIdx = visibleIndices[(curPos + 1) % visibleIndices.length];
         selectSatellite(nextIdx, true);
       } else {
-        const nid = featuredNorads[featuredCursor % featuredNorads.length];
+        const list = isMoonBody() ? featuredMoonNorads : featuredNorads;
+        const nid = list[featuredCursor % list.length];
         featuredCursor++;
         const idx = sys.noradToIndex.get(nid) ?? 0;
         selectSatellite(idx, true);
@@ -1164,13 +1387,18 @@
       }
       const qUp = raw.toUpperCase();
 
+      // Search across BOTH Earth and Moon satellites (clicking a hit on the other body flies straight there!)
       const matches = [];
-      for (let i = 0; i < sys.count && matches.length < 18; i++) {
-        const nmUp = sys.names[i].toUpperCase();
-        const dispUp = dispSatName(sys.names[i]).toUpperCase();
-        const nidStr = String(sys.norad[i]);
-        if (nmUp.includes(qUp) || dispUp.includes(qUp) || nidStr.startsWith(raw) || (aliasUp && nmUp.includes(aliasUp))) {
-          matches.push(i);
+      const searchSystems = isMoonBody() ? [moonSys, earthSys] : [earthSys, moonSys];
+      for (const s of searchSystems) {
+        if (!s) continue;
+        for (let i = 0; i < s.count && matches.length < 18; i++) {
+          const nmUp = s.names[i].toUpperCase();
+          const dispUp = dispSatName(s.names[i]).toUpperCase();
+          const nidStr = String(s.norad[i]);
+          if (nmUp.includes(qUp) || dispUp.includes(qUp) || nidStr.startsWith(raw) || (aliasUp && nmUp.includes(aliasUp))) {
+            matches.push({ body: s.bodyId, idx: i, sysObj: s });
+          }
         }
       }
 
@@ -1179,16 +1407,21 @@
         searchResults.innerHTML = `<div class="search-item"><span class="search-meta">${isEn() ? `No satellites found for "${safeRaw}"` : `Ничего не найдено по запросу «${safeRaw}»`}</span></div>`;
       } else {
         const kmUnit = isEn() ? "km" : "км";
-        searchResults.innerHTML = matches.map((idx) => {
-          const g = sys.groups[sys.groupKeys[idx]] || { hex: "#fff" };
-          const alt = Math.round(sys.perigeeKm[idx]);
+        searchResults.innerHTML = matches.map((m) => {
+          const s = m.sysObj;
+          const g = s.groups[s.groupKeys[m.idx]] || { hex: "#fff" };
+          const alt = Math.round(s.perigeeKm[m.idx]);
+          const bodyTag = m.body === "moon" ? "🌙 " : "";
+          const metaStr = m.body === "moon"
+            ? `${isEn() ? "Moon" : "Луна"} · ~${alt.toLocaleString(nLoc())} ${kmUnit}`
+            : `#${s.norad[m.idx]} · ~${alt} ${kmUnit}`;
           return `
-            <div class="search-item" data-idx="${idx}">
+            <div class="search-item" data-idx="${m.idx}" data-sbody="${m.body}">
               <div class="search-item-left">
                 <span class="search-dot" style="background:${g.hex}"></span>
-                <span class="search-name">${escapeHtml(dispSatName(sys.names[idx]))}</span>
+                <span class="search-name">${bodyTag}${escapeHtml(dispSatName(s.names[m.idx]))}</span>
               </div>
-              <span class="search-meta">#${sys.norad[idx]} · ~${alt} ${kmUnit}</span>
+              <span class="search-meta">${metaStr}</span>
             </div>
           `;
         }).join("");
@@ -1196,14 +1429,22 @@
         searchResults.querySelectorAll(".search-item[data-idx]").forEach((el) => {
           el.addEventListener("click", () => {
             const idx = parseInt(el.dataset.idx, 10);
+            const targetBody = el.dataset.sbody || "earth";
             setPanelOpen(searchResults, false, "block");
-            if (sys.visibleMask[idx] < 0.5) {
-              activeFilter = "all";
-              activeOrbit = -1;
-              document.querySelectorAll("[data-orbit]").forEach((b) => b.classList.toggle("active", b.dataset.orbit === "-1"));
-              applyFilters();
+            const focusHit = () => {
+              if (sys.visibleMask[idx] < 0.5) {
+                activeFilter = "all";
+                activeOrbit = -1;
+                document.querySelectorAll("[data-orbit]").forEach((b) => b.classList.toggle("active", b.dataset.orbit === "-1"));
+                applyFilters();
+              }
+              selectSatellite(idx, true);
+            };
+            if (targetBody !== activeBody) {
+              flyToCelestialBody(targetBody, focusHit);
+            } else {
+              focusHit();
             }
-            selectSatellite(idx, true);
           });
         });
       }
@@ -1463,6 +1704,21 @@
     // -------------------------------------------------------------------------
     function updateBottomCounter() {
       document.getElementById("active-count").textContent = visibleIndices.length.toLocaleString(nLoc());
+      if (isMoonBody()) {
+        const en = isEn();
+        const moonLabels = {
+          all: en ? "active satellites in lunar orbit" : "активных спутников на орбите Луны",
+          moon_science: en ? "lunar science & mapping orbiters" : "научных орбитеров Луны",
+          moon_relay: en ? "lunar relay satellites (Queqiao-2 / Tiandu)" : "лунных ретрансляторов связи",
+          moon_cislunar: en ? "cislunar NRHO Halo & DRO spacecraft" : "аппаратов на орбитах NRHO и DRO",
+          country_US: en ? "NASA lunar orbiters" : "лунных аппаратов NASA (США)",
+          country_CN: en ? "Chinese lunar orbiters (CNSA / CAS)" : "лунных аппаратов Китая (CNSA)",
+          country_IN: en ? "Indian lunar orbiter (ISRO)" : "лунных аппаратов Индии (ISRO)",
+          country_KR: en ? "South Korean lunar orbiter (KARI)" : "лунных аппаратов Кореи (KARI)"
+        };
+        document.getElementById("active-label").textContent = moonLabels[activeFilter] || moonLabels.all;
+        return;
+      }
       const labelMap = {
         all: "активных спутников на орбите",
         buro1440: "спутников Бюро 1440 («Рассвет»)",
@@ -1542,19 +1798,21 @@
       if (tleSyncInFlight) return;
       tleSyncInFlight = true;
       try {
-        const res = await window.TleSync.syncLiveCatalog(sys, force, (state, msg) => {
+        const res = await window.TleSync.syncLiveCatalog(earthSys, force, (state, msg) => {
           statusDot.classList.toggle("syncing", state === "syncing");
           statusText.textContent = msg;
         });
         if (res.updated > 0 || res.added > 0) {
           forcePropagateOnce = true;
-          engine.syncCatalogBuffers();
-          applyFilters();
+          if (!isMoonBody()) {
+            engine.syncCatalogBuffers();
+            applyFilters();
+            if (currentTopView === "pin" && engine.userLocation) refreshPinFullAnalysis();
+          }
           drawSparkline();
-          if (currentTopView === "pin" && engine.userLocation) refreshPinFullAnalysis();
           if (force) showToast(isEn()
-            ? `Orbits synced: ${sys.count.toLocaleString("en-US")} sats`
-            : `Орбиты синхронизированы: ${sys.count.toLocaleString("ru-RU")} КА`);
+            ? `Orbits synced: ${earthSys.count.toLocaleString("en-US")} sats`
+            : `Орбиты синхронизированы: ${earthSys.count.toLocaleString("ru-RU")} КА`);
         } else if (force) {
           showToast(isEn() ? "Using up-to-date built-in catalog" : "Используется актуальный встроенный каталог");
         }
@@ -1615,17 +1873,29 @@
         }
       );
 
-      // Render quick 1-click preset chips (localized RU / EN!)
+      // Render quick 1-click preset chips (Earth cities OR Lunar Landmarks when orbiting the Moon!)
       function renderPinPresetChips() {
-        const featuredPresets = window.ObserverSkyComm.PRESET_PLACES.filter((p) => p.featured);
-        pinPresetChips.innerHTML = featuredPresets.map((p, idx) => {
-          const dispName = window.OrbitaI18n ? window.OrbitaI18n.cityLabel(p.name) : p.name;
-          return `
-            <button class="pin-preset-chip ${idx === 0 ? "active" : ""}" data-plat="${p.lat}" data-plon="${p.lon}" data-pname="${p.name}">
-              ${dispName}
-            </button>
-          `;
-        }).join("");
+        const en = isEn();
+        if (isMoonBody() && moonSys && moonSys.landmarks && moonSys.landmarks.length) {
+          pinPresetChips.innerHTML = moonSys.landmarks.map((p, idx) => {
+            const dispName = en ? (p.enName || p.name) : p.name;
+            return `
+              <button class="pin-preset-chip ${idx === 0 ? "active" : ""}" data-plat="${p.lat}" data-plon="${p.lon}" data-pname="${dispName}">
+                ${dispName}
+              </button>
+            `;
+          }).join("");
+        } else {
+          const featuredPresets = window.ObserverSkyComm.PRESET_PLACES.filter((p) => p.featured);
+          pinPresetChips.innerHTML = featuredPresets.map((p, idx) => {
+            const dispName = window.OrbitaI18n ? window.OrbitaI18n.cityLabel(p.name) : p.name;
+            return `
+              <button class="pin-preset-chip ${idx === 0 ? "active" : ""}" data-plat="${p.lat}" data-plon="${p.lon}" data-pname="${p.name}">
+                ${dispName}
+              </button>
+            `;
+          }).join("");
+        }
 
         pinPresetChips.querySelectorAll(".pin-preset-chip").forEach((chip) => {
           chip.addEventListener("click", () => {
@@ -1763,6 +2033,14 @@
     engine.onEarthPick = async (latDeg, lonDeg) => {
       engine.pinPickMode = false;
       btnPinPickGlobe.classList.remove("picking");
+      if (isMoonBody()) {
+        const en = isEn();
+        const side = Math.abs(lonDeg) > 90 ? (en ? "Far Side" : "Обратная сторона") : (en ? "Near Side" : "Видимая сторона");
+        const lbl = en ? `Moon (${side})` : `Луна (${side})`;
+        setPinLocation(latDeg, lonDeg, lbl, false);
+        showToast(en ? `🌙 Lunar pin placed: ${lbl}` : `🌙 Точка на Луне: ${lbl}`);
+        return;
+      }
       const prelim = window.ObserverSkyComm.nearestOfflinePlaceLabel(latDeg, lonDeg);
       setPinLocation(latDeg, lonDeg, prelim, false);
       showToast(isEn() ? `📍 Pin placed: ${prelim}` : `📍 Булавка установлена: ${prelim}`);
@@ -1903,6 +2181,9 @@
       if (!window.ObserverSkyComm) return;
       updatePinHeaderUI();
       updateLivePinUI();
+
+      // On the Moon: no weather, no comm tab, no 7-day Earth cloud passes — purely "Overhead Now" + Lunar Sky Dome!
+      if (isMoonBody()) return;
 
       // 1. Compute 24h Radio Coverage Timeline immediately
       pinState.timeline24h = window.ObserverSkyComm.computeComm24hTimeline(sys, pinState.lat, pinState.lon, Date.now());
@@ -2148,19 +2429,19 @@
       applyFilters(true);
 
       if (pinState.tab === "sky") {
-        renderWeatherCardUI();
-        const listToShow = pinState.scope === "visible"
+        if (!isMoonBody()) renderWeatherCardUI();
+        const listToShow = (!isMoonBody() && pinState.scope === "visible")
           ? scan.above.filter((s) => s.norad === 25544 || (s.sunlit && s.mag <= 4.5))
           : scan.above;
         document.getElementById("pin-now-count").textContent = `${listToShow.length} ${en ? "sats" : "КА"}`;
-        const wNow = (pinState.weather && pinState.weather.online)
+        const wNow = (!isMoonBody() && pinState.weather && pinState.weather.online)
           ? (pinState.weather.getAtMs(simTimeMs) || pinState.weather.getAtMs(Date.now()))
           : null;
         const skyBlockedByClouds = !!(wNow && (wNow.eff >= 75 || wNow.precip >= 45));
         const isDaylight = scan.sunElDeg >= -4.5;
         const isTwilight = scan.sunElDeg >= -12 && scan.sunElDeg < -4.5;
         let scopeNoteHtml = "";
-        if (pinState.scope === "visible") {
+        if (!isMoonBody() && pinState.scope === "visible") {
           let bannerText = "";
           let bannerBorder = "rgba(150,190,235,0.32)";
           let bannerBg = "rgba(120,160,210,0.10)";
