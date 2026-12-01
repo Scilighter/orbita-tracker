@@ -1,4 +1,4 @@
-const CACHE_NAME = "orbita-pwa-v18";
+const CACHE_NAME = "orbita-pwa-v19";
 const ASSETS = [
   "./",
   "./index.html",

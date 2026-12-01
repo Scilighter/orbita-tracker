@@ -844,9 +844,8 @@
       }
 
       const quickPills = [
-        { key: "all",      label: "Все спутники",       color: "#ffffff", cls: "" },
-        { key: "buro1440", label: "Бюро 1440 · Рассвет", color: "#00e5ff", cls: "featured-buro" },
-        { key: "stations", label: "МКС и станции",      color: "#ffdb3d", cls: "" }
+        { key: "all",      label: "Все спутники",  color: "#ffffff", cls: "" },
+        { key: "stations", label: "МКС и станции", color: "#ffdb3d", cls: "" }
       ];
 
       const quickCounts = computeQuickChipCounts(overheadSet);
@@ -868,7 +867,7 @@
 
       // 2. Grouped dropdown pills (Страны · Компании и связь · Навигация · Наука и ДЗЗ)
       for (const grp of FILTER_DROPDOWN_GROUPS) {
-        const activeSub = grp.items.find((it) => it.key === activeFilter && it.key !== "buro1440");
+        const activeSub = grp.items.find((it) => it.key === activeFilter);
         const btn = document.createElement("button");
         btn.className = `chip glass-pill js-filter-group-btn ${activeSub ? "active" : ""} ${openFilterGroupId === grp.id ? "menu-open" : ""}`;
         const grpTitle = i18n ? i18n.filterGroupTitle(grp.id, grp.title) : grp.title;
@@ -880,6 +879,23 @@
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           openFilterGroupPopover(grp, btn);
+        });
+        chipsContainer.appendChild(btn);
+      }
+
+      // 3. Dedicated Ground Control Centers & ITU dropdown pill
+      if (Array.isArray(window.GROUND_CENTERS) && window.GROUND_CENTERS.length > 0) {
+        const gcActive = typeof activeGroundCenter !== "undefined" && activeGroundCenter;
+        const btn = document.createElement("button");
+        btn.className = `chip glass-pill js-filter-group-btn ${gcActive ? "active" : ""} ${openFilterGroupId === "__centers" ? "menu-open" : ""}`;
+        const gcTitle = en ? "🏛 MCCs & ITU" : "🏛 ЦУПы и МСЭ";
+        const labelHtml = gcActive
+          ? `<span class="chip-dot" style="background:${gcActive.color}; box-shadow: 0 0 8px ${gcActive.color}"></span><span>${en ? gcActive.en.shortLabel : gcActive.ru.shortLabel}</span>`
+          : `<span>${gcTitle}</span><span class="chip-count">${window.GROUND_CENTERS.length}</span>`;
+        btn.innerHTML = `${labelHtml}<span class="chip-caret">▾</span>`;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (typeof openGroundCentersPopover === "function") openGroundCentersPopover(btn);
         });
         chipsContainer.appendChild(btn);
       }
@@ -1147,7 +1163,7 @@
 
     engine.onHover = (idx, clientX, clientY) => {
       if (idx < 0) {
-        if (!engine.hoveredCompanion) tooltip.style.display = "none";
+        if (!engine.hoveredCompanion && engine.hoveredGroundCenterIdx < 0) tooltip.style.display = "none";
         return;
       }
       const gKey = sys.groupKeys[idx];
@@ -2664,10 +2680,9 @@
     }
 
     // -------------------------------------------------------------------------
-    // 12B. CLICKABLE GROUND CONTROL CENTERS & ITU ORBIT REGULATOR
+    // 12B. CLICKABLE 3D GROUND CONTROL CENTERS & ITU ORBIT REGULATOR
     // -------------------------------------------------------------------------
     const groundCentersList = Array.isArray(window.GROUND_CENTERS) ? window.GROUND_CENTERS : [];
-    const gcLayerEl = document.getElementById("ground-centers-layer");
     const gcCardEl = document.getElementById("center-info-card");
     const gcPhotoImg = document.getElementById("gc-photo-img");
     const gcPhotoTabs = document.getElementById("gc-photo-tabs");
@@ -2681,7 +2696,8 @@
 
     let activeGroundCenter = null;
     let activeGcPhotoView = "ext";
-    const gcMarkerPool = [];
+
+    engine.setGroundCenters(groundCentersList);
 
     function renderOrbitRegulationGuide() {
       const guideObj = window.ORBIT_REGULATION_GUIDE;
@@ -2742,7 +2758,14 @@
 
     function openGroundCenterCard(center, focusCam = true) {
       if (!center || !gcCardEl) return;
+      // Ensure the Ground Centers layer is visible when chosen from dropdown
+      if (!engine.layers.groundCenters) {
+        engine.setLayersConfig({ groundCenters: true });
+        const chk = document.getElementById("lyr-ground-centers");
+        if (chk) chk.checked = true;
+      }
       activeGroundCenter = center;
+      engine.selectedGroundCenterIdx = groundCentersList.indexOf(center);
       activeGcPhotoView = (center.photos && center.photos.ext) ? "ext" : "int";
       setPanelOpen(inspector, false, "block");
       setPanelOpen(filterInfoCard, false, "flex");
@@ -2754,66 +2777,98 @@
       }
       populateGroundCenterCard(center);
       setPanelOpen(gcCardEl, true, "flex");
-      for (let i = 0; i < gcMarkerPool.length; i++) {
-        gcMarkerPool[i].el.classList.toggle("active", gcMarkerPool[i].center.id === center.id);
-      }
+      renderChips();
       if (focusCam) {
         const jdNow = window.OrbitalMath.msToJulianDate(simTimeMs);
-        engine.focusOnGeoLocation(center.lat, center.lon, jdNow, 2.75);
+        // Zoom close enough (~1.85 R) so the blinking beacon morphs into the 3D miniature building!
+        engine.focusOnGeoLocation(center.lat, center.lon, jdNow, 1.85);
       }
     }
 
     function closeGroundCenterCard() {
+      const had = !!activeGroundCenter;
       activeGroundCenter = null;
+      engine.selectedGroundCenterIdx = -1;
       if (gcCardEl) setPanelOpen(gcCardEl, false, "flex");
-      for (let i = 0; i < gcMarkerPool.length; i++) {
-        gcMarkerPool[i].el.classList.remove("active");
-      }
+      if (had) renderChips();
     }
 
     function refreshGroundCentersLang() {
-      const en = isEn();
-      for (let i = 0; i < gcMarkerPool.length; i++) {
-        const m = gcMarkerPool[i];
-        const lbl = en ? m.center.en.shortLabel : m.center.ru.shortLabel;
-        if (m.labelEl.textContent !== lbl) m.labelEl.textContent = lbl;
-      }
       if (activeGroundCenter && gcCardEl && gcCardEl.classList.contains("open")) {
         populateGroundCenterCard(activeGroundCenter);
       }
     }
 
-    if (gcLayerEl && groundCentersList.length > 0) {
-      for (let i = 0; i < groundCentersList.length; i++) {
-        const center = groundCentersList[i];
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "gc-marker" + (center.kind === "regulator" ? " regulator" : "");
-        btn.style.setProperty("--gc-color", center.color || "#6eb6ff");
-        btn.dataset.gcId = center.id;
-
-        const dot = document.createElement("span");
-        dot.className = "gc-marker-dot";
-        dot.textContent = center.icon;
-
-        const lbl = document.createElement("span");
-        lbl.className = "gc-marker-label";
-        lbl.textContent = isEn() ? center.en.shortLabel : center.ru.shortLabel;
-
-        btn.appendChild(dot);
-        btn.appendChild(lbl);
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (activeGroundCenter && activeGroundCenter.id === center.id && gcCardEl.classList.contains("open")) {
-            closeGroundCenterCard();
-          } else {
-            openGroundCenterCard(center, true);
-          }
-        });
-        gcLayerEl.appendChild(btn);
-        gcMarkerPool.push({ center, el: btn, labelEl: lbl, vis: false, lx: -9999, ly: -9999 });
+    function openGroundCentersPopover(anchorBtn) {
+      if (openFilterGroupId === "__centers" && filterGroupPopover.classList.contains("open")) {
+        closeFilterGroupPopover();
+        return;
       }
+      setPanelOpen(morePopover, false, "flex");
+      setPanelOpen(layersPopover, false, "flex");
+      openFilterGroupId = "__centers";
+      document.querySelectorAll(".chip.menu-open").forEach((b) => b.classList.remove("menu-open"));
+      anchorBtn.classList.add("menu-open");
+
+      const en = isEn();
+      filterGroupPopover.innerHTML =
+        `<div class="filter-pop-head">${en ? "🏛 Mission Control Centers & ITU" : "🏛 ЦУПы мира и регулятор орбит (МСЭ)"}</div>` +
+        groundCentersList.map((c) => {
+          const loc = en ? c.en : c.ru;
+          const isSel = activeGroundCenter && activeGroundCenter.id === c.id;
+          return `
+            <button class="filter-pop-item ${isSel ? "active" : ""}" data-gc-id="${c.id}">
+              <span class="filter-pop-left">
+                <span class="chip-dot" style="background:${c.color}; box-shadow:0 0 6px ${c.color}"></span>
+                <span>${c.icon} ${loc.shortLabel}</span>
+              </span>
+              <span class="filter-pop-cnt">${c.kind === "regulator" ? "UN" : "3D"}</span>
+            </button>
+          `;
+        }).join("");
+
+      filterGroupPopover.querySelectorAll(".filter-pop-item[data-gc-id]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const c = groundCentersList.find((x) => x.id === el.dataset.gcId);
+          closeFilterGroupPopover();
+          if (c) openGroundCenterCard(c, true);
+        });
+      });
+
+      if (typeof anchorBtn.getBoundingClientRect === "function") {
+        const r = anchorBtn.getBoundingClientRect();
+        const maxLeft = Math.max(16, (window.innerWidth || 1280) - 336);
+        filterGroupPopover.style.left = `${Math.max(16, Math.min(maxLeft, r.left))}px`;
+        filterGroupPopover.style.top = `${Math.max(64, r.bottom + 7)}px`;
+      }
+      setPanelOpen(filterGroupPopover, true, "flex");
     }
+
+    // Hover & Click callbacks from WebGL2 blinking beacons / 3D miniature buildings
+    engine.onGroundCenterHover = (gcIdx, clientX, clientY) => {
+      if (gcIdx < 0 || gcIdx >= groundCentersList.length) {
+        if (engine.hoveredIdx < 0 && !engine.hoveredCompanion) tooltip.style.display = "none";
+        return;
+      }
+      const c = groundCentersList[gcIdx];
+      const en = isEn();
+      const loc = en ? c.en : c.ru;
+      document.getElementById("tt-name").textContent = `${c.icon} ${loc.name}`;
+      document.getElementById("tt-sub").textContent = `${loc.city} · ${en ? "Click for photos & fleet" : "Нажмите — фото и группировка"}`;
+      tooltip.style.left = clientX + "px";
+      tooltip.style.top = clientY + "px";
+      tooltip.style.display = "block";
+    };
+
+    engine.onGroundCenterClick = (gcIdx) => {
+      const c = groundCentersList[gcIdx];
+      if (!c) return;
+      if (activeGroundCenter && activeGroundCenter.id === c.id && gcCardEl.classList.contains("open")) {
+        closeGroundCenterCard();
+      } else {
+        openGroundCenterCard(c, true);
+      }
+    };
 
     const btnGcClose = document.getElementById("btn-gc-close");
     if (btnGcClose) btnGcClose.addEventListener("click", closeGroundCenterCard);
@@ -2829,32 +2884,6 @@
         engine.targetDist = Math.max(engine.targetDist, 4.2);
         showToast(isEn() ? `🛰️ Fleet highlighted for ${title}` : `🛰️ Показана группировка: ${title}`);
       });
-    }
-
-    function updateGroundCenterMarkers(jd) {
-      if (!gcMarkerPool.length) return;
-      if (isMoonBody() || currentTopView === "hangar") {
-        if (activeGroundCenter) closeGroundCenterCard();
-      }
-      const projs = engine.getGroundCenterProjections(groundCentersList, jd);
-      for (let i = 0; i < gcMarkerPool.length; i++) {
-        const m = gcMarkerPool[i];
-        const p = projs[i];
-        if (p && p.visible) {
-          if (!m.vis) {
-            m.el.style.display = "inline-flex";
-            m.vis = true;
-          }
-          if (Math.abs(m.lx - p.x) > 0.25 || Math.abs(m.ly - p.y) > 0.25) {
-            m.lx = p.x;
-            m.ly = p.y;
-            m.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-11px, -50%)`;
-          }
-        } else if (m.vis) {
-          m.el.style.display = "none";
-          m.vis = false;
-        }
-      }
     }
 
     syncSettingsToEngineAndDOM(false);
@@ -2950,7 +2979,9 @@
       const selState = engine.render(jd, dtRealSec, elapsedSec);
 
       updateAltitudeScaleLabels();
-      updateGroundCenterMarkers(jd);
+      if (activeGroundCenter && (isMoonBody() || currentTopView === "hangar")) {
+        closeGroundCenterCard();
+      }
 
       uiThrottle += dtRealSec;
       if (uiThrottle > 0.065) {

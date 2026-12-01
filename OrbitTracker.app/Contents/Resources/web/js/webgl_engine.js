@@ -192,6 +192,14 @@
       this.orbitCurveSegments = 180;
       this.evaJoints = Object.assign({}, DEFAULT_EVA_JOINTS);
 
+      // Clickable Ground Centers (blinking WebGL beacons -> 3D miniature buildings on close zoom)
+      this.groundCenters = [];
+      this.hoveredGroundCenterIdx = -1;
+      this.selectedGroundCenterIdx = -1;
+      this.onGroundCenterHover = null;
+      this.onGroundCenterClick = null;
+      this._gcBeaconBuf = new Float32Array(24 * 7);
+
       this._initShaders();
       this._bakeSkyboxCubemap();
       this._initStarfield();
@@ -202,6 +210,7 @@
       this._initLineBuffers();
       this._initSpacecraftVAOs();
       this._initMapPinVAO();
+      this._initGroundCentersVAO();
       this._bindControls();
       this.resize();
 
@@ -1110,6 +1119,190 @@
       this.vaoMapPin = this._buildSingleMeshVAO({ vertexData: arr, vertexCount: arr.length / 16 }, 1.0, 2.4);
     }
 
+    /** Build miniature 3D Mission Control building (with dish) & 3D ITU Geneva tower + WebGL blinking beacons */
+    _initGroundCentersVAO() {
+      const gl = this.gl;
+
+      // 1. Dynamic WebGL beacon points buffer (same 7-float format as progStar: xyz, rgb, size)
+      this.vaoGroundBeacons = gl.createVertexArray();
+      gl.bindVertexArray(this.vaoGroundBeacons);
+      this.vboGroundBeacons = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboGroundBeacons);
+      gl.bufferData(gl.ARRAY_BUFFER, this._gcBeaconBuf.byteLength, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 12);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 24);
+      gl.bindVertexArray(null);
+
+      // Shared geometry helpers for miniature 3D surface buildings (standing along +Y from y=0)
+      const makeBuilder = () => {
+        const d = [];
+        const pv = (px, py, pz, nx, ny, nz, c, met, rough, emi) => {
+          d.push(px, py, pz, nx, ny, nz, c[0], c[1], c[2], met, rough, emi, 0, 0, 0, 0);
+        };
+        const tri = (a, b, c, col, met, rough, emi) => {
+          const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+          const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+          let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+          nx /= l; ny /= l; nz /= l;
+          pv(a[0], a[1], a[2], nx, ny, nz, col, met, rough, emi);
+          pv(b[0], b[1], b[2], nx, ny, nz, col, met, rough, emi);
+          pv(c[0], c[1], c[2], nx, ny, nz, col, met, rough, emi);
+        };
+        const box = (cx, cy, cz, sx, sy, sz, col, met, rough, emi) => {
+          const x0 = cx - sx * 0.5, x1 = cx + sx * 0.5;
+          const y0 = cy - sy * 0.5, y1 = cy + sy * 0.5;
+          const z0 = cz - sz * 0.5, z1 = cz + sz * 0.5;
+          const faces = [
+            [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], // +Z
+            [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], // -Z
+            [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], // +X
+            [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], // -X
+            [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], // +Y
+            [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], // -Y
+          ];
+          for (const f of faces) {
+            tri(f[0], f[1], f[2], col, met, rough, emi);
+            tri(f[0], f[2], f[3], col, met, rough, emi);
+          }
+        };
+        const cyl = (cx, y0, y1, cz, r0, r1, segs, col, met, rough, emi) => {
+          for (let i = 0; i < segs; i++) {
+            const a0 = (i / segs) * Math.PI * 2;
+            const a1 = ((i + 1) / segs) * Math.PI * 2;
+            const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+            const b0 = [cx + r0 * c0, y0, cz + r0 * s0];
+            const b1 = [cx + r0 * c1, y0, cz + r0 * s1];
+            const t0 = [cx + r1 * c0, y1, cz + r1 * s0];
+            const t1 = [cx + r1 * c1, y1, cz + r1 * s1];
+            tri(b0, t1, t0, col, met, rough, emi);
+            tri(b0, b1, t1, col, met, rough, emi);
+            if (r1 > 0.001) tri([cx, y1, cz], t0, t1, col, met, rough, emi);
+          }
+        };
+        return { d, tri, box, cyl };
+      };
+
+      // 2. Miniature 3D Mission Control Center building (modern complex + glowing windows + parabolic dish!)
+      {
+        const b = makeBuilder();
+        const padCol = [0.22, 0.28, 0.36];
+        const rimCol = [0.18, 0.85, 1.00];
+        const wallCol = [0.82, 0.87, 0.93];
+        const roofCol = [0.34, 0.42, 0.52];
+        const winCol = [0.35, 0.92, 1.00];
+        const dishCol = [0.95, 0.97, 1.00];
+        const tipCol = [1.00, 0.45, 0.35];
+
+        // Circular concrete pad + glowing cyan accent ring
+        b.cyl(0, 0.0, 0.14, 0, 1.08, 1.02, 18, padCol, 0.25, 0.65, 0.06);
+        b.cyl(0, 0.14, 0.19, 0, 1.03, 1.03, 18, rimCol, 0.15, 0.3, 0.85);
+        // Main MCC building hall + second wing
+        b.box(-0.08, 0.56, 0.0, 1.24, 0.76, 0.88, wallCol, 0.20, 0.42, 0.14);
+        b.box(0.0, 0.98, 0.0, 1.28, 0.10, 0.92, roofCol, 0.45, 0.35, 0.08);
+        // Panoramic glowing mission-control windows on front/back/sides
+        b.box(-0.08, 0.62, 0.455, 0.96, 0.24, 0.03, winCol, 0.10, 0.15, 0.95);
+        b.box(-0.08, 0.62, -0.455, 0.96, 0.24, 0.03, winCol, 0.10, 0.15, 0.95);
+        b.box(-0.715, 0.62, 0.0, 0.03, 0.24, 0.62, winCol, 0.10, 0.15, 0.85);
+        // Upper operations penthouse
+        b.box(-0.24, 1.20, 0.0, 0.58, 0.34, 0.54, wallCol, 0.25, 0.40, 0.16);
+        b.box(-0.24, 1.24, 0.285, 0.42, 0.12, 0.03, winCol, 0.10, 0.15, 0.95);
+        // Parabolic satellite dish pedestal + dish bowl on roof
+        b.cyl(0.36, 1.02, 1.48, 0.0, 0.09, 0.06, 10, roofCol, 0.65, 0.30, 0.10);
+        b.cyl(0.42, 1.48, 1.72, 0.0, 0.08, 0.44, 14, dishCol, 0.35, 0.28, 0.25);
+        // Tall telemetry mast + glowing beacon tip
+        b.cyl(-0.38, 1.37, 2.02, -0.14, 0.035, 0.02, 8, roofCol, 0.75, 0.25, 0.12);
+        b.cyl(-0.38, 2.02, 2.16, -0.14, 0.065, 0.01, 8, tipCol, 0.10, 0.20, 1.15);
+
+        const arr = new Float32Array(b.d);
+        this.vaoGroundMcc = this._buildSingleMeshVAO({ vertexData: arr, vertexCount: arr.length / 16 }, 1.0, 2.3);
+      }
+
+      // 3. Miniature 3D ITU Geneva Tower (Montbrillant Tower + golden UN dome/spire!)
+      {
+        const b = makeBuilder();
+        const padCol = [0.26, 0.24, 0.20];
+        const goldCol = [1.00, 0.82, 0.35];
+        const glassCol = [0.78, 0.86, 0.96];
+        const winCol = [1.00, 0.88, 0.52];
+        const roofCol = [0.38, 0.42, 0.50];
+
+        b.cyl(0, 0.0, 0.14, 0, 1.12, 1.04, 18, padCol, 0.25, 0.60, 0.08);
+        b.cyl(0, 0.14, 0.20, 0, 1.06, 1.06, 18, goldCol, 0.45, 0.25, 0.90);
+        // Podium + Montbrillant glass tower
+        b.box(0, 0.38, 0, 1.10, 0.38, 0.96, glassCol, 0.25, 0.38, 0.14);
+        b.box(0, 1.24, 0, 0.68, 1.44, 0.68, glassCol, 0.35, 0.26, 0.18);
+        // Illuminated floor bands around the tower
+        for (const wy of [0.76, 1.06, 1.36, 1.66]) {
+          b.box(0, wy, 0.355, 0.56, 0.12, 0.025, winCol, 0.10, 0.18, 0.95);
+          b.box(0, wy, -0.355, 0.56, 0.12, 0.025, winCol, 0.10, 0.18, 0.95);
+          b.box(0.355, wy, 0, 0.025, 0.12, 0.56, winCol, 0.10, 0.18, 0.95);
+          b.box(-0.355, wy, 0, 0.025, 0.12, 0.56, winCol, 0.10, 0.18, 0.95);
+        }
+        // Crown & golden beacon spire
+        b.cyl(0, 1.96, 2.16, 0, 0.36, 0.18, 14, roofCol, 0.55, 0.30, 0.18);
+        b.cyl(0, 2.16, 2.58, 0, 0.04, 0.012, 8, goldCol, 0.65, 0.20, 1.10);
+
+        const arr = new Float32Array(b.d);
+        this.vaoGroundItu = this._buildSingleMeshVAO({ vertexData: arr, vertexCount: arr.length / 16 }, 1.0, 2.6);
+      }
+    }
+
+    setGroundCenters(list) {
+      const parseHex = (hex) => {
+        const h = (hex || "#6eb6ff").replace("#", "");
+        const v = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16) || 0x6eb6ff;
+        return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+      };
+      this.groundCenters = Array.isArray(list)
+        ? list.map((c) => Object.assign({}, c, { _rgb: parseHex(c.color) }))
+        : [];
+    }
+
+    pickGroundCenter(cssX, cssY, radiusPx = 16) {
+      if (
+        this.activeBody !== "earth" ||
+        this.viewMode === "hangar" ||
+        this.bodyTransition ||
+        !this.layers.groundCenters ||
+        !this.groundCenters.length
+      ) {
+        return -1;
+      }
+      const gmst = window.OrbitalMath.gmstFromJd(this.lastRenderJd || window.OrbitalMath.msToJulianDate(Date.now()));
+      const vp = this.mViewProj;
+      const cx = this.camEye[0], cy = this.camEye[1], cz = this.camEye[2];
+      const w = this.viewportW || 1, h = this.viewportH || 1;
+      const hitR = this.camDist < 3.45 ? Math.max(radiusPx, 20) : radiusPx;
+      let bestIdx = -1;
+      let bestD2 = hitR * hitR;
+
+      for (let i = 0; i < this.groundCenters.length; i++) {
+        const c = this.groundCenters[i];
+        const lat = (c.lat * Math.PI) / 180.0;
+        const lonEci = (c.lon * Math.PI) / 180.0 + gmst;
+        const cl = Math.cos(lat);
+        const nx = cl * Math.cos(lonEci), ny = Math.sin(lat), nz = -cl * Math.sin(lonEci);
+        const x = nx * 1.008, y = ny * 1.008, z = nz * 1.008;
+
+        const vx = cx - x, vy = cy - y, vz = cz - z;
+        const vLen = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1.0;
+        if ((nx * vx + ny * vy + nz * vz) / vLen < 0.12) continue;
+
+        const clipW = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+        if (clipW <= 0.01) continue;
+        const sx = ((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / clipW * 0.5 + 0.5) * w;
+        const sy = (0.5 - (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / clipW * 0.5) * h;
+        const d2 = (sx - cssX) * (sx - cssX) + (sy - cssY) * (sy - cssY);
+        if (d2 < bestD2) {
+          bestD2 = d2;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    }
+
     _applyZoomFactor(factor) {
       if (this.bodyTransition) return;
       if (this.viewMode === "follow") {
@@ -1214,12 +1407,17 @@
           if (hit >= 0) {
             if (this.onSelect) this.onSelect(hit);
           } else {
-            const compBody = this.pickCompanionBody(mx, my);
-            if (compBody && this.onCompanionClick) {
-              this.onCompanionClick(compBody);
-            } else if (this.allowClickPinOnGlobe) {
-              const geo = this.screenToEarthLatLon(mx, my, this.lastRenderJd);
-              if (geo && this.onEarthPick) this.onEarthPick(geo.latDeg, geo.lonDeg);
+            const gcHit = this.pickGroundCenter(mx, my, 18);
+            if (gcHit >= 0 && this.onGroundCenterClick) {
+              this.onGroundCenterClick(gcHit);
+            } else {
+              const compBody = this.pickCompanionBody(mx, my);
+              if (compBody && this.onCompanionClick) {
+                this.onCompanionClick(compBody);
+              } else if (this.allowClickPinOnGlobe) {
+                const geo = this.screenToEarthLatLon(mx, my, this.lastRenderJd);
+                if (geo && this.onEarthPick) this.onEarthPick(geo.latDeg, geo.lonDeg);
+              }
             }
           }
         }
@@ -1888,16 +2086,23 @@
       this.mViewNoTrans[12] = this.mViewNoTrans[13] = this.mViewNoTrans[14] = 0;
       mat4Multiply(this.mViewProjNoTrans, this.mProj, this.mViewNoTrans);
 
-      // Process throttled 1x/frame pointer hover raycast (Satellites + Clickable Distant Moon/Earth!)
+      // Process throttled 1x/frame pointer hover raycast (Satellites + Ground Centers + Distant Moon/Earth!)
       if (this._hoverDirty && this.viewMode !== "hangar" && !this.bodyTransition) {
         this._hoverDirty = false;
         const hit = this.pickSatellite(this._hoverMx, this._hoverMy, 15);
-        const compHit = hit < 0 ? this.pickCompanionBody(this._hoverMx, this._hoverMy) : null;
+        const gcHit = hit < 0 ? this.pickGroundCenter(this._hoverMx, this._hoverMy, 16) : -1;
+        const compHit = (hit < 0 && gcHit < 0) ? this.pickCompanionBody(this._hoverMx, this._hoverMy) : null;
         if (hit !== this.hoveredIdx) {
           this.hoveredIdx = hit;
           if (this.onHover) this.onHover(hit, this._hoverClientX, this._hoverClientY);
         } else if (hit >= 0 && this.onHover) {
           this.onHover(hit, this._hoverClientX, this._hoverClientY);
+        }
+        if (gcHit !== this.hoveredGroundCenterIdx) {
+          this.hoveredGroundCenterIdx = gcHit;
+          if (this.onGroundCenterHover) this.onGroundCenterHover(gcHit, this._hoverClientX, this._hoverClientY);
+        } else if (gcHit >= 0 && this.onGroundCenterHover) {
+          this.onGroundCenterHover(gcHit, this._hoverClientX, this._hoverClientY);
         }
         if (compHit !== this.hoveredCompanion) {
           this.hoveredCompanion = compHit;
@@ -1905,7 +2110,7 @@
         } else if (compHit && this.onCompanionHover) {
           this.onCompanionHover(compHit, this._hoverClientX, this._hoverClientY);
         }
-        this.canvas.style.cursor = (hit >= 0 || compHit) ? "pointer" : (this.allowClickPinOnGlobe ? "crosshair" : "grab");
+        this.canvas.style.cursor = (hit >= 0 || gcHit >= 0 || compHit) ? "pointer" : (this.allowClickPinOnGlobe ? "crosshair" : "grab");
       }
 
       gl.clearColor(0.005, 0.008, 0.020, 1.0);
@@ -2128,6 +2333,141 @@
             buf[vPtr++] = 0.32;
           }
           if (vPtr > 0) this._drawPolyLine(buf, vPtr / 4, COL_COMM_BEAM, gl.LINES);
+        }
+      }
+
+      // PASS 2B: GROUND CENTERS (Blinking WebGL beacons from orbit -> 3D miniature buildings on close zoom!)
+      if (
+        !isMoonMode &&
+        !this.bodyTransition &&
+        this.layers.groundCenters &&
+        this.groundCenters.length > 0
+      ) {
+        const houseT = Math.max(0.0, Math.min(1.0, (3.45 - this.camDist) / 1.35));
+        const houseEase = houseT * houseT * (3.0 - 2.0 * houseT);
+        const cx = this.camEye[0], cy = this.camEye[1], cz = this.camEye[2];
+
+        // A. Render miniature 3D buildings standing on Earth when zoomed in closely
+        if (houseEase > 0.01 && this.vaoGroundMcc && this.vaoGroundItu) {
+          const bScale = Math.min(0.0175, Math.max(0.0044, this.camDist * 0.0052)) * houseEase;
+          gl.disable(gl.BLEND);
+          gl.depthMask(true);
+          gl.enable(gl.DEPTH_TEST);
+          gl.useProgram(this.progPbr);
+          gl.uniformMatrix4fv(this.uPbr.uViewProj, false, this.mViewProj);
+          gl.uniform1i(this.uPbr.uUseInstancing, 0);
+          gl.uniform1i(this.uPbr.uHasAlbedoTex, 0);
+          gl.uniform1f(this.uPbr.uSolarAngle, 0.0);
+          gl.uniform2f(this.uPbr.uSolarPivot, 0.0, 0.0);
+          gl.uniform1f(this.uPbr.uTimeSec, timeSec);
+          gl.uniform3fv(this.uPbr.uSunDir, sunDir);
+          gl.uniform3fv(this.uPbr.uCamPos, this.camEye);
+          gl.uniform1i(this.uPbr.uIsHangar, 1);
+          gl.uniform1i(this.uPbr.uPbrQuality, 1);
+
+          for (let i = 0; i < this.groundCenters.length; i++) {
+            const c = this.groundCenters[i];
+            const lat = (c.lat * Math.PI) / 180.0;
+            const lonEci = (c.lon * Math.PI) / 180.0 + spinRad;
+            const cl = Math.cos(lat);
+            const nx = cl * Math.cos(lonEci), ny = Math.sin(lat), nz = -cl * Math.sin(lonEci);
+            const vx = cx - nx, vy = cy - ny, vz = cz - nz;
+            const vLen = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1.0;
+            if ((nx * vx + ny * vy + nz * vz) / vLen < 0.06) continue;
+
+            const upX = Math.abs(ny) < 0.9 ? 0 : 1, upY = Math.abs(ny) < 0.9 ? 1 : 0;
+            let t1x = upY * nz, t1y = -upX * nz, t1z = upX * ny - upY * nx;
+            const lt = Math.sqrt(t1x * t1x + t1y * t1y + t1z * t1z) || 1;
+            t1x /= lt; t1y /= lt; t1z /= lt;
+            const t2x = ny * t1z - nz * t1y, t2y = nz * t1x - nx * t1z, t2z = nx * t1y - ny * t1x;
+
+            const sc = (i === this.hoveredGroundCenterIdx || i === this.selectedGroundCenterIdx) ? bScale * 1.18 : bScale;
+            const m = this.mSat;
+            m[0] = t1x * sc; m[1] = t1y * sc; m[2] = t1z * sc; m[3] = 0;
+            m[4] = nx * sc;  m[5] = ny * sc;  m[6] = nz * sc;  m[7] = 0;
+            m[8] = t2x * sc; m[9] = t2y * sc; m[10] = t2z * sc; m[11] = 0;
+            m[12] = nx * 1.0018; m[13] = ny * 1.0018; m[14] = nz * 1.0018; m[15] = 1;
+
+            gl.uniformMatrix4fv(this.uPbr.uModel, false, m);
+            const vaoObj = c.kind === "regulator" ? this.vaoGroundItu : this.vaoGroundMcc;
+            gl.bindVertexArray(vaoObj.vao);
+            gl.drawArrays(gl.TRIANGLES, 0, vaoObj.count);
+          }
+
+          gl.enable(gl.BLEND);
+          gl.depthMask(false);
+        }
+
+        // B. Blinking compact WebGL beacon dots on Earth (like ISS beacon; shrinks softly when 3D building appears)
+        let bCount = 0;
+        const bBuf = this._gcBeaconBuf;
+        for (let i = 0; i < this.groundCenters.length && bCount < 24; i++) {
+          const c = this.groundCenters[i];
+          const lat = (c.lat * Math.PI) / 180.0;
+          const lonEci = (c.lon * Math.PI) / 180.0 + spinRad;
+          const cl = Math.cos(lat);
+          const nx = cl * Math.cos(lonEci), ny = Math.sin(lat), nz = -cl * Math.sin(lonEci);
+          const vx = cx - nx, vy = cy - ny, vz = cz - nz;
+          const vLen = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1.0;
+          if ((nx * vx + ny * vy + nz * vz) / vLen < 0.08) continue;
+
+          const isHot = i === this.hoveredGroundCenterIdx || i === this.selectedGroundCenterIdx;
+          const blink = 0.48 + 0.52 * Math.sin(timeSec * 3.1 + i * 1.47);
+          const lift = 1.0045 + houseEase * 0.022;
+          const rgb = c._rgb || [0.43, 0.71, 1.0];
+          const intensity = isHot ? 1.0 : (0.52 + 0.48 * blink);
+          const baseSz = c.kind === "regulator" ? 10.5 : 8.5;
+          const sz = isHot
+            ? (15.5 * (1.0 - houseEase * 0.35))
+            : ((baseSz + blink * 4.5) * (1.0 - houseEase * 0.55));
+
+          const off = bCount * 7;
+          bBuf[off]     = nx * lift;
+          bBuf[off + 1] = ny * lift;
+          bBuf[off + 2] = nz * lift;
+          bBuf[off + 3] = rgb[0] * intensity;
+          bBuf[off + 4] = rgb[1] * intensity;
+          bBuf[off + 5] = rgb[2] * intensity;
+          bBuf[off + 6] = sz;
+          bCount++;
+
+          // Subtle pulsing ground ring when hovered or selected
+          if (isHot) {
+            const upX = Math.abs(ny) < 0.9 ? 0 : 1, upY = Math.abs(ny) < 0.9 ? 1 : 0;
+            let t1x = upY * nz, t1y = -upX * nz, t1z = upX * ny - upY * nx;
+            const lt = Math.sqrt(t1x * t1x + t1y * t1y + t1z * t1z) || 1;
+            t1x /= lt; t1y /= lt; t1z /= lt;
+            const t2x = ny * t1z - nz * t1y, t2y = nz * t1x - nx * t1z, t2z = nx * t1y - ny * t1x;
+            const pulse = (timeSec * 0.85) % 1.0;
+            const rad = 0.006 + pulse * 0.018;
+            const segs = 32;
+            const lBuf = this.lineWorkBuf;
+            for (let s = 0; s <= segs; s++) {
+              const a = (s / segs) * Math.PI * 2;
+              const ca = Math.cos(a), sa = Math.sin(a);
+              lBuf[s * 4]     = (nx + (t1x * ca + t2x * sa) * rad) * 1.005;
+              lBuf[s * 4 + 1] = (ny + (t1y * ca + t2y * sa) * rad) * 1.005;
+              lBuf[s * 4 + 2] = (nz + (t1z * ca + t2z * sa) * rad) * 1.005;
+              lBuf[s * 4 + 3] = 1.0 - pulse;
+            }
+            this._colScratch[0] = rgb[0]; this._colScratch[1] = rgb[1]; this._colScratch[2] = rgb[2]; this._colScratch[3] = 0.88;
+            this._drawPolyLine(lBuf, segs + 1, this._colScratch, gl.LINE_STRIP);
+          }
+        }
+
+        if (bCount > 0 && this.vaoGroundBeacons) {
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthMask(false);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          gl.useProgram(this.progStar);
+          gl.uniformMatrix4fv(this.uStar.uViewProj, false, this.mViewProj);
+          gl.uniform1f(this.uStar.uDpr, this.dpr);
+          gl.bindVertexArray(this.vaoGroundBeacons);
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.vboGroundBeacons);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, bBuf, 0, bCount * 7);
+          gl.drawArrays(gl.POINTS, 0, bCount);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
         }
       }
 

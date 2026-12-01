@@ -2125,94 +2125,8 @@ body.zen-mode .zen-toggle-btn:hover {
 }
 
 /* ============================================================================
- * GROUND CONTROL CENTERS & ITU ORBIT REGULATOR (UNOBTRUSIVE 3D GLOBE MARKERS)
+ * GROUND CONTROL CENTERS & ITU ORBIT REGULATOR DOSSIER CARD
  * ============================================================================ */
-.ground-centers-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 8;
-  pointer-events: none;
-  overflow: hidden;
-  transition: opacity 0.3s ease;
-}
-
-.gc-marker {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: none;
-  align-items: center;
-  gap: 5px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  pointer-events: auto;
-  will-change: transform;
-  z-index: 1;
-}
-
-.gc-marker:hover,
-.gc-marker.active {
-  z-index: 12;
-}
-
-.gc-marker-dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  line-height: 1;
-  background: rgba(8, 16, 32, 0.72);
-  border: 1.5px solid var(--gc-color, #6eb6ff);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--gc-color, #6eb6ff) 55%, transparent), 0 2px 6px rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition: transform 0.22s var(--ease-spring), box-shadow 0.22s ease, background 0.22s ease;
-}
-
-.gc-marker.regulator .gc-marker-dot {
-  width: 25px;
-  height: 25px;
-  font-size: 12.5px;
-  background: rgba(28, 22, 8, 0.82);
-}
-
-.gc-marker:hover .gc-marker-dot,
-.gc-marker.active .gc-marker-dot {
-  transform: scale(1.18);
-  background: rgba(14, 28, 52, 0.92);
-  box-shadow: 0 0 16px color-mix(in srgb, var(--gc-color, #6eb6ff) 85%, transparent), 0 3px 10px rgba(0, 0, 0, 0.65);
-}
-
-.gc-marker-label {
-  padding: 3px 8px;
-  border-radius: 99px;
-  font-size: 11px;
-  font-weight: 500;
-  color: #f0f6ff;
-  white-space: nowrap;
-  background: rgba(8, 15, 30, 0.84);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  opacity: 0;
-  transform: translateX(-4px) scale(0.95);
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.22s var(--ease-spring);
-}
-
-.gc-marker:hover .gc-marker-label,
-.gc-marker.active .gc-marker-label {
-  opacity: 1;
-  transform: translateX(0) scale(1);
-}
-
-/* Ground Center Info Dossier Card */
 .center-info-card {
   position: fixed;
   top: 122px;
@@ -2415,7 +2329,6 @@ body.zen-mode .zen-toggle-btn:hover {
   margin-top: 2px;
 }
 
-body.zen-mode .ground-centers-layer,
 body.zen-mode .center-info-card {
   opacity: 0 !important;
   pointer-events: none !important;
