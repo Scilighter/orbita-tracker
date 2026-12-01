@@ -1416,78 +1416,93 @@
   // ===========================================================================
   // 9. TIANGONG SPACE STATION (CSS — Tianhe + Wentian + Mengtian + Shenzhou + Tianzhou)
   // ===========================================================================
+  // ===========================================================================
+  // 9. TIANGONG CHINESE SPACE STATION (CSS — Tianhe + Wentian + Mengtian + Shenzhou + Tianzhou)
+  // ===========================================================================
   function buildTiangong(hi = true) {
     const b = new MeshBuilder();
     const segs = hi ? 22 : 10;
 
-    // 1. Tianhe Core Module along X (-1.05 .. +0.72)
-    b.addCylinder(0.28, 0.28, 0.92, segs, MAT.WHITE_THERM, { tx: -0.52, rz: Math.PI / 2, uvScale: [3, 2] });
-    b.addCylinder(0.28, 0.21, 0.22, segs, MAT.ALUM_WHIPPLE, { tx: 0.05, rz: Math.PI / 2 });
-    b.addCylinder(0.21, 0.21, 0.44, segs, MAT.ALUM_WHIPPLE, { tx: 0.38, rz: Math.PI / 2, uvScale: [2, 2] });
+    // 1. Tianhe Core Module (16.6 m, Ø 4.2 m) along X (-1.12 .. +0.76) — stem of the "T"
+    b.addCylinder(0.27, 0.27, 0.90, segs, MAT.WHITE_THERM, { tx: -0.50, rz: Math.PI / 2, uvScale: [3, 2] });
+    b.addCylinder(0.27, 0.20, 0.22, segs, MAT.ALUM_WHIPPLE, { tx: 0.05, rz: Math.PI / 2 });
+    b.addCylinder(0.20, 0.20, 0.42, segs, MAT.ALUM_WHIPPLE, { tx: 0.37, rz: Math.PI / 2, uvScale: [2, 2] });
     // Spherical 5-port docking node hub at +X (0.76)
     b.addSphere(0.24, hi ? 14 : 8, segs, MAT.ALUM_WHIPPLE, { tx: 0.76 });
     b.addCylinder(0.11, 0.11, 0.12, segs, MAT.TITANIUM, { tx: 1.00, rz: Math.PI / 2 });
-    // Tianhe aft service section & twin thermal radiators
-    b.addCylinder(0.24, 0.28, 0.22, segs, MAT.GOLD_MLI, { tx: -1.08, rz: Math.PI / 2 });
-    b.addBox(0.75, 0.03, 0.36, MAT.RADIATOR, { tx: -0.52, ty: 0.30 });
-    b.addBox(0.75, 0.03, 0.36, MAT.RADIATOR, { tx: -0.52, ty: -0.30 });
+    // Tianhe aft service/propulsion section & twin thermal radiators
+    b.addCylinder(0.23, 0.27, 0.24, segs, MAT.GOLD_MLI, { tx: -1.07, rz: Math.PI / 2 });
+    b.addBox(0.70, 0.028, 0.34, MAT.RADIATOR, { tx: -0.50, ty: 0.29 });
+    b.addBox(0.70, 0.028, 0.34, MAT.RADIATOR, { tx: -0.50, ty: -0.29 });
     if (hi) {
-      for (const rxPos of [-0.90, -0.52, -0.14, 0.38]) {
-        b.addTorus(rxPos < 0 ? 0.286 : 0.216, 0.014, 18, 6, MAT.TITANIUM, { tx: rxPos, rz: Math.PI / 2 });
+      for (const rxPos of [-0.88, -0.50, -0.14, 0.37]) {
+        b.addTorus(rxPos < 0 ? 0.276 : 0.206, 0.013, 18, 6, MAT.TITANIUM, { tx: rxPos, rz: Math.PI / 2 });
       }
       // Chinarm exterior robotic manipulator along Tianhe dorsal handrail
-      b.addTube([0.48, 0.23, 0.08], [0.02, 0.36, 0.16], 0.024, 7, MAT.WHITE_THERM);
-      b.addSphere(0.038, 8, 10, MAT.GOLD_MLI, { tx: 0.02, ty: 0.36, tz: 0.16 });
-      b.addTube([0.02, 0.36, 0.16], [-0.46, 0.28, 0.12], 0.024, 7, MAT.WHITE_THERM);
-      // Tianhe core twin smaller solar wings along +-Z (at x=-0.78)
-      for (const sgn of [-1, 1]) {
-        b.addBox(0.24, 0.018, 0.88, MAT.SOLAR_CELL, { tx: -0.78, tz: sgn * 0.76, tag: 1.0, uvScale: [1, 2.2] });
-        b.addTube([-0.78, 0, sgn * 0.27], [-0.78, 0, sgn * 0.35], 0.020, 6, MAT.TITANIUM, 1.0);
+      b.addTube([0.48, 0.22, 0.08], [0.02, 0.35, 0.15], 0.022, 7, MAT.WHITE_THERM);
+      b.addSphere(0.036, 8, 10, MAT.GOLD_MLI, { tx: 0.02, ty: 0.35, tz: 0.15 });
+      b.addTube([0.02, 0.35, 0.15], [-0.46, 0.27, 0.12], 0.022, 7, MAT.WHITE_THERM);
+    }
+    // Tianhe core twin smaller rigid solar wings along +-Z (at aft resource section x=-0.84)
+    for (const sgn of [-1, 1]) {
+      b.addTube([-0.84, 0, sgn * 0.25], [-0.84, 0, sgn * 0.36], 0.018, 6, MAT.TITANIUM);
+      b.addBox(0.26, 0.016, 0.92, MAT.SOLAR_CELL, { tx: -0.84, tz: sgn * 0.82, uvScale: [1, 2.4] });
+      if (hi) {
+        b.addBox(0.28, 0.020, 0.022, MAT.TITANIUM, { tx: -0.84, tz: sgn * 0.82 });
       }
     }
 
-    // 2. Wentian (+Z) and Mengtian (-Z) Laboratory Modules forming the iconic symmetric T-shape!
+    // 2. Wentian (+Z, 17.9 m) & Mengtian (-Z, 17.9 m) Lab Modules — crossbar of the "T"
     for (const zDir of [1, -1]) {
-      // Lab cylinder extending along +-Z from docking hub (x=0.76)
-      b.addCylinder(0.25, 0.25, 1.08, segs, MAT.WHITE_THERM, { tx: 0.76, tz: zDir * 0.82, rx: Math.PI / 2, uvScale: [3, 2] });
-      b.addCylinder(0.25, 0.19, 0.20, segs, MAT.ALUM_WHIPPLE, { tx: 0.76, tz: zDir * 1.44, rx: zDir * Math.PI / 2 });
-      // Outer rotary SADA power mast hub at tip of each lab (z = +-1.62)
-      b.addCylinder(0.14, 0.14, 0.24, segs, MAT.GOLD_MLI, { tx: 0.76, tz: zDir * 1.62, rx: Math.PI / 2 });
-      // Exposed experiment racks & airlock cupola
+      // Main pressurized laboratory cylinder extending along +-Z from docking hub (x=0.76)
+      b.addCylinder(0.25, 0.25, 1.06, segs, MAT.WHITE_THERM, { tx: 0.76, tz: zDir * 0.77, rx: Math.PI / 2, uvScale: [3, 2] });
+      // Outer section: Wentian (+Z) has narrower EVA airlock cabin; Mengtian (-Z) has cargo airlock + payload bay
+      b.addCylinder(0.25, 0.19, 0.16, segs, MAT.ALUM_WHIPPLE, { tx: 0.76, tz: zDir * 1.38, rx: zDir * Math.PI / 2 });
+      b.addCylinder(0.19, 0.19, 0.28, segs, MAT.WHITE_THERM, { tx: 0.76, tz: zDir * 1.60, rx: Math.PI / 2 });
+      // Rotary SADA power mast hub at tip of each lab (z = +-1.78)
+      b.addCylinder(0.13, 0.13, 0.16, segs, MAT.GOLD_MLI, { tx: 0.76, tz: zDir * 1.78, rx: Math.PI / 2 });
       if (hi) {
-        b.addBox(0.18, 0.16, 0.26, MAT.GOLD_MLI, { tx: 0.76, ty: 0.24, tz: zDir * 0.92 });
-        b.addTorus(0.256, 0.013, 18, 6, MAT.TITANIUM, { tx: 0.76, tz: zDir * 0.62, rx: Math.PI / 2 });
-        b.addTorus(0.256, 0.013, 18, 6, MAT.TITANIUM, { tx: 0.76, tz: zDir * 1.12, rx: Math.PI / 2 });
+        if (zDir > 0) {
+          // Wentian EVA airlock hatch & dorsal observation cupola
+          b.addCylinder(0.11, 0.09, 0.10, 12, MAT.TITANIUM, { tx: 0.76, ty: 0.21, tz: 1.56 });
+        } else {
+          // Mengtian exposed experiment racks & payload airlock blister
+          b.addBox(0.22, 0.18, 0.34, MAT.GOLD_MLI, { tx: 0.76, ty: 0.23, tz: -1.16 });
+        }
+        b.addTorus(0.256, 0.013, 18, 6, MAT.TITANIUM, { tx: 0.76, tz: zDir * 0.56, rx: Math.PI / 2 });
+        b.addTorus(0.256, 0.013, 18, 6, MAT.TITANIUM, { tx: 0.76, tz: zDir * 1.06, rx: Math.PI / 2 });
       }
-      // Giant twin 30m flexible solar array wings extending along +-Z and +-X from each lab tip!
-      for (const xWing of [-1, 1]) {
-        const wingX = 0.76 + xWing * 0.54;
-        b.addTube([0.76, 0, zDir * 1.66], [wingX, 0, zDir * 1.72], 0.022, hi ? 8 : 5, MAT.TITANIUM, 1.0);
-        // Long flexible blanket wing extending outward along zDir
-        const nSeg = hi ? 3 : 1;
-        const segLen = hi ? 0.36 : 1.12;
+
+      // Iconic Giant Twin 55m-span Flexible Solar Wings extending PERPENDICULAR (+X / -X) from each lab tip!
+      // Because PBR_VS rotates XY around uSolarPivot=(0.76, 0.0), tag=1.0 rotates these wings cleanly on the lab's Z-axis!
+      for (const xDir of [-1, 1]) {
+        b.addTube([0.76, 0, zDir * 1.78], [0.76 + xDir * 0.22, 0, zDir * 1.78], 0.024, hi ? 8 : 5, MAT.TITANIUM, 1.0);
+        const nSeg = hi ? 4 : 1;
+        const segLen = hi ? 0.38 : 1.60;
         for (let p = 0; p < nSeg; p++) {
-          const cz = zDir * (1.76 + (p + 0.5) * segLen + p * 0.025);
-          b.addBox(0.36, 0.016, segLen, MAT.SOLAR_IROSA, { tx: wingX, tz: cz, tag: 1.0, uvScale: [1.2, 2.0] });
+          const cx = 0.76 + xDir * (0.24 + (p + 0.5) * segLen + p * 0.022);
+          b.addBox(segLen, 0.016, 0.42, MAT.SOLAR_IROSA, { tx: cx, tz: zDir * 1.78, tag: 1.0, uvScale: [2.0, 1.2] });
           if (hi) {
-            b.addBox(0.38, 0.020, 0.022, MAT.TITANIUM, { tx: wingX, tz: cz - zDir * segLen * 0.5, tag: 1.0 });
-            b.addBox(0.022, 0.018, segLen, MAT.GOLD_MLI, { tx: wingX, ty: -0.012, tz: cz, tag: 1.0 });
+            b.addBox(0.022, 0.020, 0.44, MAT.TITANIUM, { tx: cx - xDir * segLen * 0.5, tz: zDir * 1.78, tag: 1.0 });
+            b.addBox(segLen, 0.018, 0.024, MAT.GOLD_MLI, { tx: cx, ty: -0.012, tz: zDir * 1.78, tag: 1.0 });
           }
         }
       }
     }
 
     // 3. Docked Tianzhou Cargo Spacecraft at aft (-X) port
-    b.addCylinder(0.22, 0.22, 0.52, segs, MAT.ALUM_WHIPPLE, { tx: -1.48, rz: Math.PI / 2 });
-    b.addCylinder(0.22, 0.16, 0.24, segs, MAT.DARK_ANOD, { tx: -1.86, rz: Math.PI / 2 });
-    b.addBox(0.18, 0.016, 0.96, MAT.SOLAR_CELL, { tx: -1.78, uvScale: [1, 3] });
+    b.addCylinder(0.22, 0.22, 0.54, segs, MAT.ALUM_WHIPPLE, { tx: -1.46, rz: Math.PI / 2 });
+    b.addCylinder(0.22, 0.16, 0.26, segs, MAT.DARK_ANOD, { tx: -1.86, rz: Math.PI / 2 });
+    for (const sgn of [-1, 1]) {
+      b.addBox(0.18, 0.015, 0.44, MAT.SOLAR_CELL, { tx: -1.80, tz: sgn * 0.44, uvScale: [1, 1.8] });
+    }
 
     // 4. Docked Shenzhou Crew Spacecraft at nadir (-Y) port of Tianhe hub
     b.addSoyuzOrProgress(0.76, -0.24, 0.0, -1, true, hi);
 
     // Navigation strobes on lab tips
-    b.addSphere(0.028, 6, 8, MAT.BEACON_GREEN, { tx: 0.76, ty: 0.22, tz: 1.66, tag: 3.0 });
-    b.addSphere(0.028, 6, 8, MAT.BEACON_RED, { tx: 0.76, ty: 0.22, tz: -1.66, tag: 3.0 });
+    b.addSphere(0.028, 6, 8, MAT.BEACON_GREEN, { tx: 0.76, ty: 0.22, tz: 1.80, tag: 3.0 });
+    b.addSphere(0.028, 6, 8, MAT.BEACON_RED, { tx: 0.76, ty: 0.22, tz: -1.80, tag: 3.0 });
 
     return b.toFloat32Array();
   }

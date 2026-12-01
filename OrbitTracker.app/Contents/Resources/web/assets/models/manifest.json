@@ -10,9 +10,9 @@
     },
     "tiangong": {
       "file": "tiangong.glb",
-      "triangles": 5096,
-      "bytes": 185980,
-      "boundRadius": 3.2469,
+      "triangles": 5488,
+      "bytes": 205988,
+      "boundRadius": 3.2631,
       "baseScale": 1.32
     },
     "buro1440": {
