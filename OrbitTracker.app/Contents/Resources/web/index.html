@@ -23,6 +23,9 @@
   <!-- Subtle Non-Intrusive 3D Orbital Distance / Altitude Scale Labels -->
   <div id="altitude-labels-layer" class="altitude-labels-layer"></div>
 
+  <!-- Subtle Clickable Surface Landmarks: ITU Orbit Regulator & Iconic Mission Control Centers -->
+  <div id="ground-centers-layer" class="ground-centers-layer"></div>
+
   <!-- Always-Accessible Zen / Pure Fullscreen Beauty Mode Toggle -->
   <button
     id="btn-zen-mode"
@@ -137,6 +140,49 @@
     </a>
   </aside>
 
+  <!-- GROUND CONTROL CENTER / ITU ORBIT REGULATOR DOSSIER CARD -->
+  <aside id="center-info-card" class="center-info-card glass-panel">
+    <div class="gc-card-head">
+      <div style="min-width:0; flex:1;">
+        <div id="gc-card-role" class="gc-card-role"></div>
+        <div id="gc-card-title" class="gc-card-title"></div>
+        <div id="gc-card-city" class="gc-card-city"></div>
+      </div>
+      <button id="btn-gc-close" class="insp-close" title="Закрыть карточку">✕</button>
+    </div>
+
+    <div id="gc-photo-box" class="gc-photo-box">
+      <img id="gc-photo-img" class="gc-photo-img" alt="" loading="lazy" />
+      <div id="gc-photo-tabs" class="gc-photo-tabs glass-pill">
+        <button id="btn-gc-photo-ext" class="gc-photo-tab active" data-gc-view="ext" data-i18n="gc_photo_ext">🏢 Снаружи</button>
+        <button id="btn-gc-photo-int" class="gc-photo-tab" data-gc-view="int" data-i18n="gc_photo_int">🖥️ Внутри ЦУПа</button>
+      </div>
+    </div>
+
+    <div class="gc-controls-box">
+      <div class="gc-controls-label" data-i18n="gc_controls_lbl">Управляет на орбите</div>
+      <div id="gc-card-controls" class="gc-controls-val"></div>
+    </div>
+
+    <div id="gc-card-summary" class="gc-card-body"></div>
+    <div id="gc-card-highlight" class="gc-card-highlight"></div>
+
+    <!-- Unobtrusive collapsible "How orbits are allocated" guide (expanded by default on ITU) -->
+    <details id="gc-reg-details" class="gc-reg-details">
+      <summary id="gc-reg-summary" class="gc-reg-summary">⚖️ Как распределяют орбиты и частоты в мире?</summary>
+      <div id="gc-reg-body" class="gc-reg-body"></div>
+    </details>
+
+    <div class="gc-card-actions">
+      <button id="btn-gc-show-fleet" class="btn-action primary" style="flex:1;">
+        🛰️ Показать группировку на орбите
+      </button>
+      <a id="gc-card-wiki" href="https://ru.wikipedia.org/" target="_blank" rel="noopener noreferrer" class="btn-action" title="Википедия">
+        📖 Wiki ↗
+      </a>
+    </div>
+  </aside>
+
   <!-- DEDICATED LAYERS (🗂 СЛОИ) POPOVER PANEL -->
   <div id="layers-popover" class="layers-popover glass-panel">
     <div class="pop-section-title" data-i18n="lyr_heading">Визуальные слои орбит и Земли</div>
@@ -178,6 +224,14 @@
       <div>
         <div class="layer-item-title" data-i18n="lyr_term_t">Линия солнечного терминатора</div>
         <div class="layer-item-desc" data-i18n="lyr_term_d">Контур границы дня, сумерек и конуса тени Земли</div>
+      </div>
+    </label>
+
+    <label class="layer-switch-item">
+      <input id="lyr-ground-centers" type="checkbox" checked />
+      <div>
+        <div class="layer-item-title" data-i18n="lyr_centers_t">ЦУПы и регулятор орбит (ITU)</div>
+        <div class="layer-item-desc" data-i18n="lyr_centers_d">Кликабельные метки главных ЦУПов мира и штаб-квартиры МСЭ в Женеве</div>
       </div>
     </label>
 
@@ -642,6 +696,7 @@
   <!-- Self-contained scripts (ordered, zero external dependencies, 100% file:// compatible) -->
   <script src="./data/catalog.js"></script>
   <script src="./data/moon_catalog.js"></script>
+  <script src="./data/ground_centers.js"></script>
   <script src="./data/spacecraft_specs.js"></script>
   <script src="./js/propagator.js"></script>
   <script src="./js/tle_sync.js"></script>

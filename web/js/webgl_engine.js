@@ -138,7 +138,8 @@
         graticule: false,
         nightLights: true,
         clouds: true,
-        models3D: true
+        models3D: true,
+        groundCenters: true
       };
 
       // Adaptive Multi-Hardware FPS Governor
@@ -1371,6 +1372,81 @@
       this.targetYaw = normalizeAngleDiff(desiredYaw, this.camYaw);
       this.targetPitch = Math.max(-1.42, Math.min(1.42, lat));
       this.targetDist = 2.25;
+    }
+
+    /** Gently rotate & zoom to a geographic landmark without overwriting the observer Pin */
+    focusOnGeoLocation(latDeg, lonDeg, jd, dist = 2.65) {
+      if (this.viewMode === "follow" || this.viewMode === "hangar") this.viewMode = "globe";
+      const spinRad = this.sys.getBodyRotationRad ? this.sys.getBodyRotationRad(jd) : window.OrbitalMath.gmstFromJd(jd);
+      const lat = (latDeg * Math.PI) / 180.0;
+      const lonEci = (lonDeg * Math.PI) / 180.0 + spinRad;
+      const desiredYaw = Math.atan2(Math.cos(lat) * Math.cos(lonEci), -Math.cos(lat) * Math.sin(lonEci));
+      this.targetYaw = normalizeAngleDiff(desiredYaw, this.camYaw);
+      this.targetPitch = Math.max(-1.42, Math.min(1.42, lat));
+      this.targetDist = Math.min(this.camDist, dist);
+    }
+
+    /** Project surface landmarks (ITU & Mission Control Centers) to screen CSS pixels (zero-GC) */
+    getGroundCenterProjections(centers, jd) {
+      if (!this._gcProjs) this._gcProjs = [];
+      const out = this._gcProjs;
+      const n = centers ? centers.length : 0;
+      while (out.length < n) out.push({ visible: false, x: 0, y: 0 });
+
+      const show =
+        this.activeBody === "earth" &&
+        this.viewMode !== "hangar" &&
+        !this.bodyTransition &&
+        this.layers.groundCenters &&
+        this.camDist < 34.0;
+
+      if (!show || !n) {
+        for (let i = 0; i < out.length; i++) out[i].visible = false;
+        return out;
+      }
+
+      const gmst = window.OrbitalMath.gmstFromJd(jd);
+      const vp = this.mViewProj;
+      const cx = this.camEye[0], cy = this.camEye[1], cz = this.camEye[2];
+      const w = this.viewportW || 1, h = this.viewportH || 1;
+      const r = 1.006;
+
+      for (let i = 0; i < n; i++) {
+        const c = centers[i];
+        const p = out[i];
+        const lat = (c.lat * Math.PI) / 180.0;
+        const lonEci = (c.lon * Math.PI) / 180.0 + gmst;
+        const cl = Math.cos(lat);
+        const nx = cl * Math.cos(lonEci);
+        const ny = Math.sin(lat);
+        const nz = -cl * Math.sin(lonEci);
+        const x = nx * r, y = ny * r, z = nz * r;
+
+        // Front-hemisphere occlusion (hide behind Earth and right on the limb)
+        const vx = cx - x, vy = cy - y, vz = cz - z;
+        const vLen = Math.sqrt(vx * vx + vy * vy + vz * vz) || 1.0;
+        const facing = (nx * vx + ny * vy + nz * vz) / vLen;
+        if (facing < 0.14) {
+          p.visible = false;
+          continue;
+        }
+
+        const clipW = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+        if (clipW <= 0.01) {
+          p.visible = false;
+          continue;
+        }
+        const ndcX = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / clipW;
+        const ndcY = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / clipW;
+        if (ndcX < -1.04 || ndcX > 1.04 || ndcY < -1.04 || ndcY > 1.04) {
+          p.visible = false;
+          continue;
+        }
+        p.visible = true;
+        p.x = (ndcX * 0.5 + 0.5) * w;
+        p.y = (0.5 - ndcY * 0.5) * h;
+      }
+      return out;
     }
 
     resetOrientation(jd) {

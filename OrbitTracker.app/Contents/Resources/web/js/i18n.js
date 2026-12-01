@@ -43,8 +43,15 @@
     lyr_night_d: "ISS-grade pinpoint urban networks & garlands on the night side",
     lyr_term_t: "Solar Terminator Ring",
     lyr_term_d: "Boundary of day, twilight and Earth's shadow cone",
+    lyr_centers_t: "Mission Control Centers & ITU",
+    lyr_centers_d: "Clickable pins for world space control centers & ITU Geneva HQ",
     lyr_grat_t: "Earth Lat/Lon Graticule",
     lyr_grat_d: "Meridians, parallels and equatorial line",
+
+    // Ground Control Centers card
+    gc_photo_ext: "🏢 Exterior",
+    gc_photo_int: "🖥️ Inside MCC",
+    gc_controls_lbl: "Controls in orbit",
 
     // Settings popover
     set_preset: "Graphics Preset",

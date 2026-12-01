@@ -12,6 +12,66 @@
 		<data>
 		UtH72zl1wa+Ckh/EmRZAxywCYSA=
 		</data>
+		<key>Resources/web/assets/centers/bacc_ext.jpg</key>
+		<data>
+		hZ+cvI5WVcmVrBZCFskFXd7LzUY=
+		</data>
+		<key>Resources/web/assets/centers/bacc_int.jpg</key>
+		<data>
+		64grinAoBv+5EU59yU5ehIP6MB8=
+		</data>
+		<key>Resources/web/assets/centers/esoc_ext.jpg</key>
+		<data>
+		u96MOldweMWtgIvporBVRul1wSE=
+		</data>
+		<key>Resources/web/assets/centers/esoc_int.jpg</key>
+		<data>
+		JUoDxwlN3Y4W4rQ3mF69zYmFwkI=
+		</data>
+		<key>Resources/web/assets/centers/isro_int.jpg</key>
+		<data>
+		Hqc7ZOl2i2qREq545PHxpy17N3Q=
+		</data>
+		<key>Resources/web/assets/centers/itu_ext.jpg</key>
+		<data>
+		+ydxmdPjP1+rWPgdJ1mlAEdHHGM=
+		</data>
+		<key>Resources/web/assets/centers/itu_int.jpg</key>
+		<data>
+		vrVlujgp6QZ1Nlwhb3OSAshi+p4=
+		</data>
+		<key>Resources/web/assets/centers/jaxa_ext.jpg</key>
+		<data>
+		6qeK8KfGb6/UmdT3Gr01LxDq+2I=
+		</data>
+		<key>Resources/web/assets/centers/jaxa_int.jpg</key>
+		<data>
+		TN9HreC842JElxTA8pE5kjiA/4g=
+		</data>
+		<key>Resources/web/assets/centers/nasa_ext.jpg</key>
+		<data>
+		XRtyY/X21TrmT0L+wQ877Rk9Uus=
+		</data>
+		<key>Resources/web/assets/centers/nasa_int.jpg</key>
+		<data>
+		/kJ5p2tIM0utrdIvdetQqAfKJsk=
+		</data>
+		<key>Resources/web/assets/centers/roscosmos_ext.jpg</key>
+		<data>
+		BTwB49/4Z15UT4Rf67VG7pDUwE0=
+		</data>
+		<key>Resources/web/assets/centers/roscosmos_int.jpg</key>
+		<data>
+		L+rNywhrOYg9+l2NPfLUtZWYrmM=
+		</data>
+		<key>Resources/web/assets/centers/spacex_ext.jpg</key>
+		<data>
+		tq0QgZ5sKy7LQgNgqwNHhysI85A=
+		</data>
+		<key>Resources/web/assets/centers/spacex_int.jpg</key>
+		<data>
+		XqsoW2VodJtVZ9tnWMdnRDhucOY=
+		</data>
 		<key>Resources/web/assets/icon.png</key>
 		<data>
 		uGSvlfc8bueM7qdIkR9alEUmSTM=
@@ -102,11 +162,15 @@
 		</data>
 		<key>Resources/web/css/styles.css</key>
 		<data>
-		1ti+tzBGy6oSr7tQtv+g4mr+ATU=
+		UdRcCvefIOlUJiz+ZfvJe1fz1qM=
 		</data>
 		<key>Resources/web/data/catalog.js</key>
 		<data>
 		sFqAx2nP6eA4IkZfFE7YxSAb7eU=
+		</data>
+		<key>Resources/web/data/ground_centers.js</key>
+		<data>
+		Y0fNABNE/jY8OFTpVr+hv3t4E4E=
 		</data>
 		<key>Resources/web/data/moon_catalog.js</key>
 		<data>
@@ -118,11 +182,11 @@
 		</data>
 		<key>Resources/web/index.html</key>
 		<data>
-		XeUlsWuQNbAE367OQmr0KOFNe40=
+		P7rCdfpKBwESuRsusg6W57vRbF0=
 		</data>
 		<key>Resources/web/js/app.js</key>
 		<data>
-		iHkBGLqrCMwGAuF6fxg50XIvZGY=
+		HVu7VjlG7zoBJiO6Fs+28cN8Tuw=
 		</data>
 		<key>Resources/web/js/filter_dossiers.js</key>
 		<data>
@@ -134,7 +198,7 @@
 		</data>
 		<key>Resources/web/js/i18n.js</key>
 		<data>
-		hHq9FCmV53Oi684foTaJFHTCvpE=
+		ZehXUlhBRZ5rKf5hzqkZFB/cNLE=
 		</data>
 		<key>Resources/web/js/observer_sky_comm.js</key>
 		<data>
@@ -162,7 +226,7 @@
 		</data>
 		<key>Resources/web/js/webgl_engine.js</key>
 		<data>
-		1+6C36mjKPaQalqaz3lxw2LqMjg=
+		8TLmkjqZaVpWrFeUlZOksfpf8p0=
 		</data>
 		<key>Resources/web/manifest.webmanifest</key>
 		<data>
@@ -170,7 +234,7 @@
 		</data>
 		<key>Resources/web/sw.js</key>
 		<data>
-		McBUhyn+UyCYca+QXISnk1a/sFQ=
+		y9L5Kw+5C0CTmIE7S9MUw0/pONs=
 		</data>
 	</dict>
 	<key>files2</key>
@@ -187,6 +251,111 @@
 			<key>hash2</key>
 			<data>
 			5jhotxUgEfi9ySnlka7xMwzOV2dbOjvKD4WS9LzkmgY=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/bacc_ext.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			jmH/JfZnIHpsG3Y7Fpj0p0F3GkHCSSxjxOYeJh8omwU=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/bacc_int.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			drXSeNwTtveudKdfiCEEORBJ8ZHKLE0YdxUNATr8TO0=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/esoc_ext.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			sXYggO+AGvCdRHLCIRm3FKFf07IGs/7+vovFcKWTBD0=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/esoc_int.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			dBZdHIEgcfHNWXU5A9XcFwTCbotdRRuMHFbQOoLuLRY=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/isro_int.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			hgSmi0gyj21YBOBjEsBYjJQ2U2FdoBJf0a5EbEJRoM4=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/itu_ext.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			4noJBbPSFiD/pim/rYo0h8zzwf7Bq5DdpECEWjg1Fcw=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/itu_int.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			NcS3il9BsfTOYjyluPyOFeBkeFuzuF2o54vJfgvtfnI=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/jaxa_ext.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			1EVG5T6jhjRYIcFwRDK3C59CTXrq/ToWtlHZa/omcF8=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/jaxa_int.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			zbT+ckTpm8gSlk/hDD/0Angs4ZaBq1s4EjFujhN6tAE=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/nasa_ext.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			ZGlgZdCl8/CD8UKZoGBivEomMmkXIJZIM2tjHSYpfps=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/nasa_int.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			+6+2QpMeJqI6nllCFbgsQIWt4nnH6vrBqXr9as2TrUg=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/roscosmos_ext.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			e/sNi8MBRpye8CHA+gLJ0k+JZDSaqHGtMtjKAZni/fQ=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/roscosmos_int.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			jUbRGFR2bXa4AH7egbxmqwucrlvGn+lPQozukFwxzfs=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/spacex_ext.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			xtgxvP5RKlaPOE4PRomy8WUiGnwIwmaeahavtk9c/T0=
+			</data>
+		</dict>
+		<key>Resources/web/assets/centers/spacex_int.jpg</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			cgmogb9egFuCY2fPtUexpygZHIe8oh3q4BBskKwSuj8=
 			</data>
 		</dict>
 		<key>Resources/web/assets/icon.png</key>
@@ -347,7 +516,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			zhJiX5/bAFvZU775qdt+Cq+aQVXXPm1KV4S++1PWYq4=
+			6aug33CInBIfL64XB/vPF/JH9CCrzwHD7wf6Zk/pCLs=
 			</data>
 		</dict>
 		<key>Resources/web/data/catalog.js</key>
@@ -355,6 +524,13 @@
 			<key>hash2</key>
 			<data>
 			ydrkWQN8fIS7HdwedHYBticZNfgEGepURt3lwjGBFWc=
+			</data>
+		</dict>
+		<key>Resources/web/data/ground_centers.js</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			J7loh4Xd+RIbC/azTj9phIQrqu5ESHZqrXjwz3cGgww=
 			</data>
 		</dict>
 		<key>Resources/web/data/moon_catalog.js</key>
@@ -375,14 +551,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			U752DEFGZ1fAbZLts+FRLaXfoi2Mivp5OAuSNXeGUD8=
+			MxMZE2twmXu5VYln9ywKX/bsRwV5zrAJfpWjfC55s3s=
 			</data>
 		</dict>
 		<key>Resources/web/js/app.js</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			AzIx1r+6Yc+BL5lTTSxioYB9yWGcU+wg2HMR3hHH9gM=
+			gFAG8ii1GMGqMn4yoDB6qakXKHJBM0uSORxZ5Ps8cNY=
 			</data>
 		</dict>
 		<key>Resources/web/js/filter_dossiers.js</key>
@@ -403,7 +579,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			chfL8qisHPLDZLhLJ4NZ2QY3eZMlUmd8I6t5sIwwh+s=
+			JB1J8UBI/vFN04QPFTa8CK/Zj0r0YMY6lMZ1CGHqEj0=
 			</data>
 		</dict>
 		<key>Resources/web/js/observer_sky_comm.js</key>
@@ -452,7 +628,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			FuyGvrEaTPZlJM65dDxi8sARN8150eZa1NiPoPNzfb4=
+			lmitd5uz0YLWqFG44I1FOKhmwhtUMqhgMY1017z+FIc=
 			</data>
 		</dict>
 		<key>Resources/web/manifest.webmanifest</key>
@@ -466,7 +642,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			kZ2hpLqbPcFgNqgp5ajZVTW5aN+tI/6jdIPe4A940Eg=
+			0R5msrn67A2pKazzEtl4LMjiL8NLn+gjEMbVcu6EJ4I=
 			</data>
 		</dict>
 	</dict>

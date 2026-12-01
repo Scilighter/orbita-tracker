@@ -323,6 +323,7 @@
       ["lyr-clouds", "clouds"],
       ["lyr-night", "nightLights"],
       ["lyr-terminator", "terminatorRing"],
+      ["lyr-ground-centers", "groundCenters"],
       ["lyr-graticule", "graticule"]
     ];
     if (savedState && savedState.layers) {
@@ -336,6 +337,9 @@
       }
       el.addEventListener("change", () => {
         engine.setLayersConfig({ [layerProp]: el.checked });
+        if (layerProp === "groundCenters" && !el.checked && typeof closeGroundCenterCard === "function") {
+          closeGroundCenterCard();
+        }
         saveCurrentSettings();
       });
     }
@@ -470,6 +474,7 @@
       updateBottomCounter();
       updateFilterInfoCard();
       updateFollowButtonUI();
+      if (typeof refreshGroundCentersLang === "function") refreshGroundCentersLang();
       if (engine.selectedIdx >= 0 && inspector.classList.contains("open")) {
         populateInspectorStatic(engine.selectedIdx);
         const st = sys.getSatelliteState(engine.selectedIdx, window.OrbitalMath.msToJulianDate(simTimeMs));
@@ -1179,6 +1184,7 @@
         engine.focusOnSatellite(idx, false);
       }
       if (openInspectorDrawer) {
+        if (typeof closeGroundCenterCard === "function") closeGroundCenterCard();
         if (skyDomeCard.classList.contains("open")) {
           setPanelOpen(skyDomeCard, false, "flex");
         }
@@ -2657,6 +2663,200 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // 12B. CLICKABLE GROUND CONTROL CENTERS & ITU ORBIT REGULATOR
+    // -------------------------------------------------------------------------
+    const groundCentersList = Array.isArray(window.GROUND_CENTERS) ? window.GROUND_CENTERS : [];
+    const gcLayerEl = document.getElementById("ground-centers-layer");
+    const gcCardEl = document.getElementById("center-info-card");
+    const gcPhotoImg = document.getElementById("gc-photo-img");
+    const gcPhotoTabs = document.getElementById("gc-photo-tabs");
+    const gcBtnExt = document.getElementById("btn-gc-photo-ext");
+    const gcBtnInt = document.getElementById("btn-gc-photo-int");
+    const gcBtnFleet = document.getElementById("btn-gc-show-fleet");
+    const gcWikiEl = document.getElementById("gc-card-wiki");
+    const gcRegDetails = document.getElementById("gc-reg-details");
+    const gcRegSummary = document.getElementById("gc-reg-summary");
+    const gcRegBody = document.getElementById("gc-reg-body");
+
+    let activeGroundCenter = null;
+    let activeGcPhotoView = "ext";
+    const gcMarkerPool = [];
+
+    function renderOrbitRegulationGuide() {
+      const guideObj = window.ORBIT_REGULATION_GUIDE;
+      if (!guideObj || !gcRegSummary || !gcRegBody) return;
+      const g = isEn() ? guideObj.en : guideObj.ru;
+      gcRegSummary.textContent = g.title;
+      gcRegBody.innerHTML =
+        `<div>${g.intro}</div>` +
+        g.steps.map((s) => `<div class="gc-reg-step"><strong>${s.badge}</strong>${s.text}</div>`).join("");
+    }
+
+    function updateGcPhotoView(view) {
+      if (!activeGroundCenter || !gcPhotoImg) return;
+      const photos = activeGroundCenter.photos || {};
+      const hasExt = !!photos.ext;
+      const hasInt = !!photos.int;
+      let chosen = view;
+      if (chosen === "ext" && !hasExt) chosen = "int";
+      if (chosen === "int" && !hasInt) chosen = "ext";
+      activeGcPhotoView = chosen;
+      const src = photos[chosen] || photos.ext || photos.int || "";
+      if (src && gcPhotoImg.getAttribute("src") !== src) {
+        gcPhotoImg.setAttribute("src", src);
+      }
+      if (gcPhotoTabs) {
+        gcPhotoTabs.style.display = (hasExt && hasInt) ? "inline-flex" : "none";
+      }
+      if (gcBtnExt) gcBtnExt.classList.toggle("active", chosen === "ext");
+      if (gcBtnInt) gcBtnInt.classList.toggle("active", chosen === "int");
+    }
+
+    function populateGroundCenterCard(center) {
+      if (!center || !gcCardEl) return;
+      const en = isEn();
+      const loc = en ? center.en : center.ru;
+      document.getElementById("gc-card-role").textContent = loc.role;
+      document.getElementById("gc-card-title").textContent = `${center.icon} ${loc.name}`;
+      document.getElementById("gc-card-city").textContent = loc.city;
+      document.getElementById("gc-card-controls").textContent = loc.controls;
+      document.getElementById("gc-card-summary").textContent = loc.summary;
+      document.getElementById("gc-card-highlight").textContent = loc.highlight;
+      if (gcPhotoImg) gcPhotoImg.alt = loc.name;
+      if (gcWikiEl) {
+        gcWikiEl.href = en ? (center.enWikiUrl || center.wikiUrl) : center.wikiUrl;
+        gcWikiEl.textContent = en ? "📖 Wiki ↗" : "📖 Вики ↗";
+      }
+      if (gcBtnFleet) {
+        if (center.filterKey) {
+          gcBtnFleet.style.display = "";
+          gcBtnFleet.textContent = en ? "🛰️ Show Fleet in Orbit" : "🛰️ Показать группировку на орбите";
+        } else {
+          gcBtnFleet.style.display = "none";
+        }
+      }
+      renderOrbitRegulationGuide();
+      updateGcPhotoView(activeGcPhotoView);
+    }
+
+    function openGroundCenterCard(center, focusCam = true) {
+      if (!center || !gcCardEl) return;
+      activeGroundCenter = center;
+      activeGcPhotoView = (center.photos && center.photos.ext) ? "ext" : "int";
+      setPanelOpen(inspector, false, "block");
+      setPanelOpen(filterInfoCard, false, "flex");
+      if (skyDomeCard && skyDomeCard.classList.contains("open")) {
+        setPanelOpen(skyDomeCard, false, "flex");
+      }
+      if (gcRegDetails) {
+        gcRegDetails.open = center.kind === "regulator";
+      }
+      populateGroundCenterCard(center);
+      setPanelOpen(gcCardEl, true, "flex");
+      for (let i = 0; i < gcMarkerPool.length; i++) {
+        gcMarkerPool[i].el.classList.toggle("active", gcMarkerPool[i].center.id === center.id);
+      }
+      if (focusCam) {
+        const jdNow = window.OrbitalMath.msToJulianDate(simTimeMs);
+        engine.focusOnGeoLocation(center.lat, center.lon, jdNow, 2.75);
+      }
+    }
+
+    function closeGroundCenterCard() {
+      activeGroundCenter = null;
+      if (gcCardEl) setPanelOpen(gcCardEl, false, "flex");
+      for (let i = 0; i < gcMarkerPool.length; i++) {
+        gcMarkerPool[i].el.classList.remove("active");
+      }
+    }
+
+    function refreshGroundCentersLang() {
+      const en = isEn();
+      for (let i = 0; i < gcMarkerPool.length; i++) {
+        const m = gcMarkerPool[i];
+        const lbl = en ? m.center.en.shortLabel : m.center.ru.shortLabel;
+        if (m.labelEl.textContent !== lbl) m.labelEl.textContent = lbl;
+      }
+      if (activeGroundCenter && gcCardEl && gcCardEl.classList.contains("open")) {
+        populateGroundCenterCard(activeGroundCenter);
+      }
+    }
+
+    if (gcLayerEl && groundCentersList.length > 0) {
+      for (let i = 0; i < groundCentersList.length; i++) {
+        const center = groundCentersList[i];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "gc-marker" + (center.kind === "regulator" ? " regulator" : "");
+        btn.style.setProperty("--gc-color", center.color || "#6eb6ff");
+        btn.dataset.gcId = center.id;
+
+        const dot = document.createElement("span");
+        dot.className = "gc-marker-dot";
+        dot.textContent = center.icon;
+
+        const lbl = document.createElement("span");
+        lbl.className = "gc-marker-label";
+        lbl.textContent = isEn() ? center.en.shortLabel : center.ru.shortLabel;
+
+        btn.appendChild(dot);
+        btn.appendChild(lbl);
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (activeGroundCenter && activeGroundCenter.id === center.id && gcCardEl.classList.contains("open")) {
+            closeGroundCenterCard();
+          } else {
+            openGroundCenterCard(center, true);
+          }
+        });
+        gcLayerEl.appendChild(btn);
+        gcMarkerPool.push({ center, el: btn, labelEl: lbl, vis: false, lx: -9999, ly: -9999 });
+      }
+    }
+
+    const btnGcClose = document.getElementById("btn-gc-close");
+    if (btnGcClose) btnGcClose.addEventListener("click", closeGroundCenterCard);
+    if (gcBtnExt) gcBtnExt.addEventListener("click", () => updateGcPhotoView("ext"));
+    if (gcBtnInt) gcBtnInt.addEventListener("click", () => updateGcPhotoView("int"));
+    if (gcBtnFleet) {
+      gcBtnFleet.addEventListener("click", () => {
+        if (!activeGroundCenter || !activeGroundCenter.filterKey) return;
+        const fk = activeGroundCenter.filterKey;
+        const title = isEn() ? activeGroundCenter.en.shortLabel : activeGroundCenter.ru.shortLabel;
+        closeGroundCenterCard();
+        selectFilterKey(fk);
+        engine.targetDist = Math.max(engine.targetDist, 4.2);
+        showToast(isEn() ? `🛰️ Fleet highlighted for ${title}` : `🛰️ Показана группировка: ${title}`);
+      });
+    }
+
+    function updateGroundCenterMarkers(jd) {
+      if (!gcMarkerPool.length) return;
+      if (isMoonBody() || currentTopView === "hangar") {
+        if (activeGroundCenter) closeGroundCenterCard();
+      }
+      const projs = engine.getGroundCenterProjections(groundCentersList, jd);
+      for (let i = 0; i < gcMarkerPool.length; i++) {
+        const m = gcMarkerPool[i];
+        const p = projs[i];
+        if (p && p.visible) {
+          if (!m.vis) {
+            m.el.style.display = "inline-flex";
+            m.vis = true;
+          }
+          if (Math.abs(m.lx - p.x) > 0.25 || Math.abs(m.ly - p.y) > 0.25) {
+            m.lx = p.x;
+            m.ly = p.y;
+            m.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-11px, -50%)`;
+          }
+        } else if (m.vis) {
+          m.el.style.display = "none";
+          m.vis = false;
+        }
+      }
+    }
+
     syncSettingsToEngineAndDOM(false);
     if (window.OrbitaI18n) syncLanguageUI();
     applyFilters();
@@ -2750,6 +2950,7 @@
       const selState = engine.render(jd, dtRealSec, elapsedSec);
 
       updateAltitudeScaleLabels();
+      updateGroundCenterMarkers(jd);
 
       uiThrottle += dtRealSec;
       if (uiThrottle > 0.065) {
