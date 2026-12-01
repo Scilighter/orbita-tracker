@@ -1936,7 +1936,6 @@
       const isNight = scan ? scan.sunElDeg < -12 : false;
       const isTwilight = scan ? (scan.sunElDeg >= -12 && scan.sunElDeg < -4.5) : false;
       const isDay = scan ? scan.sunElDeg >= -4.5 : false;
-      const hasBrightOverhead = !!(scan && scan.above && scan.above.some((s) => s.norad === 25544 || (s.sunlit && s.mag <= 4.5)));
 
       const timeOfDayTxt = !scan
         ? ""
@@ -1954,36 +1953,8 @@
             : (wNow.eff <= 68
                 ? (en ? "🌤 Partly cloudy" : "🌤 Переменная облачность")
                 : (en ? "☁️ Overcast" : "☁️ Пасмурно"));
-          const skyBlocked = wNow.eff >= 75 || wNow.precip >= 45;
-          const suppressDupVerdict = pinState.scope === "visible" && hasBrightOverhead && (isDay || skyBlocked);
 
-          // Unified, non-contradictory viewing verdict combining BOTH Sun elevation AND verified cloud cover + precip!
-          let verdict = "";
-          if (isDay) {
-            verdict = en ? "not visible to naked eye" : "глазом не видно";
-          } else if (wNow.precip >= 45) {
-            verdict = en
-              ? "🌧 precipitation & dense clouds — viewing blocked"
-              : "🌧 осадки и плотные облака — наблюдение невозможно";
-          } else if (wNow.eff >= 75) {
-            verdict = en
-              ? "⛔ sky overcast — satellites obscured"
-              : "⛔ небо затянуто — спутники не видны";
-          } else if (wNow.eff >= 45) {
-            verdict = en
-              ? "⚠️ limited visibility (cloud breaks only)"
-              : "⚠️ видимость ограниченная (только в просветах)";
-          } else if (wNow.eff >= 22) {
-            verdict = isTwilight
-              ? (en ? "👀 bright sats visible (light clouds)" : "👀 видны яркие КА (лёгкая облачность)")
-              : (en ? "👀 good viewing (light clouds)" : "👀 хорошие условия (лёгкая облачность)");
-          } else {
-            verdict = isTwilight
-              ? (en ? "✨ bright sats clearly visible" : "✨ отлично видны яркие КА")
-              : (en ? "✨ excellent viewing (clear dark sky)" : "✨ отличные условия для наблюдений");
-          }
-
-          statusEl.textContent = `${skyIcon} (${wNow.eff}%) · ${wNow.temp >= 0 ? "+" : ""}${wNow.temp}°C${timeOfDayTxt ? ` · ${timeOfDayTxt}${suppressDupVerdict ? "" : ` (${verdict})`}` : ""}`;
+          statusEl.textContent = `${skyIcon} (${wNow.eff}%) · ${wNow.temp >= 0 ? "+" : ""}${wNow.temp}°C${timeOfDayTxt ? ` · ${timeOfDayTxt}` : ""}`;
 
           // Multi-source verification summary
           const srcs = Array.isArray(wNow.sources) ? wNow.sources : [];
@@ -2027,12 +1998,8 @@
             : `☁️ На ближайшие ночи плотная облачность — ловите редкие просветы по радару осадков.`;
         }
       } else {
-        const suppressOfflineDup = pinState.scope === "visible" && hasBrightOverhead && isDay;
-        const offlineNote = isDay
-          ? (en ? "not visible to naked eye" : "глазом не видно")
-          : (en ? "dark sky — check clouds locally" : "тёмное небо — проверьте облачность");
         statusEl.textContent = timeOfDayTxt
-          ? `${timeOfDayTxt}${suppressOfflineDup ? "" : ` (${offlineNote})`}`
+          ? timeOfDayTxt
           : (en ? "Offline astronomical calculation" : "Автономный астрономический расчёт");
         detailEl.textContent = en
           ? "Offline mode: pass predictions computed without live multi-source cloud check"
@@ -2169,29 +2136,67 @@
           : null;
         const skyBlockedByClouds = !!(wNow && (wNow.eff >= 75 || wNow.precip >= 45));
         const isDaylight = scan.sunElDeg >= -4.5;
+        const isTwilight = scan.sunElDeg >= -12 && scan.sunElDeg < -4.5;
         let scopeNoteHtml = "";
-        if (pinState.scope === "visible" && listToShow.length > 0) {
+        if (pinState.scope === "visible") {
+          let bannerText = "";
+          let bannerBorder = "rgba(150,190,235,0.32)";
+          let bannerBg = "rgba(120,160,210,0.10)";
+          let bannerCol = "#d6e6ff";
+
           if (isDaylight) {
-            scopeNoteHtml = `<div class="pin-sat-row" style="cursor:default; border-color:rgba(255,207,74,0.35); background:rgba(255,207,74,0.08);"><div class="pin-row-meta" style="color:#ffe8a3;">${
-              en
-                ? "☀️ Daytime sky — bright sunlit satellites are obscured by daylight right now (shown for reference)."
-                : "☀️ Светлое время суток — сейчас эти яркие КА днём глазом не видны (показаны для ориентира)."
-            }</div></div>`;
-          } else if (skyBlockedByClouds) {
-            scopeNoteHtml = `<div class="pin-sat-row" style="cursor:default; border-color:rgba(150,190,235,0.32); background:rgba(120,160,210,0.10);"><div class="pin-row-meta" style="color:#d6e6ff;">${
-              en
-                ? `☁️ Overcast (${wNow.eff}% clouds) — obscured from ground; showing bright sunlit satellites above the clouds.`
-                : `☁️ Пасмурно / туман (${wNow.eff}%) — с земли сейчас не видны; показаны яркие КА над облаками.`
-            }</div></div>`;
+            bannerBorder = "rgba(255,207,74,0.35)";
+            bannerBg = "rgba(255,207,74,0.08)";
+            bannerCol = "#ffe8a3";
+            bannerText = en
+              ? "☀️ Daytime sky — satellites are not visible to the naked eye right now (showing bright sunlit targets for reference)."
+              : "☀️ Светлое время суток — днём спутники глазом не видны (показаны яркие КА для ориентира).";
+          } else if (wNow && wNow.precip >= 45) {
+            bannerText = en
+              ? `🌧 Precipitation & dense clouds (${wNow.eff}%) — viewing blocked from ground; showing bright sunlit targets above.`
+              : `🌧 Осадки и плотные облака (${wNow.eff}%) — наблюдение невозможно; показаны яркие КА над облаками.`;
+          } else if (wNow && wNow.eff >= 75) {
+            bannerText = en
+              ? `⛔ Sky overcast (${wNow.eff}% clouds) — satellites obscured from ground; showing bright sunlit targets above.`
+              : `⛔ Небо затянуто (${wNow.eff}%) — с земли спутники не видны; показаны яркие КА над облаками.`;
+          } else if (wNow && wNow.eff >= 45) {
+            bannerBorder = "rgba(255,207,74,0.35)";
+            bannerBg = "rgba(255,207,74,0.08)";
+            bannerCol = "#ffe8a3";
+            bannerText = en
+              ? `⚠️ Limited visibility (${wNow.eff}% clouds) — observable in cloud breaks only.`
+              : `⚠️ Видимость ограниченная (${wNow.eff}%) — наблюдение возможно только в просветах.`;
+          } else if (wNow && wNow.eff >= 22) {
+            bannerBorder = "rgba(61,240,148,0.35)";
+            bannerBg = "rgba(61,240,148,0.08)";
+            bannerCol = "#c7ffe2";
+            bannerText = isTwilight
+              ? (en ? `👀 Twilight · light clouds (${wNow.eff}%) — bright satellites are visible.` : `👀 Сумерки · лёгкая облачность (${wNow.eff}%) — видны яркие КА.`)
+              : (en ? `👀 Good viewing · light clouds (${wNow.eff}%).` : `👀 Лёгкая облачность (${wNow.eff}%) — хорошие условия для наблюдений.`);
+          } else if (wNow) {
+            bannerBorder = "rgba(61,240,148,0.42)";
+            bannerBg = "rgba(61,240,148,0.10)";
+            bannerCol = "#d4ffea";
+            bannerText = isTwilight
+              ? (en ? `✨ Twilight · clear sky (${wNow.eff}%) — bright satellites clearly visible.` : `✨ Сумерки · ясно (${wNow.eff}%) — отлично видны яркие КА.`)
+              : (en ? `✨ Clear dark sky (${wNow.eff}%) — excellent viewing conditions.` : `✨ Ясное тёмное небо (${wNow.eff}%) — отличные условия для наблюдений.`);
+          } else {
+            bannerBorder = "rgba(0,229,255,0.32)";
+            bannerBg = "rgba(0,229,255,0.08)";
+            bannerCol = "#d4f6ff";
+            bannerText = en
+              ? "🌑 Dark sky — check local cloud cover (offline mode)."
+              : "🌑 Тёмное небо — проверьте облачность на улице (оффлайн-режим).";
           }
+          scopeNoteHtml = `<div class="pin-sat-row" style="cursor:default; border-color:${bannerBorder}; background:${bannerBg};"><div class="pin-row-meta" style="color:${bannerCol};">${bannerText}</div></div>`;
         }
         const overEl = document.getElementById("pin-overhead-list");
         if (listToShow.length === 0) {
-          overEl.innerHTML = `<div class="pin-sat-row"><div class="pin-row-meta">${
+          overEl.innerHTML = scopeNoteHtml + `<div class="pin-sat-row"><div class="pin-row-meta">${
             pinState.scope === "visible"
               ? (en
-                  ? "No sunlit bright satellites overhead right now — switch to \"Overhead Now\" to see all active spacecraft."
-                  : "Сейчас над точкой нет освещённых ярких спутников — переключитесь на «Сейчас над точкой», чтобы увидеть все пролетающие КА")
+                  ? "No bright sunlit satellites overhead right now — switch to \"Overhead Now\" to see all active spacecraft."
+                  : "Сейчас над точкой нет освещённых ярких спутников — переключитесь на «Сейчас над точкой», чтобы увидеть все пролетающие КА.")
               : (en
                   ? "No active satellites above 25° elevation right now."
                   : "Сейчас над точкой (>25°) нет активных КА")
