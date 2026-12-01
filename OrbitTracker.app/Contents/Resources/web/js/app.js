@@ -1678,6 +1678,7 @@
       return {
         dayLabel,
         hhmm: `${pad(localDate.getUTCHours())}:${pad(localDate.getUTCMinutes())}`,
+        hhmmss: `${pad(localDate.getUTCHours())}:${pad(localDate.getUTCMinutes())}:${pad(localDate.getUTCSeconds())}`,
         tzBadge: `UTC${sign}`
       };
     }
@@ -2034,7 +2035,9 @@
       }
 
       listEl.innerHTML = passes.slice(0, 26).map((p, idx) => {
+        const tRise = formatLocalTimeRu(p.riseMs, pinState.lon, pinState.lat);
         const tMax = formatLocalTimeRu(p.maxMs, pinState.lon, pinState.lat);
+        const tSet = formatLocalTimeRu(p.setMs, pinState.lon, pinState.lat);
         const pName = dispSatName(p.name);
         const i18n = window.OrbitaI18n;
         const maxComp = i18n ? i18n.compass(p.maxCompass) : p.maxCompass;
@@ -2067,7 +2070,7 @@
               ${wBadge}
             </div>
             <div class="pin-row-meta">
-              ${en ? "Max el." : "Макс. высота"} <strong>${p.maxEl}° (${maxComp})</strong> · ${riseComp} → ${setComp} · ${p.durationMin} ${en ? "min" : "мин"} · ${en ? "mag" : "блеск"} <strong>${p.mag.toFixed(1)}m</strong>${eclTxt}
+              ${tRise.hhmm}–${tSet.hhmm} (${p.durationMin} ${en ? "min" : "мин"}) · ${en ? "Max el." : "Макс."} <strong>${p.maxEl}° (${maxComp})</strong> · ${riseComp} → ${setComp} · ${en ? "mag" : "блеск"} <strong>${p.mag.toFixed(1)}m</strong>${eclTxt}
               ${appHint ? `<br/><span style="color:#d8e9ff;"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${appColor};box-shadow:0 0 6px ${appColor};margin-right:5px;vertical-align:middle;"></i>${appHint}</span>` : ""}
             </div>
           </div>
@@ -2082,23 +2085,42 @@
           const chosenName = dispSatName(chosen.name);
           renderPasses7dList();
 
-          // Show trajectory arc on Starry Sky Dome & offer 1-click time jump!
+          // Show trajectory arc on Starry Sky Dome & offer 1-click time jump + live pass clock!
           if (skyDome) {
             skyDome.activePass = chosen;
             setPanelOpen(inspector, false, "block");
             setPanelOpen(skyDomeCard, true, "flex");
+            const tRise = formatLocalTimeRu(chosen.riseMs, pinState.lon, pinState.lat);
             const tMax = formatLocalTimeRu(chosen.maxMs, pinState.lon, pinState.lat);
+            const tSet = formatLocalTimeRu(chosen.setMs, pinState.lon, pinState.lat);
             const banner = document.getElementById("sky-dome-pass-banner");
             banner.style.display = "flex";
             banner.innerHTML = en
               ? `
-                <span>Arc: <strong>${escapeHtml(chosenName)}</strong> (${tMax.dayLabel} ${tMax.hhmm}, max ${chosen.maxEl}°)</span>
-                <button class="pin-mini-btn js-jump-pass-time">⏱ Watch pass</button>
+                <div class="sky-dome-pass-top">
+                  <span>Arc: <strong>${escapeHtml(chosenName)}</strong> (${tMax.dayLabel}, max ${chosen.maxEl}°)</span>
+                  <button class="pin-mini-btn js-jump-pass-time">⏱ Watch pass</button>
+                </div>
+                <div class="sky-dome-pass-times">Rise ${tRise.hhmmss} → Peak ${tMax.hhmmss} → Set ${tSet.hhmmss} (${tMax.tzBadge})</div>
+                <div class="sky-dome-pass-live">
+                  <span id="sky-dome-pass-clock">🕒 —</span>
+                  <span id="sky-dome-pass-pos">—</span>
+                </div>
+                <div class="sky-dome-pass-bar"><div id="sky-dome-pass-fill" class="sky-dome-pass-fill"></div></div>
               `
               : `
-                <span>Дуга: <strong>${escapeHtml(chosenName)}</strong> (${tMax.dayLabel} ${tMax.hhmm}, макс. ${chosen.maxEl}°)</span>
-                <button class="pin-mini-btn js-jump-pass-time">⏱ Смотреть пролёт</button>
+                <div class="sky-dome-pass-top">
+                  <span>Дуга: <strong>${escapeHtml(chosenName)}</strong> (${tMax.dayLabel}, макс. ${chosen.maxEl}°)</span>
+                  <button class="pin-mini-btn js-jump-pass-time">⏱ Смотреть пролёт</button>
+                </div>
+                <div class="sky-dome-pass-times">Восход ${tRise.hhmmss} → Пик ${tMax.hhmmss} → Заход ${tSet.hhmmss} (${tMax.tzBadge})</div>
+                <div class="sky-dome-pass-live">
+                  <span id="sky-dome-pass-clock">🕒 —</span>
+                  <span id="sky-dome-pass-pos">—</span>
+                </div>
+                <div class="sky-dome-pass-bar"><div id="sky-dome-pass-fill" class="sky-dome-pass-fill"></div></div>
               `;
+            updateActivePassClockUI(chosen, pinState.lastScan);
             banner.querySelector(".js-jump-pass-time").addEventListener("click", () => {
               simTimeMs = chosen.riseMs;
               speedMult = 20.0;
@@ -2385,6 +2407,44 @@
 
     setTimeout(() => triggerTleSync(false), 450);
 
+    function updateActivePassClockUI(passObj, scan) {
+      if (!passObj) return;
+      const clockEl = document.getElementById("sky-dome-pass-clock");
+      const posEl = document.getElementById("sky-dome-pass-pos");
+      const fillEl = document.getElementById("sky-dome-pass-fill");
+      if (!clockEl || !posEl || !fillEl) return;
+
+      const en = isEn();
+      const tNow = formatLocalTimeRu(simTimeMs, pinState.lon, pinState.lat);
+      const durMs = Math.max(1000, passObj.setMs - passObj.riseMs);
+      const fmtDur = (ms) => {
+        const s = Math.max(0, Math.round(ms / 1000));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      };
+
+      clockEl.textContent = `🕒 ${tNow.hhmmss}`;
+      if (simTimeMs < passObj.riseMs) {
+        fillEl.style.width = "0%";
+        posEl.textContent = en ? `Starts in ${fmtDur(passObj.riseMs - simTimeMs)}` : `До восхода ${fmtDur(passObj.riseMs - simTimeMs)}`;
+      } else if (simTimeMs <= passObj.setMs) {
+        const pct = Math.min(100, Math.max(0, ((simTimeMs - passObj.riseMs) / durMs) * 100));
+        fillEl.style.width = `${pct.toFixed(1)}%`;
+        const hit = scan && scan.above ? scan.above.find((s) => s.index === passObj.satIdx) : null;
+        if (hit) {
+          posEl.textContent = en
+            ? `El ${Math.round(hit.elDeg)}° · ${hit.compass} (${fmtDur(simTimeMs - passObj.riseMs)} / ${fmtDur(durMs)})`
+            : `Выс. ${Math.round(hit.elDeg)}° · ${hit.compass} (${fmtDur(simTimeMs - passObj.riseMs)} / ${fmtDur(durMs)})`;
+        } else {
+          posEl.textContent = `${fmtDur(simTimeMs - passObj.riseMs)} / ${fmtDur(durMs)}`;
+        }
+      } else {
+        fillEl.style.width = "100%";
+        posEl.textContent = en ? "Pass ended" : "Пролёт завершён";
+      }
+    }
+
     const simClockEl = document.getElementById("sim-clock");
     let uiThrottle = 0;
     let pinThrottle = 0;
@@ -2419,6 +2479,7 @@
           const liveScan = window.ObserverSkyComm.scanOverheadNow(sys, pinState.lat, pinState.lon, jd);
           pinState.lastScan = liveScan;
           skyDome.render(liveScan, engine.selectedIdx);
+          if (skyDome.activePass) updateActivePassClockUI(skyDome.activePass, liveScan);
         }
         const d = new Date(simTimeMs);
         const pad = (n) => String(n).padStart(2, "0");

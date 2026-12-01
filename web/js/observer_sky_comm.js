@@ -1520,6 +1520,12 @@
         ctx.font = isLarge ? "bold 12px Rubik, sans-serif" : "bold 10.5px Rubik, sans-serif";
         ctx.fillText(isEnSky ? "Rise" : "Восход", pRise.x + 7, pRise.y - 5);
 
+        const last = arc[arc.length - 1];
+        const pSet = this._projectAzEl(last.azDeg, last.elDeg, cx, cy, R);
+        ctx.fillStyle = "#9ab8e0";
+        ctx.beginPath(); ctx.arc(pSet.x, pSet.y, isLarge ? 4.8 : 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText(isEnSky ? "Set" : "Заход", pSet.x + 7, pSet.y - 4);
+
         const pMax = this._projectAzEl(this.activePass.maxAz, this.activePass.maxEl, cx, cy, R);
         ctx.fillStyle = "#ffdf5d";
         ctx.beginPath(); ctx.arc(pMax.x, pMax.y, isLarge ? 6.2 : 5.2, 0, Math.PI * 2); ctx.fill();

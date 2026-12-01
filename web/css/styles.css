@@ -2047,16 +2047,56 @@ body.zen-mode .zen-toggle-btn:hover {
 }
 
 .sky-dome-pass-banner {
-  padding: 7px 10px;
+  padding: 8px 10px;
   border-radius: 10px;
   background: rgba(255, 218, 74, 0.14);
   border: 0.5px solid rgba(255, 220, 90, 0.42);
   font-size: 11.5px;
   color: #fff2b2;
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.sky-dome-pass-top {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.sky-dome-pass-times {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #ffe999;
+  opacity: 0.92;
+}
+
+.sky-dome-pass-live {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.sky-dome-pass-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.sky-dome-pass-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #7ef7b8, #ffdf5d, #ff8269);
+  transition: width 0.08s linear;
 }
 
 .sky-dome-legend {
