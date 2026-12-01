@@ -2160,6 +2160,27 @@
           ? scan.above.filter((s) => s.norad === 25544 || (s.sunlit && s.mag <= 4.5))
           : scan.above;
         document.getElementById("pin-now-count").textContent = `${listToShow.length} ${en ? "sats" : "КА"}`;
+        const wNow = (pinState.weather && pinState.weather.online)
+          ? (pinState.weather.getAtMs(simTimeMs) || pinState.weather.getAtMs(Date.now()))
+          : null;
+        const skyBlockedByClouds = !!(wNow && (wNow.eff >= 75 || wNow.precip >= 45));
+        const isDaylight = scan.sunElDeg >= -4.5;
+        let scopeNoteHtml = "";
+        if (pinState.scope === "visible" && listToShow.length > 0) {
+          if (isDaylight) {
+            scopeNoteHtml = `<div class="pin-sat-row" style="cursor:default; border-color:rgba(255,207,74,0.35); background:rgba(255,207,74,0.08);"><div class="pin-row-meta" style="color:#ffe8a3;">${
+              en
+                ? "☀️ Daytime sky — bright sunlit satellites are obscured by daylight right now (shown for reference)."
+                : "☀️ Светлое время суток — сейчас эти яркие КА днём глазом не видны (показаны для ориентира)."
+            }</div></div>`;
+          } else if (skyBlockedByClouds) {
+            scopeNoteHtml = `<div class="pin-sat-row" style="cursor:default; border-color:rgba(150,190,235,0.32); background:rgba(120,160,210,0.10);"><div class="pin-row-meta" style="color:#d6e6ff;">${
+              en
+                ? `☁️ Overcast (${wNow.eff}% clouds) — obscured from ground; showing bright sunlit satellites above the clouds.`
+                : `☁️ Пасмурно / туман (${wNow.eff}%) — с земли сейчас не видны; показаны яркие КА над облаками.`
+            }</div></div>`;
+          }
+        }
         const overEl = document.getElementById("pin-overhead-list");
         if (listToShow.length === 0) {
           overEl.innerHTML = `<div class="pin-sat-row"><div class="pin-row-meta">${
@@ -2172,10 +2193,12 @@
                   : "Сейчас над точкой (>25°) нет активных КА")
           }</div></div>`;
         } else {
-          overEl.innerHTML = listToShow.slice(0, 18).map((s) => {
+          overEl.innerHTML = scopeNoteHtml + listToShow.slice(0, 18).map((s) => {
             const flag = (COUNTRY_NAMES[s.country] || s.country).split(" ")[0];
             const visBadge = s.nakedEyeNow
-              ? `<span class="pin-row-badge eye">👁 ${en ? "Naked eye" : "Виден глазом"} (${s.mag.toFixed(1)}m)</span>`
+              ? (skyBlockedByClouds
+                  ? `<span class="pin-row-badge cloudy">☁️ ${en ? "Above clouds" : "За облаками"} (${s.mag.toFixed(1)}m)</span>`
+                  : `<span class="pin-row-badge eye">👁 ${en ? "Naked eye" : "Виден глазом"} (${s.mag.toFixed(1)}m)</span>`)
               : (s.sunlit
                   ? `<span class="pin-row-badge partly">☀️ ${en ? "Sunlit · el." : "Освещён · выс."} ${Math.round(s.elDeg)}°</span>`
                   : `<span class="pin-row-badge cloudy">🌑 ${en ? "In shadow · el." : "В тени · выс."} ${Math.round(s.elDeg)}°</span>`);

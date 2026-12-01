@@ -98,7 +98,7 @@
     pin_tab_comm: "📡 Comm & GNSS",
     pin_radar: "🌧 Cloud Radar ↗",
     pin_scope_now: "Overhead Now",
-    pin_scope_vis: "Naked-Eye Visible",
+    pin_scope_vis: "Bright & Sunlit",
     btn_skydome: "🌌 Starry Sky Dome (Compass & Stars)",
     pin_passes_h: "Bright Night Passes (7 days)",
     pin_clear_only: "Clear sky only",
