@@ -678,6 +678,11 @@
 
     function buildPinScopeSet() {
       if (currentTopView !== "pin" || !engine.userLocation) return null;
+      const addTracked = (s) => {
+        if (engine.selectedIdx >= 0) s.add(engine.selectedIdx);
+        if (skyDome && skyDome.activePass && skyDome.activePass.satIdx >= 0) s.add(skyDome.activePass.satIdx);
+        return s;
+      };
       if (pinState.tab === "comm") {
         const s = new Set();
         if (pinState.lastScan && pinState.lastScan.above) {
@@ -686,17 +691,17 @@
         if (engine.activeCommLinkIndices && engine.activeCommLinkIndices.length) {
           for (const idx of engine.activeCommLinkIndices) s.add(idx);
         }
-        return s;
+        return addTracked(s);
       }
       if (!pinState.lastScan) return null;
       if (pinState.scope === "visible") {
-        return new Set(
+        return addTracked(new Set(
           pinState.lastScan.above
             .filter((x) => x.norad === 25544 || (x.sunlit && x.mag <= 4.5))
             .map((x) => x.index)
-        );
+        ));
       }
-      return new Set(pinState.lastScan.above.map((x) => x.index));
+      return addTracked(new Set(pinState.lastScan.above.map((x) => x.index)));
     }
 
     function matchesPinScope(i, overheadSet) {
@@ -2461,6 +2466,11 @@
                 <div class="sky-dome-pass-bar"><div id="sky-dome-pass-fill" class="sky-dome-pass-fill"></div></div>
               `;
             updateActivePassClockUI(chosen, pinState.lastScan);
+            if (!pinState.lastScan) {
+              const jdNow = window.OrbitalMath.msToJulianDate(simTimeMs);
+              pinState.lastScan = window.ObserverSkyComm.scanOverheadNow(sys, pinState.lat, pinState.lon, jdNow, chosen.satIdx);
+            }
+            skyDome.render(pinState.lastScan, chosen.satIdx);
             banner.querySelector(".js-jump-pass-time").addEventListener("click", () => {
               simTimeMs = chosen.riseMs;
               speedMult = 20.0;
@@ -2468,7 +2478,11 @@
               forcePropagateOnce = true;
               playBtn.textContent = "❚❚";
               document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", b.dataset.speed === "20"));
+              const jdRise = window.OrbitalMath.msToJulianDate(simTimeMs);
+              sys.propagateAll(jdRise);
+              engine.positionsDirty = true;
               selectSatellite(chosen.satIdx, false, false);
+              updateLivePinUI();
               showToast(isEn()
                 ? `⏱ Jumped to ${chosenName} rise (20× speed)`
                 : `⏱ Перенесено на восход ${chosenName} (скорость 20×)`);
@@ -2482,7 +2496,8 @@
       if (currentTopView !== "pin" || !engine.userLocation || !window.ObserverSkyComm) return;
       const en = isEn();
       const jd = window.OrbitalMath.msToJulianDate(simTimeMs);
-      const scan = window.ObserverSkyComm.scanOverheadNow(sys, pinState.lat, pinState.lon, jd);
+      const trackedIdx = (skyDome && skyDome.activePass && skyDome.activePass.satIdx >= 0) ? skyDome.activePass.satIdx : engine.selectedIdx;
+      const scan = window.ObserverSkyComm.scanOverheadNow(sys, pinState.lat, pinState.lon, jd, trackedIdx);
       pinState.lastScan = scan;
 
       applyFilters(true);
@@ -3030,7 +3045,8 @@
         if (selState) updateInspectorLive(selState);
         if (currentTopView === "pin" && pinState.tab === "sky" && skyDome && skyDomeCard.classList.contains("open") && pinState.lastScan) {
           // Smooth 15 FPS updates on the Starry Sky Dome when time-warping!
-          const liveScan = window.ObserverSkyComm.scanOverheadNow(sys, pinState.lat, pinState.lon, jd);
+          const trackedIdx = (skyDome.activePass && skyDome.activePass.satIdx >= 0) ? skyDome.activePass.satIdx : engine.selectedIdx;
+          const liveScan = window.ObserverSkyComm.scanOverheadNow(sys, pinState.lat, pinState.lon, jd, trackedIdx);
           pinState.lastScan = liveScan;
           skyDome.render(liveScan, engine.selectedIdx);
           if (skyDome.activePass) updateActivePassClockUI(skyDome.activePass, liveScan);

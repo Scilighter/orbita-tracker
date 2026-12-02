@@ -763,7 +763,7 @@
   // 7. LIVE OVERHEAD SCANNER ("Что прямо сейчас летит высоко надо мной?")
   //    Cuts off the low urban horizon band (<25°) blocked by buildings, trees & light pollution!
   // ===========================================================================
-  function scanOverheadNow(sys, latDeg, lonDeg, jd) {
+  function scanOverheadNow(sys, latDeg, lonDeg, jd, trackedSatIdx = -1) {
     const isMoon = sys.bodyId === "moon";
     const bodyR = sys.bodyRadiusKm || window.OrbitalMath.R_EARTH_KM;
     const spinRad = sys.getBodyRotationRad ? sys.getBodyRotationRad(jd) : window.OrbitalMath.gmstFromJd(jd);
@@ -775,6 +775,7 @@
 
     const pos = sys.positions;
     const above = [];
+    let trackedSat = null;
 
     for (let i = 0; i < sys.count; i++) {
       const p3 = i * 3;
@@ -782,8 +783,9 @@
       if (sx * frame.up[0] + sy * frame.up[1] + sz * frame.up[2] <= 1.001) continue;
 
       const ae = satToAzEl(frame, sx, sy, sz, bodyR);
+      const isTracked = i === trackedSatIdx;
       const minPracticalEl = isMoon ? 5.0 : (sys.norad[i] === 25544 ? 15.0 : 25.0);
-      if (ae.elDeg < minPracticalEl) continue;
+      if (ae.elDeg < minPracticalEl && !(isTracked && ae.elDeg > 0.0)) continue;
 
       const sunlit = isSatSunlit(sx, sy, sz, sunDir);
       const visInfo = estimateVisualMag(sys, i, ae.slantKm, ae.elDeg);
@@ -791,7 +793,7 @@
       const altKm = Math.round((Math.hypot(sx, sy, sz) - 1.0) * bodyR);
       const appearance = describeVisualAppearance(sys, i, visInfo.mag, sunlit);
 
-      above.push({
+      const rec = {
         index: i,
         norad: sys.norad[i],
         name: window.OrbitaI18n ? window.OrbitaI18n.satName(sys.names[i]) : sys.names[i],
@@ -809,7 +811,9 @@
         mag: visInfo.mag,
         angArcSec: visInfo.angArcSec,
         appearance
-      });
+      };
+      if (isTracked) trackedSat = rec;
+      if (ae.elDeg >= minPracticalEl) above.push(rec);
     }
 
     // Sort: ISS first, then naked-eye visible & brightest, then highest elevation!
@@ -827,7 +831,8 @@
       sunElDeg: sunAzEl.elDeg,
       sunAzDeg: sunAzEl.azDeg,
       isObserverDark,
-      above
+      above,
+      trackedSat
     };
   }
 
@@ -1543,15 +1548,20 @@
 
       // 5. Draw ONLY Genuinely Visible Overhead Satellites (unless showDimShadowed is toggled on!)
       this.screenDots = [];
-      const list = scanData.above;
+      const list = scanData.above.slice();
+      if (scanData.trackedSat && !list.some((s) => s.index === scanData.trackedSat.index)) {
+        list.push(scanData.trackedSat);
+      }
       let shownOnDome = 0;
+      const passSatIdx = this.activePass ? this.activePass.satIdx : -1;
       for (let i = list.length - 1; i >= 0; i--) {
         const sat = list[i];
         const isIss = sat.norad === 25544;
+        const isPassSat = passSatIdx >= 0 && sat.index === passSatIdx;
         const isSel = sat.index === selectedIdx;
         const isBrightSunlit = sat.sunlit && sat.mag <= 4.5 && sat.elDeg >= 22.0;
 
-        if (!this.showDimShadowed && !isIss && !isSel && !isBrightSunlit) {
+        if (!this.showDimShadowed && !isIss && !isPassSat && !isSel && !isBrightSunlit) {
           continue;
         }
         shownOnDome++;
@@ -1560,13 +1570,13 @@
         let col = sat.sunlit ? (sat.appearance?.colorHex || "#7ceeff") : "rgba(145, 168, 205, 0.52)";
         let rad = isBrightSunlit ? (isLarge ? 4.4 : 3.6) : (isLarge ? 2.8 : 2.2);
         if (sat.group === "buro1440") { col = "#00f0ff"; rad = isLarge ? 4.8 : 4.0; }
-        if (isIss) { col = "#ffe159"; rad = isLarge ? 6.8 : 5.8; }
+        if (isIss || isPassSat) { col = "#ffe159"; rad = isLarge ? 6.8 : 5.8; }
         if (isSel) { rad = Math.max(rad, isLarge ? 6.4 : 5.4); }
 
-        if (isIss || isSel || isBrightSunlit) {
+        if (isIss || isPassSat || isSel || isBrightSunlit) {
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, rad + (isLarge ? 5.5 : 4.2), 0, Math.PI * 2);
-          ctx.fillStyle = isIss ? "rgba(255, 220, 72, 0.30)" : "rgba(0, 229, 255, 0.22)";
+          ctx.fillStyle = (isIss || isPassSat) ? "rgba(255, 220, 72, 0.34)" : "rgba(0, 229, 255, 0.22)";
           ctx.fill();
         }
 
@@ -1575,16 +1585,16 @@
         ctx.fillStyle = col;
         ctx.fill();
 
-        if (isSel) {
-          ctx.strokeStyle = "#ffffff";
-          ctx.lineWidth = 1.6;
+        if (isSel || isPassSat) {
+          ctx.strokeStyle = isPassSat ? "#ffdf5d" : "#ffffff";
+          ctx.lineWidth = isPassSat ? 2.0 : 1.6;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, rad + 3.8, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        if (isIss || isSel || (isBrightSunlit && sat.mag < 3.4)) {
-          ctx.fillStyle = "#ffffff";
+        if (isIss || isPassSat || isSel || (isBrightSunlit && sat.mag < 3.4)) {
+          ctx.fillStyle = isPassSat ? "#ffeb85" : "#ffffff";
           ctx.font = isLarge ? "600 12.5px Rubik, sans-serif" : "600 10.5px Rubik, sans-serif";
           ctx.fillText(isIss ? (isEnSky ? "ISS" : "МКС") : sat.name.slice(0, 16), pt.x + rad + 5, pt.y - 2);
         }
