@@ -2338,7 +2338,7 @@
 
       // PASS 2B: GROUND CENTERS (Blinking WebGL beacons from orbit -> 3D miniature buildings on close zoom!)
       if (
-        !isMoonMode &&
+        this.activeBody === "earth" &&
         !this.bodyTransition &&
         this.layers.groundCenters &&
         this.groundCenters.length > 0

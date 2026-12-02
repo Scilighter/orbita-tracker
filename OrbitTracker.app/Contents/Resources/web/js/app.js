@@ -104,6 +104,8 @@
     let visibleIndices = [];
     let deferredInstallPrompt = null;
     let toastTimer = null;
+    let activeGroundCenter = null;
+    let activeGcPhotoView = "ext";
 
     // Pin Observer ("Моя точка · Небо и Связь") state — defaults to Saint Petersburg!
     const pinState = {
@@ -899,7 +901,7 @@
 
       // 3. Dedicated Ground Control Centers & ITU dropdown pill
       if (Array.isArray(window.GROUND_CENTERS) && window.GROUND_CENTERS.length > 0) {
-        const gcActive = typeof activeGroundCenter !== "undefined" && activeGroundCenter;
+        const gcActive = activeGroundCenter;
         const btn = document.createElement("button");
         btn.className = `chip glass-pill js-filter-group-btn ${gcActive ? "active" : ""} ${openFilterGroupId === "__centers" ? "menu-open" : ""}`;
         const gcTitle = en ? "🏛 MCCs & ITU" : "🏛 ЦУПы и МСЭ";
@@ -2735,9 +2737,6 @@
     const gcRegDetails = document.getElementById("gc-reg-details");
     const gcRegSummary = document.getElementById("gc-reg-summary");
     const gcRegBody = document.getElementById("gc-reg-body");
-
-    let activeGroundCenter = null;
-    let activeGcPhotoView = "ext";
 
     engine.setGroundCenters(groundCentersList);
 
