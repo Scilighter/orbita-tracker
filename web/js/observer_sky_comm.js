@@ -198,13 +198,27 @@
     return { azDeg, elDeg };
   }
 
-  function isSatSunlit(sx, sy, sz, sunDir) {
+  /** Conical umbra shadow test (accounts for finite 0.2666° solar angular radius + 18 km Earth atmospheric absorption) */
+  const TAN_SUN_ANGULAR_RADIUS = 695700.0 / 149597870.7; // 0.00465047 rad
+
+  function isSatSunlit(sx, sy, sz, sunDir, isAirlessBody = false) {
     const proj = sx * sunDir[0] + sy * sunDir[1] + sz * sunDir[2];
     if (proj >= 0.0) return true;
     const rx = sx - sunDir[0] * proj;
     const ry = sy - sunDir[1] * proj;
     const rz = sz - sunDir[2] * proj;
-    return (rx * rx + ry * ry + rz * rz) > 1.008; // outside Earth umbra + dense lower atmosphere
+    const depthBehind = -proj; // in body radii
+    const limbR = isAirlessBody ? 1.0 : (1.0 + 18.0 / 6378.137);
+    const umbraR = Math.max(0.0, limbR - depthBehind * TAN_SUN_ANGULAR_RADIUS);
+    return (rx * rx + ry * ry + rz * rz) > umbraR * umbraR;
+  }
+
+  /** Compute solar phase angle phi (rad, 0 = full illumination, pi = backlit) between Sat->Sun and Sat->Observer */
+  function computeSolarPhaseRad(frameUp, sx, sy, sz, sunDir) {
+    const ox = frameUp[0] - sx, oy = frameUp[1] - sy, oz = frameUp[2] - sz;
+    const oLen = Math.hypot(ox, oy, oz) || 1.0;
+    const cosPhi = (ox * sunDir[0] + oy * sunDir[1] + oz * sunDir[2]) / oLen;
+    return Math.acos(Math.max(-1.0, Math.min(1.0, cosPhi)));
   }
 
   function azimuthToCompassRu(azDeg) {
@@ -220,22 +234,22 @@
     const g = sys.groupKeys[i];
     const m = sys.modelKeys[i];
     if (isEn) {
-      if (sys.norad[i] === 25544) return "Crewed Orbital Space Station (445 t)";
+      if (sys.norad[i] === 25544) return "Crewed Orbital Space Station (~420–450 t)";
       if (g === "stations") return "Orbital Space Station";
       if (g === "buro1440") return "LEO Broadband 5G NTN · Buro 1440";
       if (g === "starlink") return "LEO Broadband · SpaceX Starlink";
-      if (g === "oneweb") return "Polar Broadband · OneWeb";
+      if (g === "oneweb") return "Polar Broadband · Eutelsat OneWeb";
       if (g === "gnss") return sys.countries[i] === "RU" ? "GLONASS Navigation" : "GNSS Navigation Satellite";
       if (m === "telescope") return "Space Telescope / Optical EO";
       if (g === "russia_gov") return sys.orbitClass[i] === 3 ? "Highly Elliptical Weather (Arktika-M / HEO)" : "Russian EO / Comms / Weather";
       if (sys.orbitClass[i] === 2) return "Geostationary Comms Satellite (35,786 km)";
       return "Communications / Earth Observation Satellite";
     }
-    if (sys.norad[i] === 25544) return "Пилотируемая орбитальная станция (445 т)";
+    if (sys.norad[i] === 25544) return "Пилотируемая орбитальная станция (~420–450 т)";
     if (g === "stations") return "Орбитальная станция";
     if (g === "buro1440") return "Низкоорбитальный ШПД 5G NTN · Бюро 1440";
     if (g === "starlink") return "Низкоорбитальный интернет Starlink";
-    if (g === "oneweb") return "Полярная связь OneWeb";
+    if (g === "oneweb") return "Полярная связь Eutelsat OneWeb";
     if (g === "gnss") return sys.countries[i] === "RU" ? "Навигация ГЛОНАСС" : "Навигационный спутник GNSS";
     if (m === "telescope") return "Космический телескоп / оптика ДЗЗ";
     if (g === "russia_gov") return sys.orbitClass[i] === 3 ? "Высокоэллиптический КА («Арктика-М» / ВЭО)" : "Российский КА ДЗЗ / связи / метео";
@@ -243,27 +257,42 @@
     return "Космический аппарат связи / ДЗЗ";
   }
 
-  /** Estimate apparent visual magnitude (lower = brighter; ISS reaches -3.8m, naked eye limit ~ +4.5m in city / +6.0m rural) */
-  function estimateVisualMag(sys, idx, slantKm, elDeg) {
+  /** Estimate apparent visual magnitude using Lambertian diffuse-sphere phase function (Heavens-Above / Molczan)
+   *  and Kasten & Young (1989) atmospheric airmass extinction.
+   *  stdMag1000 is calibrated at 1,000 km range & 90° quadrature phase angle (phi = pi/2).
+   */
+  function estimateVisualMag(sys, idx, slantKm, elDeg, phaseRad = Math.PI * 0.5) {
     const nid = sys.norad[idx];
     const mdl = sys.modelKeys[idx];
     const grp = sys.groupKeys[idx];
-    let stdMag1000 = 4.6; // standard magnitude at 1000 km range
+    let stdMag1000 = 5.0;
     let physSizeM = 4.5;
-    if (nid === 25544) { stdMag1000 = -1.9; physSizeM = 109.0; }
-    else if (grp === "stations") { stdMag1000 = -0.6; physSizeM = 55.0; }
-    else if (nid === 20580 || mdl === "telescope") { stdMag1000 = 1.9; physSizeM = 13.2; }
-    else if (grp === "russia_gov") { stdMag1000 = 2.6; physSizeM = 10.5; }
-    else if (grp === "buro1440") { stdMag1000 = 3.2; physSizeM = 7.5; }
-    else if (grp === "starlink") { stdMag1000 = 3.9; physSizeM = 8.0; }
-    else if (grp === "oneweb") { stdMag1000 = 4.8; physSizeM = 5.2; }
+    if (nid === 25544) { stdMag1000 = -1.3; physSizeM = 109.0; }
+    else if (grp === "stations") { stdMag1000 = -0.2; physSizeM = 55.0; }
+    else if (nid === 20580 || mdl === "telescope") { stdMag1000 = 2.0; physSizeM = 13.2; }
+    else if (grp === "russia_gov") { stdMag1000 = 2.8; physSizeM = 10.5; }
+    else if (grp === "buro1440") { stdMag1000 = 3.5; physSizeM = 7.5; }
+    else if (grp === "starlink") { stdMag1000 = 4.5; physSizeM = 8.0; }
+    else if (grp === "oneweb") { stdMag1000 = 5.2; physSizeM = 5.2; }
     else if (sys.orbitClass[idx] >= 1) { stdMag1000 = 7.5; physSizeM = 18.0; }
 
-    // Distance modulus + atmospheric extinction at low elevation
+    // 1. Inverse-square distance modulus relative to 1,000 km
     const distTerm = 5.0 * Math.log10(Math.max(180.0, slantKm) / 1000.0);
-    const airmass = 1.0 / Math.max(0.12, Math.sin(Math.max(5.0, elDeg) * DEG2RAD));
-    const ext = 0.18 * (airmass - 1.0);
-    const mag = stdMag1000 + distTerm + ext;
+
+    // 2. Lambertian diffuse sphere phase function normalized to quadrature (phi = 90 deg -> 0.0 mag)
+    const phi = Math.max(0.0, Math.min(Math.PI, phaseRad));
+    const lambertPiPhi = Math.sin(phi) + (Math.PI - phi) * Math.cos(phi); // = 1.0 at phi = pi/2, = pi at phi = 0
+    const phaseTerm = -2.5 * Math.log10(Math.max(0.015, lambertPiPhi));
+
+    // 3. Kasten & Young (1989) atmospheric airmass extinction (k_V = 0.18 mag/airmass; 0 on airless Moon)
+    let ext = 0.0;
+    if (sys.bodyId !== "moon") {
+      const h = Math.max(0.5, elDeg);
+      const airmass = 1.0 / (Math.sin(h * DEG2RAD) + 0.50572 * Math.pow(h + 6.07995, -1.6364));
+      ext = 0.18 * Math.max(0.0, airmass - 1.0);
+    }
+
+    const mag = stdMag1000 + distTerm + phaseTerm + ext;
     const angArcSec = (physSizeM / (Math.max(180.0, slantKm) * 1000.0)) * 206265.0;
     return { mag, angArcSec, physSizeM };
   }
@@ -787,8 +816,9 @@
       const minPracticalEl = isMoon ? 5.0 : (sys.norad[i] === 25544 ? 15.0 : 25.0);
       if (ae.elDeg < minPracticalEl && !(isTracked && ae.elDeg > 0.0)) continue;
 
-      const sunlit = isSatSunlit(sx, sy, sz, sunDir);
-      const visInfo = estimateVisualMag(sys, i, ae.slantKm, ae.elDeg);
+      const sunlit = isSatSunlit(sx, sy, sz, sunDir, isMoon);
+      const phaseRad = computeSolarPhaseRad(frame.up, sx, sy, sz, sunDir);
+      const visInfo = estimateVisualMag(sys, i, ae.slantKm, ae.elDeg, phaseRad);
       const nakedEyeNow = isObserverDark && sunlit && (isMoon ? true : visInfo.mag <= 4.5);
       const altKm = Math.round((Math.hypot(sx, sy, sz) - 1.0) * bodyR);
       const appearance = describeVisualAppearance(sys, i, visInfo.mag, sunlit);
@@ -986,6 +1016,7 @@
 
     let riseMs = null, setMs = null, maxMs = baseMs + sBest * stepMs;
     let maxEl = -90, maxAz = 0, riseAz = 0, setAz = 0, maxSlantKm = 1000;
+    let maxPhaseRad = Math.PI * 0.5;
     let maxSunEl = 90;
     let eclipseEntryPt = null;
     let prevSunlit = null;
@@ -1002,7 +1033,7 @@
       const ae = satToAzEl(fr, tmp[0], tmp[1], tmp[2]);
       if (ae.elDeg < 15.0) continue;
 
-      const sunlit = isSatSunlit(tmp[0], tmp[1], tmp[2], sd);
+      const sunlit = isSatSunlit(tmp[0], tmp[1], tmp[2], sd, false);
       if (riseMs === null) { riseMs = ms; riseAz = ae.azDeg; }
       setMs = ms; setAz = ae.azDeg;
 
@@ -1013,6 +1044,7 @@
           maxAz = ae.azDeg;
           maxMs = ms;
           maxSlantKm = ae.slantKm;
+          maxPhaseRad = computeSolarPhaseRad(fr.up, tmp[0], tmp[1], tmp[2], sd);
           maxSunEl = sunEl;
         }
       }
@@ -1024,7 +1056,7 @@
     }
 
     if (sunlitSamples < 3 || maxEl < 25.0 || maxSunEl > -9.0 || !riseMs || !setMs) return;
-    const vis = estimateVisualMag(sys, satIdx, maxSlantKm, maxEl);
+    const vis = estimateVisualMag(sys, satIdx, maxSlantKm, maxEl, maxPhaseRad);
     if (vis.mag > 4.2) return; // Keep genuinely naked-eye visible passes!
     const appearance = describeVisualAppearance(sys, satIdx, vis.mag, true);
 
@@ -1120,7 +1152,7 @@
     const buckets = {
       buro1440: { count: 0, minSlantKm: Infinity, maxEl: 0, indices: [], procDelayMs: 14 },
       starlink: { count: 0, minSlantKm: Infinity, maxEl: 0, indices: [], procDelayMs: 18 },
-      oneweb:   { count: 0, minSlantKm: Infinity, maxEl: 0, indices: [], procDelayMs: 22 },
+      oneweb:   { count: 0, minSlantKm: Infinity, maxEl: 0, indices: [], procDelayMs: 32 },
       geo:      { count: 0, minSlantKm: Infinity, maxEl: 0, indices: [], procDelayMs: 45 },
       heo_ru:   { count: 0, minSlantKm: Infinity, maxEl: 0, indices: [], procDelayMs: 38 },
       glonass:  { count: 0, minSlantKm: Infinity, maxEl: 0, indices: [] },
@@ -1132,7 +1164,7 @@
       const sx = pos[p3], sy = pos[p3 + 1], sz = pos[p3 + 2];
       if (sx * frame.up[0] + sy * frame.up[1] + sz * frame.up[2] <= 1.001) continue;
       const ae = satToAzEl(frame, sx, sy, sz);
-      if (ae.elDeg < 10.0) continue; // Minimum practical RF elevation mask
+      if (ae.elDeg < 8.0) continue; // Minimum practical RF elevation mask (matches GEO 8° mask in 24h timeline!)
 
       const grp = sys.groupKeys[i];
       const oCls = sys.orbitClass[i];
@@ -1178,11 +1210,13 @@
       ? invertSymmetric4x4Trace(buckets.gnssAll.vectors)
       : null;
 
+    // 2D horizontal 1-sigma RMS = HDOP * UERE (dual-frequency L1/L5 multi-GNSS UERE ~1.5 m; <6 sats ~2.5 m)
+    const uereM = buckets.gnssAll.vectors.length >= 6 ? 1.5 : 2.5;
     return {
       frame,
       buckets,
       dop,
-      estPosAccuracyM: dop ? +(dop.pdop * 0.85).toFixed(1) : null
+      estPosAccuracyM: dop ? +(dop.hdop * uereM).toFixed(1) : null
     };
   }
 
@@ -1736,6 +1770,10 @@
     BRIGHT_STARS,
     buildObserverFrame,
     satToAzEl,
+    isSatSunlit,
+    computeSolarPhaseRad,
+    estimateVisualMag,
+    invertSymmetric4x4Trace,
     azimuthToCompassRu,
     canSatelliteEverPassOver,
     scanOverheadNow,

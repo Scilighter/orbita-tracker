@@ -495,30 +495,30 @@
   const EN_DOSSIERS = {
     stations: {
       title: "Orbital Space Stations (ISS & Tiangong)",
-      meta: "International / China · since 1998 · ~400 km (LEO)",
-      summary: "Humanity's permanently crewed orbital laboratories. The ISS (445 t, since 1998) unites 15 partner nations; China's Tiangong (since 2021) is a modern modular orbital station.",
-      diff: "Thanks to their low orbit and massive solar arrays, stations are the brightest artificial objects in the night sky — brighter than Venus.",
+      meta: "International (15 nations) / China · since 1998 · ~385–423 km (LEO)",
+      summary: "Humanity's two permanently crewed orbital laboratories. The ISS (~420–450 t, since 1998) unites Russia, the US, Europe, Japan and Canada; China's Tiangong (~66–100 t, since 2021) is CMSA's modular station.",
+      diff: "Low altitude and massive solar arrays make them the brightest artificial objects in the night sky (ISS reaches −3.8m, rivaling Venus).",
       wikiUrl: "https://en.wikipedia.org/wiki/International_Space_Station"
     },
     country_US: {
       title: "🇺🇸 United States Orbital Fleet",
-      meta: "USA · since 1958 · LEO / MEO / GEO",
-      summary: "The world's largest fleet (>75% of all active satellites), led by SpaceX Starlink and Amazon Kuiper mega-constellations, GPS navigation, Planet Labs / Spire EO and NASA science missions.",
+      meta: "USA · since 1958 · #1 globally · LEO / MEO / GEO",
+      summary: "The world's largest fleet (~65–70% of all active satellites), led by SpaceX Starlink (consumer & enterprise broadband in 100+ countries) and Amazon Kuiper, free global GPS navigation, Planet Labs / Spire EO and NASA science missions.",
       diff: "Reusable Falcon 9 rockets enabled deploying dozens of satellites per launch at unprecedented cadence.",
       wikiUrl: "https://en.wikipedia.org/wiki/Space_program_of_the_United_States"
     },
     country_GB: {
       title: "🇬🇧 United Kingdom Fleet",
-      meta: "UK · since 1962 · mostly 1,200 km (LEO)",
-      summary: "Second-largest fleet globally, driven by London-headquartered OneWeb polar broadband satellites alongside Inmarsat maritime/aviation comms and Surrey smallsats.",
-      diff: "High concentration in 1,200 km polar orbits provides full Arctic and Antarctic broadband coverage.",
+      meta: "UK · since 1962 · #3 globally · mostly 1,200 km (LEO)",
+      summary: "Anchored by London-headquartered Eutelsat OneWeb (~630+ active polar broadband satellites; merged with France's Eutelsat in 2023 while the UK government kept a national-security 'golden share'), plus Inmarsat maritime/aviation comms and Surrey smallsats.",
+      diff: "Who can use it: unlike Starlink, OneWeb operates B2B/B2G — serving telecom carriers, aviation, maritime, energy and government users (including full polar coverage), not direct retail consumers.",
       wikiUrl: "https://en.wikipedia.org/wiki/OneWeb"
     },
     country_CN: {
       title: "🇨🇳 China Orbital Fleet",
-      meta: "China · since 1970 · LEO / MEO / GEO",
-      summary: "Fastest-growing national fleet: Tiangong space station, global BeiDou-3 navigation, Qianfan (G60) & Guowang broadband mega-constellations, and hundreds of Yaogan/Gaofen EO satellites.",
-      diff: "The only country operating a completely independent full stack: crewed station, global GNSS and LEO broadband.",
+      meta: "China · since 1970 · #2 globally · LEO / MEO / GEO",
+      summary: "The world's second-largest and fastest-growing national fleet (>1,000 active satellites): Tiangong space station, free global BeiDou-3 navigation, Qianfan (G60) & Guowang LEO broadband constellations, and hundreds of Yaogan/Gaofen/Jilin EO satellites.",
+      diff: "Operates a fully independent full stack: crewed station, global GNSS, lunar relay satellites and LEO broadband.",
       wikiUrl: "https://en.wikipedia.org/wiki/Chinese_space_program"
     },
     russia_all: {
@@ -572,23 +572,23 @@
     },
     buro1440: {
       title: "⚡ Buro 1440 (Rassvet)",
-      meta: "Russia · since 2023 · ~500–800 km (LEO)",
-      summary: "Russian low-Earth-orbit low-latency broadband constellation (Russia's counterpart to Starlink). Following Rassvet-1 (2023) and Rassvet-2 (2024), production Rassvet-3 clusters are deploying.",
-      diff: "First Russian constellation to demonstrate >10 Gbps optical laser inter-satellite links and direct 5G NTN connectivity.",
+      meta: "Russia (ICS Holding) · since 2023 · ~500–800 km (LEO)",
+      summary: "Private Russian low-latency LEO broadband system built for remote regions of Russia, aviation, maritime, railways and telecom operators. Following test missions Rassvet-1 (2023) and Rassvet-2 (2024), batch production launches began in 2026 ahead of commercial service in 2027.",
+      diff: "First Russian constellation to demonstrate 10 Gbps optical laser inter-satellite links up to 1,000 km and direct 5G NTN connectivity.",
       wikiUrl: "https://en.wikipedia.org/wiki/Bureau_1440"
     },
     starlink: {
       title: "🛰️ SpaceX Starlink",
-      meta: "USA (SpaceX) · since 2019 · ~530–570 km (LEO)",
-      summary: "The largest satellite constellation in history — thousands of LEO satellites delivering 100–300 Mbps broadband (~25–40 ms ping) worldwide, including ships and airliners.",
-      diff: "Uses optical laser crosslinks and flat-pack launches of 20–60 sats per Falcon 9; newer units support Direct-to-Cell to standard smartphones.",
+      meta: "USA (SpaceX) · since 2019 · ~485–570 km (LEO)",
+      summary: "The largest satellite constellation in history — thousands of LEO satellites available directly to consumers, enterprises, airlines and ships in 100+ countries (not licensed in Russia).",
+      diff: "Delivers 100–300 Mbps at ~25–40 ms latency using optical laser crosslinks; newer units add Direct-to-Cell for standard 4G/LTE smartphones.",
       wikiUrl: "https://en.wikipedia.org/wiki/Starlink"
     },
     oneweb: {
       title: "🌐 Eutelsat OneWeb",
-      meta: "UK / France · since 2019 · 1,200 km (LEO)",
-      summary: "Global 630+ satellite broadband network focused on enterprise, cellular backhaul, aviation, maritime and Arctic connectivity.",
-      diff: "Orbits twice as high as Starlink (1,200 km polar planes), achieving full global coverage with 10× fewer satellites.",
+      meta: "UK / France (Eutelsat Group) · since 2019 · 1,200 km (LEO)",
+      summary: "Global polar LEO broadband network (~630+ active spacecraft built with Airbus). Merged with France's Eutelsat in 2023 while the UK government kept a golden share. Sold B2B/B2G to carriers, aviation, maritime, governments and Arctic users (not direct retail).",
+      diff: "Orbits twice as high as Starlink (1,200 km in 12 polar planes ~87.9°), achieving global pole-to-pole coverage with ~10× fewer satellites (~55–70 ms ping).",
       wikiUrl: "https://en.wikipedia.org/wiki/OneWeb"
     },
     op_qianfan: {
@@ -733,7 +733,7 @@
     },
     moon_relay: {
       title: "📡 Lunar Communications Relay (Queqiao-2)",
-      meta: "China (CNSA) · frozen elliptical orbit 300 × 16,000 km",
+      meta: "China (CNSA) · frozen elliptical orbit 254 × 15,772 km (24h period)",
       summary: "Why have comms satellites around an uninhabited Moon? The Moon is tidally locked, so Earth is never visible from the lunar Far Side or deep South Pole craters — direct radio contact is impossible. Queqiao-2 and Tiandu-1/2 relay commands, photos and telemetry between robotic landers/rovers (Chang'e-6/7/8) and Earth.",
       diff: "Their 24-hour eccentric orbit lets them linger high above the South Pole and Far Side while keeping Earth in continuous line of sight.",
       wikiUrl: "https://en.wikipedia.org/wiki/Queqiao-2"

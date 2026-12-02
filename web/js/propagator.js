@@ -9,10 +9,12 @@
 (function () {
   "use strict";
 
-  const R_EARTH_KM = 6378.137;
-  const R_MOON_KM = 1737.4;
-  const MU_EARTH = 398600.4418; // km^3 / s^2
-  const J2 = 1.08262668e-3;
+  const R_EARTH_KM = 6378.137;       // WGS-84 equatorial radius (km)
+  const WGS84_F = 1.0 / 298.257223563;
+  const WGS84_E2 = WGS84_F * (2.0 - WGS84_F); // 0.006694379990141316
+  const R_MOON_KM = 1737.4;          // IAU mean lunar radius (km)
+  const MU_EARTH = 398600.4418;      // WGS-84 / EGM96 geocentric gravitational constant (km^3/s^2)
+  const J2 = 1.08262668e-3;          // EGM96 zonal harmonic J2
   const DEG2RAD = Math.PI / 180.0;
   const RAD2DEG = 180.0 / Math.PI;
   const TWO_PI = Math.PI * 2.0;
@@ -35,15 +37,35 @@
     return gmstDeg * DEG2RAD;
   }
 
-  /** Unit vector from Earth toward Moon in WebGL ECI coordinates (astronomical orbital longitude + inclination) */
+  /** Unit vector from Earth toward Moon in WebGL ECI coordinates (Meeus Ch. 47 / Brown main periodic terms, ~0.15° accuracy) */
   function moonDirectionInto(jd, out) {
     const d = jd - 2451545.0;
-    const L = (218.316 + 13.176396 * d) * DEG2RAD;
-    const M = (134.963 + 13.064993 * d) * DEG2RAD;
-    const F = (93.272 + 13.229350 * d) * DEG2RAD;
-    const lam = L + 6.289 * DEG2RAD * Math.sin(M);
-    const bet = 5.128 * DEG2RAD * Math.sin(F);
-    const eps = 23.439 * DEG2RAD;
+    const L = (218.3164477 + 13.17639648 * d) * DEG2RAD; // Mean longitude
+    const D = (297.8501921 + 12.19074912 * d) * DEG2RAD; // Mean elongation from Sun
+    const Ms = (357.5291092 + 0.98560028 * d) * DEG2RAD; // Sun mean anomaly
+    const M = (134.9633964 + 13.06499295 * d) * DEG2RAD; // Moon mean anomaly
+    const F = (93.2720950 + 13.22935024 * d) * DEG2RAD;  // Argument of latitude
+
+    // Major longitude perturbations: equation of center, evection, variation, annual equation, 2nd center term
+    const lam =
+      L +
+      (6.288774 * Math.sin(M) +
+        1.274027 * Math.sin(2.0 * D - M) +
+        0.658314 * Math.sin(2.0 * D) +
+        0.213618 * Math.sin(2.0 * M) -
+        0.185116 * Math.sin(Ms) -
+        0.114332 * Math.sin(2.0 * F)) *
+        DEG2RAD;
+
+    // Major latitude perturbations
+    const bet =
+      (5.128122 * Math.sin(F) +
+        0.280602 * Math.sin(M + F) +
+        0.277693 * Math.sin(M - F) +
+        0.173237 * Math.sin(2.0 * D - F)) *
+      DEG2RAD;
+
+    const eps = (23.439291 - 0.0000003563 * d) * DEG2RAD;
     const cb = Math.cos(bet), sb = Math.sin(bet);
     const cl = Math.cos(lam), sl = Math.sin(lam);
     const xEq = cb * cl;
@@ -218,15 +240,17 @@
           this.modelKeys[i] = r[4];
         }
         this.launchYears[i] = r[5];
-        this.noradToIndex.set(nid, i);
+        if (!this.noradToIndex.has(nid)) {
+          this.noradToIndex.set(nid, i);
+        }
 
-        // If Earth GEO satellite with near-zero inclination, align mean anomaly with geographic slot at epoch
+        // If Earth GEO satellite stored as explicit geographic longitude slot (argPe=0, inc<5°), align MA at epoch
         let raanDeg = r[7];
         let maDeg = r[10];
         const mmRevDay = r[11];
-        if (this.bodyId === "earth" && mmRevDay > 0.98 && mmRevDay < 1.02 && r[6] < 5.0) {
+        if (this.bodyId === "earth" && mmRevDay > 0.98 && mmRevDay < 1.02 && r[6] < 5.0 && r[9] === 0) {
           raanDeg = 0.0;
-          maDeg = (gmstEpochDeg + r[10]) % 360.0;
+          maDeg = ((gmstEpochDeg + r[10]) % 360.0 + 360.0) % 360.0;
         }
 
         this._setElementsAtIndex(i, this.defaultEpochJd, r[6], raanDeg, r[8], r[9], maDeg, mmRevDay);
@@ -509,11 +533,11 @@
           const sM = Math.sin(M);
           E = M + e * sM * (1.0 + e * Math.cos(M));
         } else {
-          E = M;
-          for (let it = 0; it < 4; it++) {
+          E = e > 0.8 ? Math.PI : M;
+          for (let it = 0; it < 6; it++) {
             const f = E - e * Math.sin(E) - M;
             E -= f / (1.0 - e * Math.cos(E));
-            if (Math.abs(f) < 1e-6) break;
+            if (Math.abs(f) < 1e-8) break;
           }
         }
 
@@ -624,15 +648,36 @@
       ];
 
       const speedKmS = Math.hypot(vel[0], vel[1], vel[2]);
-      const altKm = rKm - this.bodyRadiusKm;
 
-      // Sub-satellite geographic / selenographic Lat/Lon
+      // Sub-satellite geographic (WGS-84 geodetic ellipsoid for Earth) / selenographic (spherical for Moon) Lat/Lon & Altitude
       const spinRad = this.getBodyRotationRad(jd);
       const ra = Math.atan2(-pos[2], pos[0]);
       let lonDeg = ((ra - spinRad) * RAD2DEG) % 360.0;
       if (lonDeg > 180.0) lonDeg -= 360.0;
       if (lonDeg < -180.0) lonDeg += 360.0;
-      const latDeg = Math.asin(Math.max(-1.0, Math.min(1.0, pos[1] / rUnits))) * RAD2DEG;
+
+      let latDeg;
+      let altKm;
+      if (this.bodyId === "earth") {
+        // Exact iterative WGS-84 geodetic latitude & height above ellipsoid (accurate to <10 m at all latitudes!)
+        const pKm = Math.hypot(pos[0], pos[2]) * R_EARTH_KM;
+        const zKm = pos[1] * R_EARTH_KM;
+        let phi = Math.atan2(zKm, pKm * (1.0 - WGS84_E2));
+        for (let k = 0; k < 4; k++) {
+          const sPhi = Math.sin(phi);
+          const N = R_EARTH_KM / Math.sqrt(1.0 - WGS84_E2 * sPhi * sPhi);
+          phi = Math.atan2(zKm + WGS84_E2 * N * sPhi, pKm);
+        }
+        const sPhi = Math.sin(phi), cPhi = Math.cos(phi);
+        const N = R_EARTH_KM / Math.sqrt(1.0 - WGS84_E2 * sPhi * sPhi);
+        altKm = Math.abs(cPhi) > 0.1
+          ? (pKm / cPhi - N)
+          : (zKm / sPhi - N * (1.0 - WGS84_E2));
+        latDeg = phi * RAD2DEG;
+      } else {
+        latDeg = Math.asin(Math.max(-1.0, Math.min(1.0, pos[1] / rUnits))) * RAD2DEG;
+        altKm = rKm - this.bodyRadiusKm;
+      }
 
       return {
         index: i,

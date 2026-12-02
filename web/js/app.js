@@ -1722,7 +1722,7 @@
         ctx.clearRect(0, 0, w, h);
 
         const hist = sys.history;
-        const maxV = Math.max(...hist.map((x) => x[1]), sys.count);
+        const maxV = Math.max(...hist.map((x) => x[1]));
         const padL = 44, padR = 14, padT = 16, padB = 26;
         const cw = w - padL - padR, ch = h - padT - padB;
 
@@ -1739,7 +1739,7 @@
         ctx.beginPath();
         hist.forEach((pt, idx) => {
           const x = padL + (idx / (hist.length - 1)) * cw;
-          const v = idx === hist.length - 1 ? sys.count : pt[1];
+          const v = pt[1];
           const y = padT + ch - (v / maxV) * ch;
           if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         });
@@ -2693,7 +2693,7 @@
               <span style="color:#3df094; font-family:var(--font-mono);">${bk.gnssAll.count} sats (GLONASS: ${bk.glonass.count})</span>
             </div>
             <div style="margin-top:3px;">
-              Status: <strong style="color:#eafff4;">${qual}</strong>${comm.estPosAccuracyM ? ` · Est. CEP: <strong>~${comm.estPosAccuracyM} m</strong>` : ""}
+              Status: <strong style="color:#eafff4;">${qual}</strong>${comm.estPosAccuracyM ? ` · 2D RMS (L1/L5): <strong>~${comm.estPosAccuracyM} m</strong>` : ""}
             </div>
             ${dop ? `<div style="margin-top:2px; font-family:var(--font-mono); font-size:11px; color:#9ceeff;">GDOP ${dop.gdop.toFixed(2)} · PDOP ${dop.pdop.toFixed(2)} · HDOP ${dop.hdop.toFixed(2)}</div>` : ""}
           `
@@ -2703,7 +2703,7 @@
               <span style="color:#3df094; font-family:var(--font-mono);">${bk.gnssAll.count} КА (РФ: ${bk.glonass.count})</span>
             </div>
             <div style="margin-top:3px;">
-              Статус: <strong style="color:#eafff4;">${qual}</strong>${comm.estPosAccuracyM ? ` · Оценка СКО: <strong>~${comm.estPosAccuracyM} м</strong>` : ""}
+              Статус: <strong style="color:#eafff4;">${qual}</strong>${comm.estPosAccuracyM ? ` · 2D СКО (L1/L5): <strong>~${comm.estPosAccuracyM} м</strong>` : ""}
             </div>
             ${dop ? `<div style="margin-top:2px; font-family:var(--font-mono); font-size:11px; color:#9ceeff;">GDOP ${dop.gdop.toFixed(2)} · PDOP ${dop.pdop.toFixed(2)} · HDOP ${dop.hdop.toFixed(2)}</div>` : ""}
           `;

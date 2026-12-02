@@ -31,8 +31,8 @@
     [90002, "CHANDRAYAAN-2 ORBITER", "moon_science", "IN", "lunar_orbiter", 2019, 89.9, 148.0, calcEcc(98, 104), 90.0, 195.0, calcLunarMeanMotion(98, 104)],
     // 3. KARI Danuri (KPLO) — South Korea's lunar orbiter with NASA ShadowCam (100×100 km)
     [90003, "DANURI (KPLO)", "moon_science", "KR", "lunar_orbiter", 2022, 90.0, 262.0, calcEcc(96, 106), 180.0, 310.0, calcLunarMeanMotion(96, 106)],
-    // 4. CNSA Queqiao-2 (Цюэцяо-2) — Heavy 4.2m umbrella relay over Lunar South Pole (24h frozen elliptical orbit)
-    [90004, "QUEQIAO-2 (ЦЮЭЦЯО-2)", "moon_relay", "CN", "queqiao_relay", 2024, 54.8, 18.0, calcEcc(300, 16940), 90.0, 128.0, calcLunarMeanMotion(300, 16940)],
+    // 4. CNSA Queqiao-2 (Цюэцяо-2) — Heavy 4.2m umbrella relay over Lunar South Pole (exact 24h frozen elliptical orbit: a = 9750.7 km)
+    [90004, "QUEQIAO-2 (ЦЮЭЦЯО-2)", "moon_relay", "CN", "queqiao_relay", 2024, 54.8, 18.0, calcEcc(254, 15772), 90.0, 128.0, calcLunarMeanMotion(254, 15772)],
     // 5. CNSA Tiandu-1 — Lunar comms & navigation pathfinder (elliptical frozen orbit)
     [90005, "TIANDU-1 (ТЯНЬДУ-1)", "moon_relay", "CN", "queqiao_relay", 2024, 55.2, 22.0, calcEcc(220, 8600), 88.0, 74.0, calcLunarMeanMotion(220, 8600)],
     // 6. CNSA Tiandu-2 — Formation-flying lunar navigation CubeSat companion
@@ -94,7 +94,8 @@
       date: "20 марта 2024",
       site: "Вэньчан (Чанчжэн-8)",
       role: "Главный лунный ретранслятор с 4.2-метровой золотистой зонтичной антенной: обеспечивает >20 часов связи в сутки для обратной стороны и Южного полюса Луны (миссии «Чанъэ-6/7/8»).",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Цюэцяо-2",
+      wikiUrl: "https://ru.wikipedia.org/wiki/%D0%A7%D0%B0%D0%BD%D1%8A%D1%8D-6",
+      enWikiUrl: "https://en.wikipedia.org/wiki/Queqiao-2",
       en: {
         operator: "CNSA (China)",
         date: "March 20, 2024",
@@ -107,7 +108,8 @@
       date: "20 марта 2024",
       site: "Вэньчан (Чанчжэн-8)",
       role: "Экспериментальный аппарат будущей лунной навигационно-связной группировки «Цюэцяо»: отрабатывает лазерную дальнометрию и высокоточную навигацию в окрестности Луны.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Цюэцяо-2",
+      wikiUrl: "https://ru.wikipedia.org/wiki/%D0%A7%D0%B0%D0%BD%D1%8A%D1%8D-6",
+      enWikiUrl: "https://en.wikipedia.org/wiki/Queqiao-2",
       en: {
         operator: "CNSA / DSEL (China)",
         date: "March 20, 2024",
@@ -120,7 +122,8 @@
       date: "20 марта 2024",
       site: "Вэньчан (Чанчжэн-8)",
       role: "Миниатюрный спутник-компаньон в паре с «Тяньду-1»: тестирует автономное измерение дистанции и синхронизацию времени между лунными аппаратами.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/Цюэцяо-2",
+      wikiUrl: "https://ru.wikipedia.org/wiki/%D0%A7%D0%B0%D0%BD%D1%8A%D1%8D-6",
+      enWikiUrl: "https://en.wikipedia.org/wiki/Queqiao-2",
       en: {
         operator: "CNSA / DSEL (China)",
         date: "March 20, 2024",
@@ -146,7 +149,7 @@
       date: "17 февраля 2007 (у Луны с 2011)",
       site: "Мыс Канаверал (Delta II)",
       role: "Перенаправленный к Луне аппарат миссии THEMIS-B: изучает взаимодействие солнечного ветра с лунной поверхностью, плазменный след и магнитные аномалии коры.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/ARTEMIS",
+      wikiUrl: "https://en.wikipedia.org/wiki/THEMIS",
       en: {
         operator: "NASA / UC Berkeley (USA)",
         date: "Feb 17, 2007 (Lunar orbit 2011)",
@@ -159,7 +162,7 @@
       date: "17 февраля 2007 (у Луны с 2011)",
       site: "Мыс Канаверал (Delta II)",
       role: "Второй аппарат пары ARTEMIS на ретроградной экваториальной орбите: вместе с P1 выполняет синхронные двухточечные измерения космической погоды у Луны.",
-      wikiUrl: "https://ru.wikipedia.org/wiki/ARTEMIS",
+      wikiUrl: "https://en.wikipedia.org/wiki/THEMIS",
       en: {
         operator: "NASA / UC Berkeley (USA)",
         date: "Feb 17, 2007 (Lunar orbit 2011)",
@@ -172,7 +175,7 @@
       date: "13 марта 2024",
       site: "Сичан (Чанчжэн-2C)",
       role: "Первый в мире аппарат на устойчивой дальней ретроградной орбите (DRO) вокруг Луны: формирует автономный цислунный навигационный контур с DRO-B и околоземным DRO-L.",
-      wikiUrl: "https://en.wikipedia.org/wiki/DRO-A_and_DRO-B",
+      wikiUrl: "https://en.wikipedia.org/wiki/Distant_retrograde_orbit",
       en: {
         operator: "Chinese Academy of Sciences (CAS)",
         date: "March 13, 2024",
@@ -185,7 +188,7 @@
       date: "13 марта 2024",
       site: "Сичан (Чанчжэн-2C)",
       role: "Второй аппарат цислунной группировки CAS: после выхода на DRO отрабатывает перелёты в резонансные орбиты 3:2 и межспутниковые измерения на дистанциях >1 млн км.",
-      wikiUrl: "https://en.wikipedia.org/wiki/DRO-A_and_DRO-B",
+      wikiUrl: "https://en.wikipedia.org/wiki/Distant_retrograde_orbit",
       en: {
         operator: "Chinese Academy of Sciences (CAS)",
         date: "March 13, 2024",
