@@ -553,7 +553,7 @@
     <div class="sky-dome-header">
       <div>
         <div class="hangar-header-title" data-i18n="skydome_title">КУПОЛ ЗВЁЗДНОГО НЕБА</div>
-        <div id="sky-dome-subtitle" class="sky-dome-sub" data-i18n="skydome_sub_default">Центр — зенит над головой · Край — горизонт</div>
+        <div id="sky-dome-subtitle" class="sky-dome-sub" data-i18n="skydome_sub_default">Взгляд с Земли вверх (В слева, З справа) · Центр — зенит</div>
       </div>
       <div style="display:flex; gap:6px;">
         <button id="btn-skydome-size" class="insp-close" title="Увеличить / уменьшить карту неба">⤢</button>
@@ -576,7 +576,7 @@
       </label>
     </div>
     <div class="pin-friendly-sub" style="margin-top:4px;" data-i18n-html="skydome_hint_html">
-      Сориентируйтесь по сторонам света и знакомым созвездиям (<strong>Ковш Большой Медведицы</strong>, <strong>Полярная звезда</strong>, <strong>Кассиопея</strong>, <strong>Орион</strong>) — кликните на точку спутника для подробностей.
+      Проекция «взгляд с Земли вверх» (Восток слева, Запад справа — как на настоящем небе). Ориентируйтесь по <strong>Ковшу Большой Медведицы</strong>, <strong>Полярной звезде</strong>, <strong>Кассиопее</strong> и <strong>Ориону</strong> — кликните на спутник для подробностей.
     </div>
   </aside>
 
@@ -589,6 +589,7 @@
           Редактируемые .glb-модели · Вращайте и приближайте · Перетащите свой .glb для предпросмотра
         </div>
       </div>
+      <button id="btn-hangar-collapse" class="insp-close" data-i18n-title="title_hangar_collapse" title="Свернуть панель влево">◀</button>
     </div>
     <div class="hangar-glb-bar">
       <button id="btn-hangar-glb" class="btn-action" data-i18n="hangar_drop_btn" style="width:100%;">
@@ -599,6 +600,7 @@
     <div id="hangar-list" class="hangar-list"></div>
     <div id="hangar-specs" class="hangar-specs"></div>
   </section>
+  <button id="btn-hangar-expand" class="hangar-expand-tab glass-pill" data-i18n="hangar_expand_btn">🛰️ Ангар ▶</button>
 
   <!-- ANALYTICS VIEW OVERLAY -->
   <section id="analytics-overlay" class="analytics-overlay glass-panel">

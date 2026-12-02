@@ -121,16 +121,19 @@
 
     // Sky Dome
     skydome_title: "STARRY SKY DOME",
+    skydome_sub_default: "Looking up from Earth (E left, W right) · Center = zenith",
     skydome_leg_iss: "ISS / Pass Arc",
     skydome_leg_sun: "Sunlit (visible)",
     skydome_show_all: "Show dim / shadowed",
-    skydome_hint_html: "Orient yourself using the compass & constellations (<strong>Ursa Major</strong>, <strong>Polaris</strong>, <strong>Cassiopeia</strong>, <strong>Orion</strong>) — click any satellite dot for details.",
+    skydome_hint_html: "Matches looking up at the real sky (East is on the left, West on the right). Orient by <strong>Ursa Major</strong>, <strong>Polaris</strong>, <strong>Cassiopeia</strong>, <strong>Orion</strong> — click any dot for details.",
 
     // Filter Info Card & Hangar & Analytics
     btn_wiki: "📖 Read more on Wikipedia ↗",
     hangar_title: "3D SPACECRAFT HANGAR",
     hangar_sub: "Editable .glb models · Drag to rotate & zoom · Drop a .glb file to preview",
     hangar_drop_btn: "📂 Preview custom .glb",
+    hangar_expand_btn: "🛰️ Hangar ▶",
+    title_hangar_collapse: "Collapse panel to the side",
     an_growth_h: "GROWTH OF EARTH'S SATELLITE FLEET (1957 — 2026)",
     an_growth_p: "From Sputnik-1 (October 4, 1957) to the era of low-Earth broadband mega-constellations.",
     an_ru_note_html:
@@ -720,6 +723,55 @@
       summary: "Flagship observatories & climate missions: the iconic Hubble Space Telescope (1990), Europe's Sentinel fleet, NOAA weather spacecraft and Landsat (continuous Earth archive since 1972).",
       diff: "Provide the multi-decade scientific baselines for climate change, glacier retreat and deep-universe astrophysics.",
       wikiUrl: "https://en.wikipedia.org/wiki/Hubble_Space_Telescope"
+    },
+    moon_science: {
+      title: "🔭 Lunar Science & Mapping (LLO)",
+      meta: "NASA · ISRO · KARI · low polar orbits 50–100 km",
+      summary: "Robotic orbiters skimming low polar orbits (LRO, Chandrayaan-2, Danuri): capturing surface maps down to 25–50 cm/pixel, 3D elevation models, radiation levels and hunting for water ice inside permanently shadowed South Pole craters.",
+      diff: "Their imagery directly selects safe landing sites for future crewed missions and lunar bases — even resolving Apollo rover tracks.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Lunar_Reconnaissance_Orbiter"
+    },
+    moon_relay: {
+      title: "📡 Lunar Communications Relay (Queqiao-2)",
+      meta: "China (CNSA) · frozen elliptical orbit 300 × 16,000 km",
+      summary: "Why have comms satellites around an uninhabited Moon? The Moon is tidally locked, so Earth is never visible from the lunar Far Side or deep South Pole craters — direct radio contact is impossible. Queqiao-2 and Tiandu-1/2 relay commands, photos and telemetry between robotic landers/rovers (Chang'e-6/7/8) and Earth.",
+      diff: "Their 24-hour eccentric orbit lets them linger high above the South Pole and Far Side while keeping Earth in continuous line of sight.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Queqiao-2"
+    },
+    moon_cislunar: {
+      title: "🌌 Halo NRHO, ARTEMIS & DRO Orbits",
+      meta: "NASA · CNSA · cislunar Earth–Moon orbits (1,500–70,000 km)",
+      summary: "Spacecraft flying gravity-balanced Earth–Moon orbits: CAPSTONE (pathfinding the future Lunar Gateway station orbit), ARTEMIS P1/P2 (studying solar wind around the Moon), and China's DRO-A/B pair on a Distant Retrograde Orbit.",
+      diff: "CAPSTONE's Near Rectilinear Halo Orbit requires minimal station-keeping fuel and maintains uninterrupted radio sightlines to Earth.",
+      wikiUrl: "https://en.wikipedia.org/wiki/CAPSTONE_(spacecraft)"
+    },
+    moon_country_US: {
+      title: "🇺🇸 NASA (USA) in Lunar Orbit",
+      meta: "USA (NASA) · LRO · CAPSTONE · ARTEMIS P1 / P2",
+      summary: "America's active lunar fleet: veteran LRO (mapping nearly the entire Moon at 50 cm resolution since 2009), the CAPSTONE NRHO pathfinder for Artemis / Lunar Gateway, and the twin ARTEMIS P1 & P2 plasma probes.",
+      diff: "LRO and CAPSTONE data directly underpin Artemis South Pole landing site selection and Gateway orbital operations.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Artemis_program"
+    },
+    moon_country_CN: {
+      title: "🇨🇳 China (CNSA) in Lunar Orbit",
+      meta: "China (CNSA) · Queqiao-2 · Tiandu-1/2 · DRO-A/B",
+      summary: "The largest active lunar communications and navigation architecture: Queqiao-2 enabled humanity's first Far Side sample return (Chang'e-6), while Tiandu-1/2 and DRO-A/B test future lunar PNT ('lunar GPS').",
+      diff: "China established the world's first dedicated relay bridge to the Moon's Far Side for the International Lunar Research Station (ILRS).",
+      wikiUrl: "https://en.wikipedia.org/wiki/Chinese_Lunar_Exploration_Program"
+    },
+    moon_country_IN: {
+      title: "🇮🇳 India (ISRO) in Lunar Orbit",
+      meta: "India (ISRO) · Chandrayaan-2 Orbiter · 100 km polar LLO",
+      summary: "Operating in a 100 km polar orbit since 2019, the Chandrayaan-2 orbiter carries the OHRC camera (the sharpest lunar imager at ~25 cm/pixel) and a dual-frequency radar searching for buried polar water ice.",
+      diff: "Provided landing-site reconnaissance and backup communications relay for India's historic Chandrayaan-3 South Pole touchdown in 2023.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Chandrayaan-2"
+    },
+    moon_country_KR: {
+      title: "🇰🇷 South Korea (KARI) in Lunar Orbit",
+      meta: "South Korea (KARI) · Danuri (KPLO) · 100 km polar LLO",
+      summary: "South Korea's first lunar orbiter (launched 2022). Carries NASA's ultra-sensitive ShadowCam, capable of photographing inside permanently shadowed polar craters using only faint sunlight reflected off crater rims.",
+      diff: "Also demonstrated Delay-Tolerant Networking (DTN) — 'space internet' — beaming photos and video from lunar orbit.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Danuri"
     }
   };
 

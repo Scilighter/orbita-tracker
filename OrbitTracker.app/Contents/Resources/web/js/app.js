@@ -675,7 +675,18 @@
     ];
 
     function buildPinScopeSet() {
-      if (currentTopView !== "pin" || !engine.userLocation || !pinState.lastScan) return null;
+      if (currentTopView !== "pin" || !engine.userLocation) return null;
+      if (pinState.tab === "comm") {
+        const s = new Set();
+        if (pinState.lastScan && pinState.lastScan.above) {
+          for (const x of pinState.lastScan.above) s.add(x.index);
+        }
+        if (engine.activeCommLinkIndices && engine.activeCommLinkIndices.length) {
+          for (const idx of engine.activeCommLinkIndices) s.add(idx);
+        }
+        return s;
+      }
+      if (!pinState.lastScan) return null;
       if (pinState.scope === "visible") {
         return new Set(
           pinState.lastScan.above
@@ -716,8 +727,11 @@
     });
 
     function updateFilterInfoCard() {
+      const dossierKey = (isMoonBody() && activeFilter.startsWith("country_"))
+        ? `moon_${activeFilter}`
+        : activeFilter;
       const info = activeFilter !== "all"
-        ? (window.OrbitaI18n ? window.OrbitaI18n.getDossier(activeFilter) : (window.FILTER_DOSSIERS || {})[activeFilter])
+        ? (window.OrbitaI18n ? window.OrbitaI18n.getDossier(dossierKey) : (window.FILTER_DOSSIERS || {})[dossierKey])
         : null;
       const shouldShow =
         currentTopView === "globe" &&
@@ -917,11 +931,15 @@
     function applyFilters(inPlaceChips = false) {
       visibleIndices = [];
       const overheadSet = buildPinScopeSet();
+      const commForcedSet = (currentTopView === "pin" && pinState.tab === "comm" && engine.activeCommLinkIndices && engine.activeCommLinkIndices.length)
+        ? new Set(engine.activeCommLinkIndices)
+        : null;
       for (let i = 0; i < sys.count; i++) {
+        const forcedComm = commForcedSet && commForcedSet.has(i);
         const okGroup = matchesGroupFilter(i, activeFilter);
         const okOrbit = activeOrbit < 0 || sys.orbitClass[i] === activeOrbit;
         const okPin   = matchesPinScope(i, overheadSet);
-        const vis = okGroup && okOrbit && okPin ? 1.0 : 0.0;
+        const vis = (forcedComm || (okGroup && okOrbit && okPin)) ? 1.0 : 0.0;
         sys.visibleMask[i] = vis;
         if (vis > 0.5) visibleIndices.push(i);
       }
@@ -951,9 +969,21 @@
     // 5. VIEW MODES: GLOBE | PIN OBSERVER | 3D HANGAR | ANALYTICS
     // -------------------------------------------------------------------------
     const hangarPanel = document.getElementById("hangar-panel");
+    const btnHangarCollapse = document.getElementById("btn-hangar-collapse");
+    const btnHangarExpand = document.getElementById("btn-hangar-expand");
     const analyticsOverlay = document.getElementById("analytics-overlay");
     const pinPanel = document.getElementById("pin-panel");
     const skyDomeCard = document.getElementById("sky-dome-card");
+
+    function setHangarCollapsed(collapsed) {
+      if (!hangarPanel) return;
+      hangarPanel.classList.toggle("collapsed", collapsed);
+      if (btnHangarExpand) {
+        btnHangarExpand.classList.toggle("visible", collapsed && currentTopView === "hangar");
+      }
+    }
+    if (btnHangarCollapse) btnHangarCollapse.addEventListener("click", () => setHangarCollapsed(true));
+    if (btnHangarExpand) btnHangarExpand.addEventListener("click", () => setHangarCollapsed(false));
 
     function switchTopView(mode) {
       currentTopView = mode;
@@ -962,6 +992,11 @@
       });
       setPanelOpen(pinPanel, mode === "pin", "flex");
       setPanelOpen(hangarPanel, mode === "hangar", "flex");
+      if (mode !== "hangar") {
+        setHangarCollapsed(false);
+      } else if (btnHangarExpand) {
+        btnHangarExpand.classList.toggle("visible", hangarPanel.classList.contains("collapsed"));
+      }
       setPanelOpen(analyticsOverlay, mode === "analytics", "grid");
       updateFilterInfoCard();
 
@@ -2583,6 +2618,8 @@
 
         const activeBucket = bk[pinState.activeCommGroup] || bk.buro1440;
         engine.activeCommLinkIndices = activeBucket.indices || [];
+        // Ensure all linked satellites (including GEO Express/Yamal at 8°–25° elevation!) are visible on the 3D globe!
+        applyFilters(true);
 
         const cardsEl = document.getElementById("pin-comm-cards");
         cardsEl.innerHTML = cards.map((c) => {
@@ -2614,6 +2651,11 @@
           el.addEventListener("click", () => {
             pinState.activeCommGroup = el.dataset.ckey;
             updateLivePinUI();
+            if (pinState.activeCommGroup === "geo" && engine.targetDist < 9.2) {
+              engine.targetDist = 9.5;
+            } else if (pinState.activeCommGroup === "heo_ru" && engine.targetDist < 7.8) {
+              engine.targetDist = 8.2;
+            }
           });
         });
 

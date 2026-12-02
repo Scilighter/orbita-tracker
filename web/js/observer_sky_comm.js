@@ -1294,17 +1294,16 @@
       });
     }
 
-    /** Polar stereographic / equidistant sky dome projection: North=Top, East=Left (looking UP at real sky!) or standard map compass!
-     *  Note: Standard sky chart when holding map overhead has N=Up, E=Left, W=Right;
-     *  for maximum friendliness to everyday users looking at a compass rose, we clearly label all 8 directions
-     *  and allow intuitive compass orientation (С сверху, В справа, Ю снизу, З слева — как на компасе!).
+    /** Standard astronomical sky-chart projection (looking UP from Earth at the real sky):
+     *  North (0°) = Top, East (90°) = LEFT, South (180°) = Bottom, West (270°) = RIGHT.
+     *  Constellations (Big Dipper, Cassiopeia, Orion) and satellite pass arcs match what you see with your own eyes!
      */
     _projectAzEl(azDeg, elDeg, cx, cy, R) {
       const rFrac = Math.max(0.0, (90.0 - elDeg) / 90.0);
       const rad = rFrac * R;
       const azRad = azDeg * DEG2RAD;
       return {
-        x: cx + rad * Math.sin(azRad),
+        x: cx - rad * Math.sin(azRad),
         y: cy - rad * Math.cos(azRad)
       };
     }
