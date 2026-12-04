@@ -857,6 +857,12 @@
       vColor = mix(vec3(1.0, 0.90, 0.48), vec3(1.0, 0.99, 0.92), 0.45 + 0.35 * pulse);
     }
     gl_Position = uViewProj * vec4(aPos, 1.0);
+    if (gl_Position.w <= 0.02 || dist < 0.012) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      return;
+    }
+    sz *= smoothstep(0.012, 0.045, dist);
     gl_PointSize = sz * uDpr;
   }`;
 
@@ -1238,6 +1244,19 @@
     // Fast planet occlusion cull (hide trails behind Earth/Moon)
     vec3 toSat = aSatPos - uCamPos;
     float camDist = length(toSat);
+    // Match Pass 5 camera-frustum & near-plane culling so trail + dot + 3D model disappear together!
+    vec4 headClip = uViewProj * vec4(aSatPos, 1.0);
+    if (headClip.w <= 0.02 || camDist < 0.012) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      vAlpha = 0.0;
+      return;
+    }
+    vec2 headNdc = headClip.xy / headClip.w;
+    if (abs(headNdc.x) > 1.16 || abs(headNdc.y) > 1.16) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      vAlpha = 0.0;
+      return;
+    }
     float segLenSq = max(1e-6, dot(toSat, toSat));
     float tHit = clamp(-dot(uCamPos, toSat) / segLenSq, 0.0, 1.0);
     vec3 closest = uCamPos + toSat * tHit;
@@ -1305,7 +1324,8 @@
     float regularAlpha = mix(0.175, 0.56, pow(closeBoost, 0.85)) * mix(1.0, 0.80, farFactor);
     float heroAlpha = mix(isSel ? 0.50 : 0.40, isSel ? 0.78 : 0.68, closeBoost);
     float litAlpha = mix(0.45, 1.0, lit);
-    vAlpha = ((isSel || isIss) ? heroAlpha : regularAlpha) * litAlpha;
+    float nearCamFade = smoothstep(0.012, 0.055, camDist);
+    vAlpha = ((isSel || isIss) ? heroAlpha : regularAlpha) * litAlpha * nearCamFade;
     vUv = aSeg;
     vSeed = fract(float(idx) * 0.6180339) * 6.283185;
     gl_Position = uViewProj * vec4(worldPos, 1.0);
