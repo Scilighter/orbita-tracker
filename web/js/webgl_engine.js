@@ -699,6 +699,7 @@
       this.vboSwarmVel = gl.createBuffer();
       this.vboSwarmCol = gl.createBuffer();
       this.vboSwarmVis = gl.createBuffer();
+      this.vboTrailSize = gl.createBuffer();
 
       // Static 6-segment curved ribbon template for Hardware-Instanced Satellite Motion Trails (36 verts = 12 tris)
       const SEGS = 6;
@@ -766,6 +767,38 @@
       gl.enableVertexAttribArray(4);
       gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
       gl.vertexAttribDivisor(4, 1);
+
+      // Per-satellite visual size factor for Motion Trails (correlates trail scale with spacecraft size)
+      const MODEL_TRAIL_SIZE = {
+        cubesat: 0.68,
+        starlink: 0.78,
+        leo_flat_comms: 0.85,
+        buro1440: 1.05,
+        lunar_orbiter: 1.12,
+        oneweb: 1.15,
+        glonass: 1.15,
+        telescope: 1.18,
+        russian_eo: 1.22,
+        queqiao_relay: 1.25,
+        geo_comms: 1.38,
+        tiangong: 1.42,
+        iss: 1.60
+      };
+      this.trailBaseSize = new Float32Array(this.sys.count);
+      this.trailSizeBuf = new Float32Array(this.sys.count);
+      for (let i = 0; i < this.sys.count; i++) {
+        const mk = this.sys.modelKeys[i];
+        const sz = MODEL_TRAIL_SIZE[mk] || 1.0;
+        this.trailBaseSize[i] = sz;
+        this.trailSizeBuf[i] = sz;
+      }
+      this.trailSizeDirty = false;
+      this._hadTrailSizeOverride = false;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboTrailSize);
+      gl.bufferData(gl.ARRAY_BUFFER, this.trailSizeBuf, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(5);
+      gl.vertexAttribPointer(5, 1, gl.FLOAT, false, 0, 0);
+      gl.vertexAttribDivisor(5, 1);
 
       gl.bindVertexArray(null);
       this.positionsDirty = true;
@@ -2676,6 +2709,11 @@
       // PASS 3B: INSTANCED SATELLITE MOTION TRAILS (Airy curved orbital wake in 1 GPU draw call!)
       // -----------------------------------------------------------------------
       if (this.layers.trails && this.vaoTrails && this.progTrail) {
+        if (this.trailSizeDirty && this.trailSizeBuf) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.vboTrailSize);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.trailSizeBuf);
+          this.trailSizeDirty = false;
+        }
         gl.disable(gl.CULL_FACE);
         gl.enable(gl.DEPTH_TEST);
         gl.depthMask(false);
@@ -2910,6 +2948,14 @@
         gl.uniform1f(this.uPbr.uTimeSec, timeSec);
         const instBuf = this.instWorkBuf;
 
+        if (this.trailBaseSize && this.trailSizeBuf) {
+          if (this._hadTrailSizeOverride) {
+            this.trailSizeBuf.set(this.trailBaseSize);
+            this.trailSizeDirty = true;
+            this._hadTrailSizeOverride = false;
+          }
+        }
+
         for (const [bKey, kList] of batches.entries()) {
           const sep = bKey.indexOf("|");
           const mdlKey = bKey.slice(0, sep);
@@ -2932,6 +2978,12 @@
             const maxSafeScale = (this.candMinSep[k] * 0.46) / mesh.boundRadius;
             const sc = Math.min(desiredScale, maxCamScale, maxSafeScale);
             if (sc < 0.00003) continue;
+
+            if (this.trailBaseSize && this.trailSizeBuf && desiredScale > 1e-6 && sc < desiredScale * 0.96) {
+              this.trailSizeBuf[satIdx] = Math.max(0.48, this.trailBaseSize[satIdx] * (sc / desiredScale));
+              this.trailSizeDirty = true;
+              this._hadTrailSizeOverride = true;
+            }
 
             const p3 = satIdx * 3;
             this.tmpPos[0] = pos[p3]; this.tmpPos[1] = pos[p3 + 1]; this.tmpPos[2] = pos[p3 + 2];

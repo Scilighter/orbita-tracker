@@ -1199,6 +1199,7 @@
   layout(location=2) in vec3 aSatVel;   // per-instance unit velocity direction
   layout(location=3) in vec3 aSatCol;   // per-instance group color
   layout(location=4) in float aSatVis;  // per-instance visibility mask
+  layout(location=5) in float aSatSize; // per-instance visual spacecraft size factor (~0.68..1.60)
 
   uniform mat4 uViewProj;
   uniform vec3 uCamPos;
@@ -1255,10 +1256,15 @@
     float closeBoost = pow(1.0 - smoothstep(0.12, 2.15, camDist), 1.9);
     float farFactor  = smoothstep(2.6, 10.0, camDist);
 
+    // Gentle correlation with spacecraft visual size (compact Starlink/CubeSat vs larger OneWeb/GEO/stations)
+    float satSz = clamp(aSatSize, 0.55, 1.65);
+    float sizeLenMult = mix(1.0, satSz, 0.55);
+    float sizeWidthMult = mix(1.0, satSz, 0.42);
+
     // Distance-based wake length (same apparent scale for LEO, GEO & HEO at equal distance from camera)
     float baseLen = 0.0175 * pow(max(0.05, camDist), 0.75) + 0.019 * closeBoost;
     float closeClamp = mix(0.46, 1.0, smoothstep(0.03, 0.55, camDist));
-    float trailLen = baseLen * closeClamp * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
+    float trailLen = baseLen * closeClamp * sizeLenMult * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
 
     // Curved orbital arc behind the spacecraft (2nd-order circular/Keplerian tangent+curvature)
     float t = aSeg.x;
@@ -1277,8 +1283,8 @@
     float wPow = pow(max(0.04, camDist), 0.46);
     float baseHalfW = wPow * (isSel ? 0.0042 : (isIss ? 0.0036 : 0.00205));
     // Extra close-up fullness when inspecting a 3D spacecraft, slimmed down at mid & Earth-framing zoom
-    baseHalfW *= mix(0.74, 1.45, closeBoost);
-    baseHalfW = clamp(baseHalfW, 0.0009, 0.0155);
+    baseHalfW *= mix(0.74, 1.45, closeBoost) * sizeWidthMult;
+    baseHalfW = clamp(baseHalfW, 0.0008, 0.0175);
     float plumeSpread = mix(0.55, 1.52, pow(t, 0.70));
     vec3 worldPos = centerPos + sideVec * (side * baseHalfW * plumeSpread);
 
