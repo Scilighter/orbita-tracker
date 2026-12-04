@@ -1247,10 +1247,18 @@
     float r = max(1.0, length(aSatPos));
     vec3 radDir = aSatPos / r;
 
-    // Adaptive orbital wake length: crisp & readable both in global overview and close 3D inspection!
-    float baseLen = clamp(r * 0.044, 0.040, 0.34);
-    float closeShrink = mix(0.20, 1.0, smoothstep(0.06, 1.35, camDist));
-    float trailLen = baseLen * closeShrink * (isSel ? 1.55 : (isIss ? 1.40 : 1.0));
+    // Non-linear zoom adaptation curve:
+    //   - Close-up (camDist < 1.5): rich, clearly visible wake matching 3D spacecraft scale
+    //   - Mid-range (Earth fills frame, camDist ~3..6): sleek, short & low-noise so 9k sats stay crisp
+    //   - Far overview (GEO view, camDist 8..20): delicate airy direction cues
+    float closeBoost = 1.0 - smoothstep(0.18, 2.2, camDist);     // 1.0 very close -> 0.0 at mid/far
+    float farFactor  = smoothstep(2.4, 9.5, camDist);            // 0.0 close/mid  -> 1.0 far
+
+    // Non-linear wake length: generous on close-up, compact at Earth-framing distance to cut clutter
+    float baseLen = clamp(r * 0.036, 0.030, 0.28);
+    float lenCurve = mix(0.68, 0.88, closeBoost) * mix(1.0, 0.84, farFactor);
+    float closeClamp = mix(0.46, 1.0, smoothstep(0.03, 0.55, camDist));
+    float trailLen = baseLen * lenCurve * closeClamp * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
 
     // Curved orbital arc behind the spacecraft (2nd-order circular/Keplerian tangent+curvature)
     float t = aSeg.x;
@@ -1259,15 +1267,19 @@
     float curvDrop = 0.5 * (arcDist * arcDist) / r;
     vec3 centerPos = aSatPos - vDir * arcDist - radDir * curvDrop;
 
-    // Camera-facing ribbon cross vector with realistic slight contrail/wake plume expansion toward tail
+    // Camera-facing ribbon cross vector with sub-linear power curve for width:
+    // thicker & richer up close, razor-fine & unobtrusive when viewing the whole planet!
     vec3 viewDir = normalize(uCamPos - centerPos);
     vec3 sideVec = cross(vDir, viewDir);
     float sideLen = length(sideVec);
     sideVec = sideLen > 1e-4 ? (sideVec / sideLen) : radDir;
 
-    float baseHalfW = camDist * (isSel ? 0.0030 : (isIss ? 0.0026 : 0.00185));
-    baseHalfW = clamp(baseHalfW, 0.00045, 0.032);
-    float plumeSpread = mix(0.52, 1.48, pow(t, 0.72));
+    float wPow = pow(max(0.04, camDist), 0.46);
+    float baseHalfW = wPow * (isSel ? 0.0042 : (isIss ? 0.0036 : 0.00205));
+    // Extra close-up fullness when inspecting a 3D spacecraft, slimmed down at Earth-framing zoom
+    baseHalfW *= mix(0.76, 1.45, closeBoost);
+    baseHalfW = clamp(baseHalfW, 0.0009, 0.0155);
+    float plumeSpread = mix(0.55, 1.52, pow(t, 0.70));
     vec3 worldPos = centerPos + sideVec * (side * baseHalfW * plumeSpread);
 
     // Subtle sunlit vs Earth-shadow modulation for realism
@@ -1281,10 +1293,11 @@
     vec3 baseCol = isSel ? vec3(1.0, 0.94, 0.62) : (isIss ? vec3(1.0, 0.88, 0.42) : mix(aSatCol, vec3(0.84, 0.94, 1.0), 0.35));
     vColor = mix(baseCol * vec3(0.52, 0.68, 0.95), baseCol * vec3(1.08, 1.04, 1.0), lit);
 
-    // Keep global cloud airy & translucent at 9,000 sats while clearly showing motion direction
-    float distFade = mix(0.95, 0.58, smoothstep(2.5, 18.0, camDist));
-    float litAlpha = mix(0.42, 1.0, lit);
-    vAlpha = (isSel ? 0.54 : (isIss ? 0.46 : 0.25 * distFade)) * litAlpha;
+    // Non-linear opacity curve: vivid (~0.56) up close, whisper-light (~0.12) at Earth-framing & far zoom!
+    float regularAlpha = mix(0.125, 0.56, pow(closeBoost, 0.78)) * mix(1.0, 0.82, farFactor);
+    float heroAlpha = mix(isSel ? 0.50 : 0.40, isSel ? 0.78 : 0.68, closeBoost);
+    float litAlpha = mix(0.45, 1.0, lit);
+    vAlpha = ((isSel || isIss) ? heroAlpha : regularAlpha) * litAlpha;
     vUv = aSeg;
     vSeed = fract(float(idx) * 0.6180339) * 6.283185;
     gl_Position = uViewProj * vec4(worldPos, 1.0);
