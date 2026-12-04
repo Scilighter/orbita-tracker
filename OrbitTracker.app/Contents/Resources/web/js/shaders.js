@@ -1247,18 +1247,18 @@
     float r = max(1.0, length(aSatPos));
     vec3 radDir = aSatPos / r;
 
-    // Non-linear zoom adaptation curve:
-    //   - Close-up (camDist < 1.5): rich, clearly visible wake matching 3D spacecraft scale
-    //   - Mid-range (Earth fills frame, camDist ~3..6): sleek, short & low-noise so 9k sats stay crisp
-    //   - Far overview (GEO view, camDist 8..20): delicate airy direction cues
-    float closeBoost = 1.0 - smoothstep(0.18, 2.2, camDist);     // 1.0 very close -> 0.0 at mid/far
-    float farFactor  = smoothstep(2.4, 9.5, camDist);            // 0.0 close/mid  -> 1.0 far
+    // Non-linear zoom adaptation curve driven purely by 3D camera-to-satellite distance (camDist)
+    // so LEO, MEO, GEO, HEO & Lunar spacecraft all behave consistently:
+    //   - Very close-up (camDist < 0.25): rich, clearly visible wake matching 3D spacecraft scale
+    //   - Mid-range (~5,500 km altitude, camDist ~0.85..1.5): strongly bowed down so tails stay sleek & low-noise
+    //   - Far overview (camDist 8..20): delicate airy direction cues
+    float closeBoost = pow(1.0 - smoothstep(0.12, 1.55, camDist), 2.4); // steeper concave bow at mid-zoom
+    float farFactor  = smoothstep(2.4, 9.5, camDist);
 
-    // Non-linear wake length: generous on close-up, compact at Earth-framing distance to cut clutter
-    float baseLen = clamp(r * 0.036, 0.030, 0.28);
-    float lenCurve = mix(0.68, 0.88, closeBoost) * mix(1.0, 0.84, farFactor);
+    // Distance-based wake length (same apparent scale for LEO, GEO & HEO at equal distance from camera)
+    float baseLen = 0.0145 * pow(max(0.05, camDist), 0.78) + 0.021 * closeBoost;
     float closeClamp = mix(0.46, 1.0, smoothstep(0.03, 0.55, camDist));
-    float trailLen = baseLen * lenCurve * closeClamp * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
+    float trailLen = baseLen * closeClamp * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
 
     // Curved orbital arc behind the spacecraft (2nd-order circular/Keplerian tangent+curvature)
     float t = aSeg.x;
@@ -1276,8 +1276,8 @@
 
     float wPow = pow(max(0.04, camDist), 0.46);
     float baseHalfW = wPow * (isSel ? 0.0042 : (isIss ? 0.0036 : 0.00205));
-    // Extra close-up fullness when inspecting a 3D spacecraft, slimmed down at Earth-framing zoom
-    baseHalfW *= mix(0.76, 1.45, closeBoost);
+    // Extra close-up fullness when inspecting a 3D spacecraft, slimmed down at mid & Earth-framing zoom
+    baseHalfW *= mix(0.74, 1.45, closeBoost);
     baseHalfW = clamp(baseHalfW, 0.0009, 0.0155);
     float plumeSpread = mix(0.55, 1.52, pow(t, 0.70));
     vec3 worldPos = centerPos + sideVec * (side * baseHalfW * plumeSpread);
@@ -1293,8 +1293,8 @@
     vec3 baseCol = isSel ? vec3(1.0, 0.94, 0.62) : (isIss ? vec3(1.0, 0.88, 0.42) : mix(aSatCol, vec3(0.84, 0.94, 1.0), 0.35));
     vColor = mix(baseCol * vec3(0.52, 0.68, 0.95), baseCol * vec3(1.08, 1.04, 1.0), lit);
 
-    // Non-linear opacity curve: vivid (~0.56) up close, whisper-light (~0.12) at Earth-framing & far zoom!
-    float regularAlpha = mix(0.125, 0.56, pow(closeBoost, 0.78)) * mix(1.0, 0.82, farFactor);
+    // Non-linear opacity curve: vivid (~0.56) up close, bowed down in mid-range (~5,500 km), whisper-light (~0.11) far away
+    float regularAlpha = mix(0.125, 0.56, pow(closeBoost, 0.85)) * mix(1.0, 0.82, farFactor);
     float heroAlpha = mix(isSel ? 0.50 : 0.40, isSel ? 0.78 : 0.68, closeBoost);
     float litAlpha = mix(0.45, 1.0, lit);
     vAlpha = ((isSel || isIss) ? heroAlpha : regularAlpha) * litAlpha;
