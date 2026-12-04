@@ -56,9 +56,9 @@
     legR_lower:   [0.0, -0.39, 0.0]
   };
 
-  const MAX_CANDIDATES = 256;
+  const MAX_CANDIDATES = 512;
   const INST_FLOATS = 18; // 16 matrix floats + 2 phase floats (solarAngle, timeOffset)
-  const TRIANGLE_BUDGET_PASS5 = 650000;
+  const TRIANGLE_BUDGET_PASS5 = 1200000;
 
   const UP_VEC = new Float32Array([0, 1, 0]);
   const COL_TERM = new Float32Array([1.0, 0.62, 0.25, 0.72]);
@@ -2786,18 +2786,18 @@
 
       const distCfg = this.graphics.modelDistance;
       let candCount = 0;
-      const baseRange = distCfg === "far" ? 2.45 : (distCfg === "medium" ? 1.95 : 1.50);
+      const baseRange = distCfg === "far" ? 3.25 : (distCfg === "medium" ? 2.55 : 1.95);
       const camRadius = Math.sqrt(camDistSq);
       const isMoonBody = this.activeBody === "moon";
       const deepSpaceGate = (this.viewMode === "follow" || isMoonBody)
         ? 1.0
-        : (camRadius > 13.5 ? Math.max(0.0, 1.0 - (camRadius - 13.5) / 3.5) : 1.0);
+        : (camRadius > 14.5 ? Math.max(0.0, 1.0 - (camRadius - 14.5) / 3.8) : 1.0);
       const vp = this.mViewProj;
 
-      const tierCap = detailMode === "max" ? 220 : (detailMode === "high" ? 140 : 80);
-      const distCap = distCfg === "far" ? 220 : (distCfg === "medium" ? 130 : 72);
+      const tierCap = detailMode === "max" ? 420 : (detailMode === "high" ? 280 : 160);
+      const distCap = distCfg === "far" ? 420 : (distCfg === "medium" ? 260 : 140);
       const maxModelsBase = Math.min(tierCap, distCap);
-      const maxModels = this.dprScale < 0.85 ? Math.max(96, Math.round(maxModelsBase * 0.65)) : maxModelsBase;
+      const maxModels = this.dprScale < 0.85 ? Math.max(180, Math.round(maxModelsBase * 0.70)) : maxModelsBase;
       let capHit = false;
       let worstK = 0;
       let worstD2 = -1.0;
@@ -2830,14 +2830,14 @@
             satMaxRange = baseRange * (3.6 + Math.max(0.0, rSat - 1.0) * 1.15);
           } else if (oCls === 1) {
             if (camRadius < 3.55) continue;
-            satMaxRange = baseRange * 3.15 * Math.min(1.0, (camRadius - 3.55) / 0.85) * deepSpaceGate;
+            satMaxRange = baseRange * 2.55 * Math.min(1.0, (camRadius - 3.55) / 0.85) * deepSpaceGate;
           } else if (oCls === 2 || oCls === 3) {
             if (camRadius < 4.2) continue;
             const rSat = Math.sqrt(sx * sx + sy * sy + sz * sz);
             satMaxRange = baseRange * (1.0 + Math.max(0.0, rSat - 1.0) * 0.72) * Math.min(1.0, (camRadius - 4.2) / 1.2) * deepSpaceGate;
           } else {
             const rSat = Math.sqrt(sx * sx + sy * sy + sz * sz);
-            satMaxRange = baseRange * (0.88 + Math.max(0.0, rSat - 1.0) * 0.35) * deepSpaceGate;
+            satMaxRange = baseRange * (0.94 + Math.max(0.0, rSat - 1.0) * 0.38) * deepSpaceGate;
           }
           if (d2 >= satMaxRange * satMaxRange) continue;
 
@@ -2880,7 +2880,7 @@
       }
       const capDist = rawCapDist > 0.0 ? Math.max(rawCapDist, this._smoothCapDist) : 0.0;
 
-      // Compute mathematically collision-free neighbor separation (compare squared distances in inner loop!)
+      // Compute mathematically collision-free neighbor separation (symmetric half-matrix -> 2x faster!)
       let selMinSep = 999.0;
       const issWorldClearance = issRender3D ? issScale * this.meshVAOsMax.iss.boundRadius : 0.0;
       for (let a = 0; a < candCount; a++) {
@@ -2900,15 +2900,20 @@
           const distToIssHull = Math.max(0.0, Math.sqrt(idx * idx + idy * idy + idz * idz) - issWorldClearance * 1.08);
           if (distToIssHull * 2.0 < minSep) minSep = distToIssHull * 2.0;
         }
-        let minSepSq = minSep * minSep;
-        for (let b = 0; b < candCount; b++) {
-          if (a === b) continue;
+        this.candMinSep[a] = minSep * minSep; // store squared during symmetric pass
+      }
+      for (let a = 0; a < candCount; a++) {
+        const ia = this.candIndices[a] * 3;
+        const ax = pos[ia], ay = pos[ia + 1], az = pos[ia + 2];
+        let minSepSqA = this.candMinSep[a];
+        for (let b = a + 1; b < candCount; b++) {
           const ib = this.candIndices[b] * 3;
           const bdx = ax - pos[ib], bdy = ay - pos[ib + 1], bdz = az - pos[ib + 2];
           const bd2 = bdx * bdx + bdy * bdy + bdz * bdz;
-          if (bd2 < minSepSq) minSepSq = bd2;
+          if (bd2 < minSepSqA) minSepSqA = bd2;
+          if (bd2 < this.candMinSep[b]) this.candMinSep[b] = bd2;
         }
-        this.candMinSep[a] = Math.sqrt(minSepSq);
+        this.candMinSep[a] = Math.sqrt(minSepSqA);
       }
 
       // 5A. Render Hero Selected Regular Spacecraft
