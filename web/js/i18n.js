@@ -24,7 +24,7 @@
     view_globe: "🌍 3D Globe",
     view_pin: "📍 My Point · Sky & Comm",
     view_hangar: "🛰️ 3D Hangar",
-    view_analytics: "📊 Analytics",
+    view_analytics: "📚 Knowledge Hub",
     btn_layers: "🗂 Layers",
     orbit_all: "All Orbits",
     orbit_heo: "HEO · Molniya",
