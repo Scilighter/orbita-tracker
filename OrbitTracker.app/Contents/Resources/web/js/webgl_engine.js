@@ -139,6 +139,7 @@
         nightLights: true,
         clouds: true,
         models3D: true,
+        trails: true,
         groundCenters: true
       };
 
@@ -301,6 +302,11 @@
       this.uSwarm = this._uniforms(this.progSwarm, [
         "uViewProj", "uCamPos", "uSunDir", "uDpr", "uBaseSize",
         "uSelectedIdx", "uHoveredIdx", "uIssIdx", "uHideIssPoint", "uTimeSec", "uHideSelectedPoint"
+      ]);
+
+      this.progTrail = this._compile(G.TRAIL_VS, G.TRAIL_FS);
+      this.uTrail = this._uniforms(this.progTrail, [
+        "uViewProj", "uCamPos", "uSunDir", "uSelectedIdx", "uIssIdx", "uTimeSec", "uDpr"
       ]);
 
       this.progLine = this._compile(G.LINE_VS, G.LINE_FS);
@@ -690,8 +696,29 @@
       this.vaoSwarm = gl.createVertexArray();
       gl.bindVertexArray(this.vaoSwarm);
       this.vboSwarmPos = gl.createBuffer();
+      this.vboSwarmVel = gl.createBuffer();
       this.vboSwarmCol = gl.createBuffer();
       this.vboSwarmVis = gl.createBuffer();
+
+      // Static 6-segment curved ribbon template for Hardware-Instanced Satellite Motion Trails (36 verts = 12 tris)
+      const SEGS = 6;
+      const segVerts = [];
+      for (let s = 0; s < SEGS; s++) {
+        const t0 = s / SEGS;
+        const t1 = (s + 1) / SEGS;
+        segVerts.push(t0, -1.0,  t0,  1.0,  t1,  1.0);
+        segVerts.push(t0, -1.0,  t1,  1.0,  t1, -1.0);
+      }
+      this.trailVertCount = segVerts.length / 2;
+      this.vaoTrails = gl.createVertexArray();
+      this.vboTrailGeom = gl.createBuffer();
+      gl.bindVertexArray(this.vaoTrails);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboTrailGeom);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(segVerts), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindVertexArray(null);
+
       this.syncCatalogBuffers();
       gl.bindVertexArray(null);
     }
@@ -714,6 +741,31 @@
       gl.bufferData(gl.ARRAY_BUFFER, this.sys.visibleMask, gl.DYNAMIC_DRAW);
       gl.enableVertexAttribArray(2);
       gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+
+      // Velocity buffer & instanced bindings for Motion Trails VAO (shares Pos/Col/Vis VBOs -> 0 extra RAM!)
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSwarmVel);
+      gl.bufferData(gl.ARRAY_BUFFER, this.sys.velocities.byteLength, gl.DYNAMIC_DRAW);
+
+      gl.bindVertexArray(this.vaoTrails);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSwarmPos);
+      gl.enableVertexAttribArray(1);
+      gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+      gl.vertexAttribDivisor(1, 1);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSwarmVel);
+      gl.enableVertexAttribArray(2);
+      gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+      gl.vertexAttribDivisor(2, 1);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSwarmCol);
+      gl.enableVertexAttribArray(3);
+      gl.vertexAttribPointer(3, 3, gl.FLOAT, false, 0, 0);
+      gl.vertexAttribDivisor(3, 1);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSwarmVis);
+      gl.enableVertexAttribArray(4);
+      gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
+      gl.vertexAttribDivisor(4, 1);
 
       gl.bindVertexArray(null);
       this.positionsDirty = true;
@@ -2600,6 +2652,36 @@
          (isIssSelected && issDistToCam < 2.8) ||
          (!isIssSelected && issDistToCam < 1.85 && this.hoveredIdx !== issIdx));
 
+      // Upload latest positions & velocity directions ONCE per propagation frame
+      if (this.positionsDirty) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSwarmPos);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.sys.positions);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSwarmVel);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.sys.velocities);
+        this.positionsDirty = false;
+      }
+
+      // -----------------------------------------------------------------------
+      // PASS 3B: INSTANCED SATELLITE MOTION TRAILS (Airy curved orbital wake in 1 GPU draw call!)
+      // -----------------------------------------------------------------------
+      if (this.layers.trails && this.vaoTrails && this.progTrail) {
+        gl.disable(gl.CULL_FACE);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.useProgram(this.progTrail);
+        gl.uniformMatrix4fv(this.uTrail.uViewProj, false, this.mViewProj);
+        gl.uniform3fv(this.uTrail.uCamPos, this.camEye);
+        gl.uniform3fv(this.uTrail.uSunDir, sunDir);
+        gl.uniform1i(this.uTrail.uSelectedIdx, this.selectedIdx);
+        gl.uniform1i(this.uTrail.uIssIdx, issIdx);
+        gl.uniform1f(this.uTrail.uTimeSec, timeSec);
+        gl.uniform1f(this.uTrail.uDpr, this.dpr);
+        gl.bindVertexArray(this.vaoTrails);
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, this.trailVertCount, this.sys.count);
+      }
+
       // -----------------------------------------------------------------------
       // PASS 4: GLOBAL SATELLITE SWARM (9,000+ satellites in 1 GPU draw call!)
       // -----------------------------------------------------------------------
@@ -2618,11 +2700,6 @@
       gl.uniform1i(this.uSwarm.uHideSelectedPoint, hideSelDot ? 1 : 0);
 
       gl.bindVertexArray(this.vaoSwarm);
-      if (this.positionsDirty) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.vboSwarmPos);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.sys.positions);
-        this.positionsDirty = false;
-      }
       gl.drawArrays(gl.POINTS, 0, this.sys.count);
 
       // -----------------------------------------------------------------------

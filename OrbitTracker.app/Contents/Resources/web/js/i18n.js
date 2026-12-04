@@ -37,6 +37,8 @@
     lyr_scale_d: "Subtle concentric rings & distances: 420 km (ISS) → 35,786 km (GEO)",
     lyr_models_t: "3D Spacecraft Models on Zoom",
     lyr_models_d: "Smoothly morph into detailed 3D spacecraft across LEO, MEO, GEO & HEO",
+    lyr_trails_t: "Satellite Motion Trails (Wake)",
+    lyr_trails_d: "Airy curved luminous wake along each satellite's velocity vector to show flight direction",
     lyr_clouds_t: "Volumetric 3D Cloud Cover",
     lyr_clouds_d: "Elevated drifting satellite cloud shell with shadows on Earth",
     lyr_night_t: "Nighttime City Lights",

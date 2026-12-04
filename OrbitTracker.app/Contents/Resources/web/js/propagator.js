@@ -211,7 +211,8 @@
       this.orbitClass = new Uint8Array(N); // 0=LEO, 1=MEO, 2=GEO, 3=HEO
 
       // Output buffers updated every frame + cached J2 orbital plane basis [Px,Py,Pz,Qx,Qy,Qz]
-      this.positions = new Float32Array(N * 3); // WebGL world coords (in Earth radii)
+      this.positions = new Float32Array(N * 3);  // WebGL world coords (in body radii)
+      this.velocities = new Float32Array(N * 3); // Unit velocity direction in WebGL world coords (for GPU motion trails!)
       this.basisPQ = new Float32Array(N * 6);
       this._basisJd = -1e9;
       this.colors = new Float32Array(N * 3);
@@ -445,6 +446,9 @@
         const nextPos = new Float32Array(newN * 3);
         nextPos.set(this.positions.subarray(0, oldN * 3));
         this.positions = nextPos;
+        const nextVel = new Float32Array(newN * 3);
+        nextVel.set(this.velocities.subarray(0, oldN * 3));
+        this.velocities = nextVel;
         this.basisPQ = new Float32Array(newN * 6);
         this._basisJd = -1e9;
 
@@ -509,11 +513,12 @@
       }
     }
 
-    /** Propagate ALL satellites to Julian Date `jd` into `this.positions` (uses cached J2 plane basis!) */
+    /** Propagate ALL satellites to Julian Date `jd` into `this.positions` & `this.velocities` (uses cached J2 plane basis!) */
     propagateAll(jd) {
       this._ensureBasisPQ(jd);
       const N = this.count;
       const pos = this.positions;
+      const vel = this.velocities;
       const pq = this.basisPQ;
       const epoch = this.epochJd;
       const eccArr = this.ecc;
@@ -541,14 +546,30 @@
           }
         }
 
-        const xOrb = aArr[i] * (Math.cos(E) - e);
-        const yOrb = bArr[i] * Math.sin(E);
+        const cosE = Math.cos(E);
+        const sinE = Math.sin(E);
+        const aU = aArr[i];
+        const bU = bArr[i];
+        const xOrb = aU * (cosE - e);
+        const yOrb = bU * sinE;
+        const vxOrb = -aU * sinE;
+        const vyOrb = bU * cosE;
 
         const k = i * 6;
         const p3 = i * 3;
-        pos[p3]     = pq[k]     * xOrb + pq[k + 3] * yOrb;
-        pos[p3 + 1] = pq[k + 1] * xOrb + pq[k + 4] * yOrb;
-        pos[p3 + 2] = pq[k + 2] * xOrb + pq[k + 5] * yOrb;
+        const p0 = pq[k], p1 = pq[k + 1], p2 = pq[k + 2];
+        const q0 = pq[k + 3], q1 = pq[k + 4], q2 = pq[k + 5];
+        pos[p3]     = p0 * xOrb + q0 * yOrb;
+        pos[p3 + 1] = p1 * xOrb + q1 * yOrb;
+        pos[p3 + 2] = p2 * xOrb + q2 * yOrb;
+
+        const vx = p0 * vxOrb + q0 * vyOrb;
+        const vy = p1 * vxOrb + q1 * vyOrb;
+        const vz = p2 * vxOrb + q2 * vyOrb;
+        const invV = 1.0 / (Math.sqrt(vx * vx + vy * vy + vz * vz) || 1.0);
+        vel[p3]     = vx * invV;
+        vel[p3 + 1] = vy * invV;
+        vel[p3 + 2] = vz * invV;
       }
     }
 

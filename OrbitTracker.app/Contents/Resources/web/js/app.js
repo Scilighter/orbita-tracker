@@ -322,6 +322,7 @@
     const layerInputs = [
       ["lyr-alt-scale", "altitudeScale"],
       ["lyr-models3d", "models3D"],
+      ["lyr-trails", "trails"],
       ["lyr-clouds", "clouds"],
       ["lyr-night", "nightLights"],
       ["lyr-terminator", "terminatorRing"],

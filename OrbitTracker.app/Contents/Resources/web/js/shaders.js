@@ -1193,6 +1193,135 @@
     fragColor = vec4(color, alpha);
   }`;
 
+  const TRAIL_VS = `#version 300 es
+  layout(location=0) in vec2 aSeg;      // x = t along wake (0=head..1=tail), y = side (-1..+1)
+  layout(location=1) in vec3 aSatPos;   // per-instance world position (body radii)
+  layout(location=2) in vec3 aSatVel;   // per-instance unit velocity direction
+  layout(location=3) in vec3 aSatCol;   // per-instance group color
+  layout(location=4) in float aSatVis;  // per-instance visibility mask
+
+  uniform mat4 uViewProj;
+  uniform vec3 uCamPos;
+  uniform vec3 uSunDir;
+  uniform int uSelectedIdx;
+  uniform int uIssIdx;
+  uniform float uTimeSec;
+  uniform float uDpr;
+
+  out vec2 vUv;
+  out vec3 vColor;
+  out float vAlpha;
+  out float vSeed;
+
+  void main() {
+    int idx = gl_InstanceID;
+    bool isSel = (idx == uSelectedIdx);
+    bool isIss = (idx == uIssIdx);
+
+    if (aSatVis < 0.5 && !isSel) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      vAlpha = 0.0;
+      return;
+    }
+
+    float velLen = length(aSatVel);
+    if (velLen < 0.01) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      vAlpha = 0.0;
+      return;
+    }
+    vec3 vDir = aSatVel / velLen;
+
+    // Fast planet occlusion cull (hide trails behind Earth/Moon)
+    vec3 toSat = aSatPos - uCamPos;
+    float camDist = length(toSat);
+    float segLenSq = max(1e-6, dot(toSat, toSat));
+    float tHit = clamp(-dot(uCamPos, toSat) / segLenSq, 0.0, 1.0);
+    vec3 closest = uCamPos + toSat * tHit;
+    if (tHit > 0.0 && tHit < 1.0 && dot(closest, closest) < 0.985 && dot(uCamPos, uCamPos) > 1.02) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      vAlpha = 0.0;
+      return;
+    }
+
+    float r = max(1.0, length(aSatPos));
+    vec3 radDir = aSatPos / r;
+
+    // Adaptive orbital wake length: crisp & readable both in global overview and close 3D inspection!
+    float baseLen = clamp(r * 0.044, 0.040, 0.34);
+    float closeShrink = mix(0.20, 1.0, smoothstep(0.06, 1.35, camDist));
+    float trailLen = baseLen * closeShrink * (isSel ? 1.55 : (isIss ? 1.40 : 1.0));
+
+    // Curved orbital arc behind the spacecraft (2nd-order circular/Keplerian tangent+curvature)
+    float t = aSeg.x;
+    float side = aSeg.y;
+    float arcDist = t * trailLen;
+    float curvDrop = 0.5 * (arcDist * arcDist) / r;
+    vec3 centerPos = aSatPos - vDir * arcDist - radDir * curvDrop;
+
+    // Camera-facing ribbon cross vector with realistic slight contrail/wake plume expansion toward tail
+    vec3 viewDir = normalize(uCamPos - centerPos);
+    vec3 sideVec = cross(vDir, viewDir);
+    float sideLen = length(sideVec);
+    sideVec = sideLen > 1e-4 ? (sideVec / sideLen) : radDir;
+
+    float baseHalfW = camDist * (isSel ? 0.0030 : (isIss ? 0.0026 : 0.00185));
+    baseHalfW = clamp(baseHalfW, 0.00045, 0.032);
+    float plumeSpread = mix(0.52, 1.48, pow(t, 0.72));
+    vec3 worldPos = centerPos + sideVec * (side * baseHalfW * plumeSpread);
+
+    // Subtle sunlit vs Earth-shadow modulation for realism
+    float sunProj = dot(aSatPos, uSunDir);
+    float lit = 1.0;
+    if (sunProj < 0.0) {
+      vec3 perp = aSatPos - uSunDir * sunProj;
+      lit = smoothstep(0.97, 1.03, length(perp));
+    }
+
+    vec3 baseCol = isSel ? vec3(1.0, 0.94, 0.62) : (isIss ? vec3(1.0, 0.88, 0.42) : mix(aSatCol, vec3(0.84, 0.94, 1.0), 0.35));
+    vColor = mix(baseCol * vec3(0.52, 0.68, 0.95), baseCol * vec3(1.08, 1.04, 1.0), lit);
+
+    // Keep global cloud airy & translucent at 9,000 sats while clearly showing motion direction
+    float distFade = mix(0.95, 0.58, smoothstep(2.5, 18.0, camDist));
+    float litAlpha = mix(0.42, 1.0, lit);
+    vAlpha = (isSel ? 0.54 : (isIss ? 0.46 : 0.25 * distFade)) * litAlpha;
+    vUv = aSeg;
+    vSeed = fract(float(idx) * 0.6180339) * 6.283185;
+    gl_Position = uViewProj * vec4(worldPos, 1.0);
+  }`;
+
+  const TRAIL_FS = `#version 300 es
+  precision mediump float;
+  in vec2 vUv;
+  in vec3 vColor;
+  in float vAlpha;
+  in float vSeed;
+  uniform float uTimeSec;
+  out vec4 fragColor;
+
+  void main() {
+    if (vAlpha <= 0.002) discard;
+    float t = vUv.x;
+    float s = vUv.y;
+
+    // Soft Gaussian core + airy outer wisp (feels like a subtle luminous contrail/ion wake, not a flat bar)
+    float core = exp(-s * s * 9.0);
+    float wisp = exp(-s * s * 2.2) * 0.38 * (0.45 + 0.55 * t);
+
+    // Gentle start just behind the satellite body + smooth exponential dissipation toward the tail
+    float headFade = smoothstep(0.0, 0.085, t);
+    float tailFade = pow(max(0.0, 1.0 - t), 1.80);
+
+    // Subtle flowing micro-turbulence / vapor shimmer along the wake
+    float wave = 0.82 + 0.18 * sin(t * 20.0 - uTimeSec * 4.0 + vSeed) * cos(s * 2.2 + t * 8.0);
+    float profile = (core + wisp) * headFade * tailFade * wave;
+
+    float a = profile * vAlpha;
+    if (a < 0.004) discard;
+    vec3 col = mix(vColor, vec3(1.0, 0.99, 0.96), core * (1.0 - t) * 0.38);
+    fragColor = vec4(col, a);
+  }`;
+
   window.OrbitaShaders = {
     math: {
       mat4Identity,
@@ -1212,6 +1341,7 @@
       CLOUD_VS, CLOUD_FS,
       ATMO_VS, ATMO_FS,
       SWARM_VS, SWARM_FS,
+      TRAIL_VS, TRAIL_FS,
       LINE_VS, LINE_FS,
       PBR_VS, PBR_FS
     }
