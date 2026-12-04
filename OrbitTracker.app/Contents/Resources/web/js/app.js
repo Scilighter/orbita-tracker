@@ -1763,6 +1763,11 @@
         });
       });
 
+      if (window.OrbitaKnowledgeHub) {
+        window.OrbitaKnowledgeHub.refresh(sys);
+        return;
+      }
+
       const hc = document.getElementById("history-chart-canvas");
       if (hc) {
         const dpr = window.devicePixelRatio || 1;
@@ -3135,6 +3140,24 @@
       }
 
       requestAnimationFrame(animate);
+    }
+
+    if (window.OrbitaKnowledgeHub) {
+      window.OrbitaKnowledgeHub.init((targetBody, targetFilter) => {
+        if (targetBody === "moon" && !isMoonBody()) {
+          switchBody("moon");
+          switchTopView("globe");
+          return;
+        }
+        if (targetBody === "earth" && isMoonBody()) {
+          switchBody("earth");
+        }
+        activeFilter = targetFilter || "all";
+        activeOrbit = -1;
+        document.querySelectorAll("[data-orbit]").forEach((b) => b.classList.toggle("active", b.dataset.orbit === "-1"));
+        applyFilters();
+        switchTopView("globe");
+      });
     }
 
     requestAnimationFrame(animate);

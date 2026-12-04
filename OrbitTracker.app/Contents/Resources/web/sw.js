@@ -53,6 +53,7 @@ const ASSETS = [
   "./js/observer_sky_comm.js",
   "./js/filter_dossiers.js",
   "./js/i18n.js",
+  "./js/knowledge_hub.js",
   "./js/webgl_engine.js",
   "./js/app.js"
 ];

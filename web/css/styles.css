@@ -1259,16 +1259,18 @@ body.zen-mode .hangar-expand-tab {
   margin-top: 12px;
 }
 
-/* ---------------- ANALYTICS VIEW OVERLAY ---------------- */
+/* ---------------- UNIFIED KNOWLEDGE & ANALYTICS CENTER OVERLAY ---------------- */
 .analytics-overlay {
   position: fixed;
-  inset: 152px 18px 100px 18px;
+  inset: 150px 18px 86px 18px;
   z-index: 30;
-  padding: 20px;
+  padding: 20px 22px;
   display: none;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 18px;
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: 16px;
   overflow-y: auto;
+  scrollbar-width: thin;
   opacity: 0;
   pointer-events: none;
   transform: translateY(14px) scale(0.975);
@@ -1281,6 +1283,463 @@ body.zen-mode .hangar-expand-tab {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0) scale(1);
+}
+
+.kh-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.12);
+}
+
+.kh-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  margin: 0;
+}
+
+.kh-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.kh-tabs {
+  flex-wrap: wrap;
+}
+
+.kh-pane {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kh-pane.active {
+  display: flex;
+}
+
+.kh-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.kh-kpi-card {
+  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.kh-kpi-val {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: #00e5ff;
+  letter-spacing: 0.02em;
+}
+
+.kh-kpi-lbl {
+  font-size: 12px;
+  font-weight: 500;
+  color: #ffffff;
+  margin-top: 3px;
+}
+
+.kh-kpi-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.kh-overview-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.kh-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.kh-interactive-canvas {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.kh-growth-tip {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid rgba(255, 255, 255, 0.10);
+  line-height: 1.45;
+}
+
+.kh-tip-sep {
+  opacity: 0.35;
+  margin: 0 6px;
+}
+
+.kh-regime-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kh-reg-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.kh-reg-meta {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.kh-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.kh-donut-canvas {
+  width: 148px;
+  height: 148px;
+  flex-shrink: 0;
+}
+
+.kh-donut-legend {
+  flex: 1;
+  min-width: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kh-donut-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.kh-donut-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.kh-donut-name {
+  color: #eef4ff;
+  flex: 1;
+}
+
+.kh-donut-val {
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+/* History & Future Timeline Cards */
+.kh-era-bar {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.kh-history-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kh-story-card {
+  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-left: 3px solid var(--kh-accent, #00e5ff);
+  border-radius: 14px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kh-story-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kh-story-year {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--kh-accent, #00e5ff);
+}
+
+.kh-story-tag {
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 9px;
+  border-radius: 99px;
+}
+
+.kh-story-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.35;
+}
+
+.kh-story-body {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.58;
+  color: #d0def2;
+}
+
+.kh-story-fact {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.10);
+  font-family: var(--font-mono);
+  font-size: 11.2px;
+  color: var(--kh-accent, #00e5ff);
+}
+
+/* Interactive Orbital Physics Lab */
+.kh-phys-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.kh-phys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kh-phys-badge {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: #00e5ff;
+  background: rgba(0, 229, 255, 0.12);
+  border: 0.5px solid rgba(0, 229, 255, 0.30);
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+
+.kh-phys-canvas {
+  width: 100%;
+  height: 250px;
+  display: block;
+  border-radius: 12px;
+  background: radial-gradient(circle at center, rgba(16, 40, 82, 0.45), rgba(4, 9, 20, 0.72));
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.kh-phys-ctrl {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.kh-phys-slider-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.kh-range {
+  width: 100%;
+  accent-color: #00e5ff;
+  cursor: pointer;
+}
+
+.kh-phys-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kh-phys-presets .btn-pill {
+  font-size: 11px;
+  padding: 5px 10px;
+}
+
+.kh-phys-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.kh-concept-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kh-concept-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 0.5px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  padding: 11px 13px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.kh-concept-card strong {
+  display: block;
+  color: #ffffff;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+}
+
+.kh-concept-card p {
+  margin: 0;
+}
+
+/* Satellite Types & Missions Guide */
+.kh-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.kh-guide-card {
+  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-top: 2.5px solid var(--kh-accent, #00e5ff);
+  border-radius: 14px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.kh-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kh-guide-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.kh-guide-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.kh-guide-alt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--kh-accent, #00e5ff);
+  margin-top: 2px;
+}
+
+.kh-guide-desc {
+  margin: 0;
+  font-size: 12.4px;
+  line-height: 1.52;
+  color: #d0def2;
+}
+
+.kh-guide-ex {
+  font-size: 11.2px;
+  color: var(--text-secondary);
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.kh-jump-btn {
+  margin-top: auto;
+  width: 100%;
+  justify-content: center;
+}
+
+/* Myths & FAQ Accordion */
+.kh-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 960px;
+}
+
+.kh-faq-item {
+  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 13px;
+  padding: 12px 16px;
+}
+
+.kh-faq-item[open] {
+  border-color: rgba(0, 229, 255, 0.32);
+  background: rgba(0, 229, 255, 0.055);
+}
+
+.kh-faq-q {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #ffffff;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kh-faq-q::-webkit-details-marker {
+  display: none;
+}
+
+.kh-faq-q::after {
+  content: "+";
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: #00e5ff;
+  flex-shrink: 0;
+}
+
+.kh-faq-item[open] .kh-faq-q::after {
+  content: "−";
+}
+
+.kh-faq-a {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.10);
+  font-size: 12.8px;
+  line-height: 1.62;
+  color: #d6e4f7;
 }
 
 .chart-card {
@@ -2491,8 +2950,16 @@ body.zen-mode .center-info-card {
 }
 
 @media (max-width: 960px) {
-  .analytics-overlay {
+  .analytics-overlay,
+  .kh-overview-grid,
+  .kh-history-grid,
+  .kh-phys-grid,
+  .kh-guide-grid,
+  .kh-concept-grid {
     grid-template-columns: 1fr;
+  }
+  .kh-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .timeline-spark-wrap, .scale-caption, .brand-sub {
     display: none;

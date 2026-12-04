@@ -631,25 +631,166 @@
   </section>
   <button id="btn-hangar-expand" class="hangar-expand-tab glass-pill" data-i18n="hangar_expand_btn">🛰️ Ангар ▶</button>
 
-  <!-- ANALYTICS VIEW OVERLAY -->
+  <!-- UNIFIED SATELLITE KNOWLEDGE & ANALYTICS CENTER OVERLAY -->
   <section id="analytics-overlay" class="analytics-overlay glass-panel">
-    <div class="chart-card">
-      <h3 data-i18n="an_growth_h">РОСТ ГРУППИРОВКИ ЗЕМЛИ (1957 — 2026)</h3>
-      <p style="font-size:12.5px; color:var(--text-secondary);" data-i18n="an_growth_p">
-        От запуска Первого искусственного спутника Земли (4 октября 1957 г.) до эпохи низкоорбитальных мегагруппировок ШПД.
-      </p>
-      <canvas id="history-chart-canvas" class="chart-canvas"></canvas>
-      <div style="padding:11px; border-radius:11px; background:rgba(0,229,255,0.08); border:0.5px solid rgba(0,229,255,0.20); font-size:12.5px; line-height:1.5; color:var(--text-secondary);" data-i18n-html="an_ru_note_html">
-        <strong style="color:#fff;">Справка по российской группировке и «Бюро 1440»:</strong><br />
-        В каталоге представлены миссии <strong>«Рассвет-1»</strong> (2023), <strong>«Рассвет-2»</strong> (2024) и серийные кластеры
-        <strong>«Рассвет-3»</strong> (2026), точная 1:1 модель <strong>МКС</strong> (вкл. «Звезду», «Зарю», МЛМ «Наука», «Причал»),
-        навигационная система <strong>ГЛОНАСС</strong>, высокоэллиптические КА <strong>«Арктика-М»</strong> и аппараты ДЗЗ/связи РФ.
+    <div class="kh-topbar">
+      <div class="kh-brand">
+        <h2 class="kh-title" data-i18n="kh_title">ЦЕНТР ЗНАНИЙ И АНАЛИТИКИ ORBITA</h2>
+        <div class="kh-subtitle" data-i18n="kh_sub">Живая статистика орбит, история космонавтики, интерактивная физика и энциклопедия спутников</div>
+      </div>
+      <div class="seg-group glass-pill kh-tabs" role="tablist">
+        <button class="seg-btn active" data-kh-tab="overview" data-i18n="kh_tab_overview">📈 Графики и Состав</button>
+        <button class="seg-btn" data-kh-tab="history" data-i18n="kh_tab_history">📜 История и Будущее</button>
+        <button class="seg-btn" data-kh-tab="physics" data-i18n="kh_tab_physics">🧭 Физика орбит</button>
+        <button class="seg-btn" data-kh-tab="guide" data-i18n="kh_tab_guide">🛰️ Типы и Задачи</button>
+        <button class="seg-btn" data-kh-tab="faq" data-i18n="kh_tab_faq">❓ Мифы и FAQ</button>
       </div>
     </div>
 
-    <div class="chart-card">
-      <h3 data-i18n="an_ops_h">ОПЕРАТОРЫ И ГРУППИРОВКИ</h3>
-      <div id="constellation-bars" class="constellation-bars"></div>
+    <!-- PANE 1: INTERACTIVE CHARTS & LIVE CATALOG OVERVIEW -->
+    <div id="kh-pane-overview" class="kh-pane active">
+      <div id="kh-kpi-strip" class="kh-kpi-strip"></div>
+
+      <div class="kh-overview-grid">
+        <div class="kh-col">
+          <div class="chart-card">
+            <h3 data-i18n="an_growth_h">РОСТ ГРУППИРОВКИ ЗЕМЛИ (1957 — 2026)</h3>
+            <p style="font-size:12.5px; color:var(--text-secondary);" data-i18n="an_growth_p">
+              От запуска Первого искусственного спутника Земли (4 октября 1957 г.) до эпохи низкоорбитальных мегагруппировок ШПД.
+            </p>
+            <canvas id="history-chart-canvas" class="chart-canvas kh-interactive-canvas"></canvas>
+            <div id="kh-growth-tip" class="kh-growth-tip"></div>
+          </div>
+
+          <div class="chart-card">
+            <h3 data-i18n="kh_regimes_h">РАСПРЕДЕЛЕНИЕ ПО ВЫСОТАМ ОРБИТ</h3>
+            <div id="kh-regime-bars" class="kh-regime-bars"></div>
+          </div>
+
+          <div style="padding:12px 14px; border-radius:13px; background:rgba(0,229,255,0.08); border:0.5px solid rgba(0,229,255,0.22); font-size:12.5px; line-height:1.55; color:var(--text-secondary);" data-i18n-html="an_ru_note_html">
+            <strong style="color:#fff;">Справка по российской группировке и «Бюро 1440»:</strong><br />
+            В каталоге представлены миссии <strong>«Рассвет-1»</strong> (2023), <strong>«Рассвет-2»</strong> (2024) и серийные кластеры
+            <strong>«Рассвет-3»</strong> (2026), точная 1:1 модель <strong>МКС</strong> (вкл. «Звезду», «Зарю», МЛМ «Наука», «Причал»),
+            навигационная система <strong>ГЛОНАСС</strong>, высокоэллиптические КА <strong>«Арктика-М»</strong> и аппараты ДЗЗ/связи РФ.
+          </div>
+        </div>
+
+        <div class="kh-col">
+          <div class="chart-card">
+            <h3 data-i18n="an_ops_h">ОПЕРАТОРЫ И ГРУППИРОВКИ</h3>
+            <div id="constellation-bars" class="constellation-bars"></div>
+          </div>
+
+          <div class="chart-card">
+            <h3 data-i18n="kh_countries_h">ДОЛЯ СТРАН НА ОРБИТЕ</h3>
+            <div class="kh-donut-wrap">
+              <canvas id="kh-country-donut" width="148" height="148" class="kh-donut-canvas"></canvas>
+              <div id="kh-country-legend" class="kh-donut-legend"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANE 2: HISTORY & FUTURE (PAST / PRESENT / FUTURE) -->
+    <div id="kh-pane-history" class="kh-pane">
+      <div class="kh-era-bar">
+        <div class="seg-group glass-pill">
+          <button class="seg-btn active" data-kh-era="all" data-i18n="kh_era_all">Все эпохи</button>
+          <button class="seg-btn" data-kh-era="past" data-i18n="kh_era_past">🏛 Прошлое (1957–2010)</button>
+          <button class="seg-btn" data-kh-era="present" data-i18n="kh_era_present">⚡ Настоящее (2011–2026)</button>
+          <button class="seg-btn" data-kh-era="future" data-i18n="kh_era_future">🚀 Будущее (2026–2035+)</button>
+        </div>
+      </div>
+      <div id="kh-history-grid" class="kh-history-grid"></div>
+    </div>
+
+    <!-- PANE 3: INTERACTIVE ORBITAL PHYSICS LAB -->
+    <div id="kh-pane-physics" class="kh-pane">
+      <div class="kh-phys-grid">
+        <div class="chart-card kh-phys-sim-card">
+          <div class="kh-phys-head">
+            <h3 data-i18n="kh_phys_h">ПОЩУПАЙ ФИЗИКУ ОРБИТЫ</h3>
+            <span id="kh-phys-regime" class="kh-phys-badge">НОО (LEO)</span>
+          </div>
+          <canvas id="kh-phys-canvas" class="kh-phys-canvas"></canvas>
+          <div class="kh-phys-ctrl">
+            <div class="kh-phys-slider-head">
+              <span data-i18n="kh_phys_alt_lbl">Высота орбиты над Землёй:</span>
+              <strong id="kh-phys-alt-val" style="color:#00e5ff; font-family:var(--font-mono);">550 км</strong>
+            </div>
+            <input id="kh-phys-slider" type="range" min="0" max="1000" value="195" class="kh-range" />
+            <div class="kh-phys-presets">
+              <button class="btn-pill glass-pill" data-kh-alt="420">МКС · 420</button>
+              <button class="btn-pill glass-pill" data-kh-alt="550">Starlink · 550</button>
+              <button class="btn-pill glass-pill" data-kh-alt="1200">OneWeb · 1 200</button>
+              <button class="btn-pill glass-pill" data-kh-alt="19130">ГЛОНАСС · 19 130</button>
+              <button class="btn-pill glass-pill" data-kh-alt="35786">ГСО · 35 786</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="kh-col">
+          <div class="chart-card">
+            <h3 data-i18n="kh_phys_calc_h">ТОЧНЫЙ РАСЧЁТ ПО КЕПЛЕРУ И НЬЮТОНУ</h3>
+            <div class="kh-phys-metrics">
+              <div class="tele-box">
+                <div class="tele-label" data-i18n="kh_m_vel">Орбитальная скорость</div>
+                <div id="kh-phys-vel" class="tele-val">—</div>
+              </div>
+              <div class="tele-box">
+                <div class="tele-label" data-i18n="kh_m_per">Период одного витка</div>
+                <div id="kh-phys-period" class="tele-val">—</div>
+              </div>
+              <div class="tele-box">
+                <div class="tele-label" data-i18n="kh_m_revs">Витков за сутки</div>
+                <div id="kh-phys-revs" class="tele-val">—</div>
+              </div>
+              <div class="tele-box">
+                <div class="tele-label" data-i18n="kh_m_rtt">Радиопинг RTT (скорость света)</div>
+                <div id="kh-phys-rtt" class="tele-val">—</div>
+              </div>
+              <div class="tele-box">
+                <div class="tele-label" data-i18n="kh_m_vis">Обзор поверхности Земли</div>
+                <div id="kh-phys-vis" class="tele-val">—</div>
+              </div>
+              <div class="tele-box">
+                <div class="tele-label" data-i18n="kh_m_grav">Сила тяжести на высоте</div>
+                <div id="kh-phys-grav" class="tele-val">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="kh-concept-grid">
+            <div class="kh-concept-card">
+              <strong data-i18n="kh_c1_t">🍏 Закон Кеплера</strong>
+              <p data-i18n="kh_c1_b">Чем выше орбита — тем медленнее летит спутник (на МКС 7,66 км/с, на ГСО лишь 3,07 км/с) и тем длиннее его виток.</p>
+            </div>
+            <div class="kh-concept-card">
+              <strong data-i18n="kh_c2_t">☀️ Солнечно-синхронная (ССО)</strong>
+              <p data-i18n="kh_c2_b">Слегка ретроградная полярная орбита (~97–99°): плоскость орбиты поворачивается на 0,986°/сутки вслед за Солнцем, чтобы снимки Земли всегда имели одинаковые тени.</p>
+            </div>
+            <div class="kh-concept-card">
+              <strong data-i18n="kh_c3_t">📡 Пояс Кларка (ГСО)</strong>
+              <p data-i18n="kh_c3_b">На высоте 35 786 км над экватором виток длится ровно звёздные сутки (23 ч 56 м 4 с) — аппарат неподвижно «висит» в одной точке неба.</p>
+            </div>
+            <div class="kh-concept-card">
+              <strong data-i18n="kh_c4_t">🛡️ Синдром Кесслера</strong>
+              <p data-i18n="kh_c4_b">Цепная реакция столкновений осколков на НОО. Чтобы её не допустить, спутники сводят в атмосферу за ≤ 5 лет и координируют трафик.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANE 4: SATELLITE TYPES & MISSIONS GUIDE -->
+    <div id="kh-pane-guide" class="kh-pane">
+      <div id="kh-guide-grid" class="kh-guide-grid"></div>
+    </div>
+
+    <!-- PANE 5: SPACE MYTHS & FAQ -->
+    <div id="kh-pane-faq" class="kh-pane">
+      <div id="kh-faq-list" class="kh-faq-list"></div>
     </div>
   </section>
 
@@ -726,6 +867,7 @@
   <script src="./js/observer_sky_comm.js"></script>
   <script src="./js/filter_dossiers.js"></script>
   <script src="./js/i18n.js"></script>
+  <script src="./js/knowledge_hub.js"></script>
   <script src="./js/webgl_engine.js"></script>
   <script src="./js/app.js"></script>
 </body>
