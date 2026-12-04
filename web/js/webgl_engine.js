@@ -2837,7 +2837,7 @@
             satMaxRange = baseRange * (1.0 + Math.max(0.0, rSat - 1.0) * 0.72) * Math.min(1.0, (camRadius - 4.2) / 1.2) * deepSpaceGate;
           } else {
             const rSat = Math.sqrt(sx * sx + sy * sy + sz * sz);
-            satMaxRange = baseRange * (1.0 + Math.max(0.0, rSat - 1.0) * 0.98) * deepSpaceGate;
+            satMaxRange = baseRange * (0.88 + Math.max(0.0, rSat - 1.0) * 0.35) * deepSpaceGate;
           }
           if (d2 >= satMaxRange * satMaxRange) continue;
 
@@ -2868,7 +2868,17 @@
         }
       }
       this.candCount = candCount;
-      const capDist = (capHit && worstD2 > 0) ? Math.sqrt(worstD2) : 0.0;
+      const rawCapDist = (capHit && worstD2 > 0) ? Math.sqrt(worstD2) : 0.0;
+      if (rawCapDist > 0.0) {
+        if (!this._smoothCapDist || this._smoothCapDist <= 0.0) {
+          this._smoothCapDist = rawCapDist * 1.18;
+        }
+        const capDamp = 1.0 - Math.exp(-Math.min(0.1, dtRealSec) * 7.5);
+        this._smoothCapDist += (rawCapDist - this._smoothCapDist) * capDamp;
+      } else {
+        this._smoothCapDist = 0.0;
+      }
+      const capDist = rawCapDist > 0.0 ? Math.max(rawCapDist, this._smoothCapDist) : 0.0;
 
       // Compute mathematically collision-free neighbor separation (compare squared distances in inner loop!)
       let selMinSep = 999.0;
