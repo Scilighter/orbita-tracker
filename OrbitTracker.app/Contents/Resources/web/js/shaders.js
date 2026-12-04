@@ -498,9 +498,9 @@
     vec3 V = normalize(uCamPos - vWorldPos);
     vec3 L = normalize(uSunDir);
     // Use uniform whole-planet camera altitude (not per-pixel distance) so detail LOD
-    // transitions smoothly across the entire globe without an expanding circle artifact!
+    // layers in smoothly from ~50,000 km (7.85 R_E) down to ~2,900 km without any pop!
     float camAlt = max(0.0, length(uCamPos) - 1.0);
-    float closeTexBlend = smoothstep(1.35, 0.30, camAlt);
+    float closeTexBlend = smoothstep(7.85, 0.45, camAlt);
 
     vec3 dayCol = uEarthUltra == 1
       ? sample8KSmooth(uTexDay, vUv, closeTexBlend)
@@ -540,8 +540,8 @@
       bumpedN = normalize(N - east * dHx - north * dHy);
 
       if (uEarthUltra == 1) {
-        float zoomFade = smoothstep(3.2, 0.30, camAlt);
-        if (zoomFade > 0.01) {
+        float zoomFade = pow(smoothstep(7.85, 0.45, camAlt), 1.35);
+        if (zoomFade > 0.001) {
           if (oceanMask < 0.5) {
             vec3 sp = vLocalPos * 240.0;
             float m0 = microFbm(sp);
@@ -615,8 +615,8 @@
           float filamentBoost = clamp((cityD - avgNb * 0.76) * 2.2, 0.0, 0.55);
           float effD = clamp(cityD + filamentBoost * 0.35, 0.0, 1.0);
 
-          float zoomMid = smoothstep(3.4, 0.65, camAlt);
-          float zoomClose = smoothstep(1.6, 0.28, camAlt);
+          float zoomMid = smoothstep(7.85, 0.65, camAlt);
+          float zoomClose = smoothstep(3.2, 0.30, camAlt);
 
           float spkTown    = citySparkLayer(vLocalPos, 1150.0, effD, 1.65);
           float spkGarland = citySparkLayer(vLocalPos, 2650.0, pow(effD, 0.82), 1.85);
@@ -730,9 +730,9 @@
     if (baseCloud < 0.02) discard;
 
     float camAlt = max(0.0, length(uCamPos) - 1.0);
-    float zoomDetail = smoothstep(3.2, 0.35, camAlt);
+    float zoomDetail = pow(smoothstep(7.85, 0.45, camAlt), 1.35);
     float density = baseCloud;
-    if (zoomDetail > 0.01) {
+    if (zoomDetail > 0.001) {
       vec3 cp = vLocalPos * 95.0 + vec3(uCloudDrift * 40.0, 0.0, 0.0);
       float puff = 0.62 * noise3D(cp) + 0.38 * noise3D(cp * 2.7);
       density = clamp(baseCloud * mix(1.0, 0.69 + 0.62 * puff, zoomDetail), 0.0, 1.0);
