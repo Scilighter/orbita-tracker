@@ -56,9 +56,9 @@
     legR_lower:   [0.0, -0.39, 0.0]
   };
 
-  const MAX_CANDIDATES = 128;
+  const MAX_CANDIDATES = 256;
   const INST_FLOATS = 18; // 16 matrix floats + 2 phase floats (solarAngle, timeOffset)
-  const TRIANGLE_BUDGET_PASS5 = 420000;
+  const TRIANGLE_BUDGET_PASS5 = 650000;
 
   const UP_VEC = new Float32Array([0, 1, 0]);
   const COL_TERM = new Float32Array([1.0, 0.62, 0.25, 0.72]);
@@ -1554,11 +1554,11 @@
         this.governorCooldown -= dtRealSec;
         return;
       }
-      if (this.emaFrameMs > 36.0 && this.dprScale > 0.72) {
-        this.dprScale = Math.max(0.72, this.dprScale - 0.14);
+      if (this.emaFrameMs > 44.0 && this.dprScale > 0.72) {
+        this.dprScale = Math.max(0.72, this.dprScale - 0.12);
         this.resize();
-        this.governorCooldown = 1.5;
-      } else if (this.emaFrameMs < 13.5 && this.dprScale < 1.0) {
+        this.governorCooldown = 2.0;
+      } else if (this.emaFrameMs < 16.5 && this.dprScale < 1.0) {
         this.dprScale = Math.min(1.0, this.dprScale + 0.10);
         this.resize();
         this.governorCooldown = 2.0;
@@ -2794,10 +2794,13 @@
         : (camRadius > 13.5 ? Math.max(0.0, 1.0 - (camRadius - 13.5) / 3.5) : 1.0);
       const vp = this.mViewProj;
 
-      const tierCap = detailMode === "max" ? 88 : (detailMode === "high" ? 56 : 28);
-      const distCap = distCfg === "far" ? 88 : (distCfg === "medium" ? 48 : 26);
+      const tierCap = detailMode === "max" ? 220 : (detailMode === "high" ? 140 : 80);
+      const distCap = distCfg === "far" ? 220 : (distCfg === "medium" ? 130 : 72);
       const maxModelsBase = Math.min(tierCap, distCap);
-      const maxModels = this.dprScale < 0.85 ? Math.min(26, maxModelsBase) : maxModelsBase;
+      const maxModels = this.dprScale < 0.85 ? Math.max(96, Math.round(maxModelsBase * 0.65)) : maxModelsBase;
+      let capHit = false;
+      let worstK = 0;
+      let worstD2 = -1.0;
 
       if (this.layers.models3D && deepSpaceGate > 0.01) {
         const N = this.sys.count;
@@ -2848,23 +2851,26 @@
             this.candIndices[candCount] = i;
             this.candDistSq[candCount] = d2;
             this.candNormDist[candCount] = Math.sqrt(d2) / satMaxRange;
+            if (d2 > worstD2) { worstD2 = d2; worstK = candCount; }
             candCount++;
           } else {
-            let worstK = 0, worstD2 = this.candDistSq[0];
-            for (let k = 1; k < candCount; k++) {
-              if (this.candDistSq[k] > worstD2) { worstD2 = this.candDistSq[k]; worstK = k; }
-            }
+            capHit = true;
             if (d2 < worstD2) {
               this.candIndices[worstK] = i;
               this.candDistSq[worstK] = d2;
               this.candNormDist[worstK] = Math.sqrt(d2) / satMaxRange;
+              worstK = 0; worstD2 = this.candDistSq[0];
+              for (let k = 1; k < candCount; k++) {
+                if (this.candDistSq[k] > worstD2) { worstD2 = this.candDistSq[k]; worstK = k; }
+              }
             }
           }
         }
       }
       this.candCount = candCount;
+      const capDist = (capHit && worstD2 > 0) ? Math.sqrt(worstD2) : 0.0;
 
-      // Compute mathematically collision-free neighbor separation (using fast Math.sqrt, 8x faster than Math.hypot!)
+      // Compute mathematically collision-free neighbor separation (compare squared distances in inner loop!)
       let selMinSep = 999.0;
       const issWorldClearance = issRender3D ? issScale * this.meshVAOsMax.iss.boundRadius : 0.0;
       for (let a = 0; a < candCount; a++) {
@@ -2884,14 +2890,15 @@
           const distToIssHull = Math.max(0.0, Math.sqrt(idx * idx + idy * idy + idz * idz) - issWorldClearance * 1.08);
           if (distToIssHull * 2.0 < minSep) minSep = distToIssHull * 2.0;
         }
+        let minSepSq = minSep * minSep;
         for (let b = 0; b < candCount; b++) {
           if (a === b) continue;
           const ib = this.candIndices[b] * 3;
           const bdx = ax - pos[ib], bdy = ay - pos[ib + 1], bdz = az - pos[ib + 2];
-          const bd = Math.sqrt(bdx * bdx + bdy * bdy + bdz * bdz);
-          if (bd < minSep) minSep = bd;
+          const bd2 = bdx * bdx + bdy * bdy + bdz * bdz;
+          if (bd2 < minSepSq) minSepSq = bd2;
         }
-        this.candMinSep[a] = minSep;
+        this.candMinSep[a] = Math.sqrt(minSepSq);
       }
 
       // 5A. Render Hero Selected Regular Spacecraft
@@ -2969,11 +2976,15 @@
             const satIdx = this.candIndices[k];
             const d = Math.sqrt(this.candDistSq[k]);
             const normDist = this.candNormDist[k];
-            const rangeFade = Math.min(1.0, (1.0 - normDist) / 0.28);
+            const rangeFade = Math.min(1.0, Math.max(0.0, (1.0 - normDist) / 0.30));
+            const capFade = capDist > 0.0
+              ? Math.min(1.0, Math.max(0.0, (capDist - d) / (capDist * 0.24 + 1e-5)))
+              : 1.0;
+            const smoothFade = rangeFade * capFade;
             const satOrbitCls = this.sys.orbitClass[satIdx];
             const orbitSizeMult = satOrbitCls === 1 ? 0.48 : (satOrbitCls >= 2 ? 0.58 : 1.0);
 
-            const desiredScale = Math.min(0.22, Math.pow(Math.max(0.02, d), 0.62) * 0.0155) * mesh.baseScale * orbitSizeMult * rangeFade;
+            const desiredScale = Math.min(0.22, Math.pow(Math.max(0.02, d), 0.62) * 0.0155) * mesh.baseScale * orbitSizeMult * smoothFade;
             const maxCamScale = Math.max(0.0005, (d - zNear * 2.5) * 0.48) / mesh.boundRadius;
             const maxSafeScale = (this.candMinSep[k] * 0.46) / mesh.boundRadius;
             const sc = Math.min(desiredScale, maxCamScale, maxSafeScale);
