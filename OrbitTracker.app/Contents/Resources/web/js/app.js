@@ -1456,23 +1456,6 @@
       selectSatellite(visibleIndices[cur], engine.viewMode === "follow");
     });
 
-    const featuredNorads = [25544, 68360, 59779, 37847, 47719, 56005, 20580];
-    const featuredMoonNorads = [90001, 90004, 90002, 90003, 90007];
-    let featuredCursor = 0;
-    document.getElementById("btn-quick-follow").addEventListener("click", () => {
-      if (activeFilter !== "all" && visibleIndices.length > 0) {
-        const curPos = visibleIndices.indexOf(engine.selectedIdx);
-        const nextIdx = visibleIndices[(curPos + 1) % visibleIndices.length];
-        selectSatellite(nextIdx, true);
-      } else {
-        const list = isMoonBody() ? featuredMoonNorads : featuredNorads;
-        const nid = list[featuredCursor % list.length];
-        featuredCursor++;
-        const idx = sys.noradToIndex.get(nid) ?? 0;
-        selectSatellite(idx, true);
-      }
-    });
-
     document.getElementById("chk-orbit").addEventListener("change", (e) => {
       engine.showOrbitPath = e.target.checked;
     });
