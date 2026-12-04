@@ -377,6 +377,31 @@
     >
       🧭
     </button>
+    <div class="fab-zoom-pill glass-pill" role="group" aria-label="Масштаб камеры">
+      <button
+        id="btn-zoom-in"
+        class="fab-zoom-btn"
+        title="Приблизить камеру (удерживайте для плавного зума)"
+      >
+        +
+      </button>
+      <div class="fab-zoom-divider"></div>
+      <button
+        id="btn-zoom-out"
+        class="fab-zoom-btn"
+        title="Отдалить камеру (удерживайте для плавного зума)"
+      >
+        −
+      </button>
+    </div>
+    <div
+      id="cam-alt-pill"
+      class="cam-alt-pill glass-pill"
+      title="Высота камеры над поверхностью"
+    >
+      <span class="cam-alt-icon">↕</span>
+      <span id="cam-alt-val" class="cam-alt-val">—</span>
+    </div>
   </div>
 
   <!-- RIGHT SATELLITE TELEMETRY & 3D FOLLOW INSPECTOR -->
@@ -632,7 +657,7 @@
     </div>
   </section>
 
-  <!-- BOTTOM TIMELINE & TIME-WARP BAR -->
+  <!-- COMPACT BOTTOM-LEFT TIMELINE & TIME-WARP BAR -->
   <footer class="hud-bottom glass-panel">
     <div class="bottom-left">
       <button id="btn-play" class="play-btn glass-pill" title="Пауза / Воспроизведение">❚❚</button>
@@ -643,6 +668,8 @@
       </div>
     </div>
 
+    <div class="bottom-divider"></div>
+
     <div class="bottom-center">
       <div class="seg-group glass-pill" data-i18n-title="title_speed" title="Скорость хода орбитального времени">
         <button class="seg-btn active" data-speed="1" data-i18n="spd_1">1× Реал</button>
@@ -651,17 +678,6 @@
         <button class="seg-btn" data-speed="300">300×</button>
       </div>
       <button id="btn-now" class="btn-pill glass-pill" data-i18n="btn_now" title="Синхронизировать с текущим моментом UTC">⟳ Сейчас</button>
-    </div>
-
-    <div class="timeline-spark-wrap">
-      <canvas id="sparkline-canvas"></canvas>
-      <div class="spark-years">
-        <span data-i18n="spark_1957">1957 · Спутник-1</span>
-        <span>1980</span>
-        <span data-i18n="spark_2000">2000 · МКС</span>
-        <span>2020</span>
-        <span>2026</span>
-      </div>
     </div>
   </footer>
 

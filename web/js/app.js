@@ -560,6 +560,56 @@
       showToast(isEn() ? "🧭 Earth orientation aligned to North" : "🧭 Ориентация Земли выровнена по Северу");
     });
 
+    // Smooth +/- Zoom Pill (tap for step zoom, press-and-hold for continuous zoom)
+    const btnZoomIn = document.getElementById("btn-zoom-in");
+    const btnZoomOut = document.getElementById("btn-zoom-out");
+    function bindZoomHoldButton(btn, stepFactor, holdFactorPerFrame) {
+      if (!btn) return;
+      let holdTimer = null;
+      let holdRaf = 0;
+      let holding = false;
+
+      const stopHold = () => {
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        if (holdRaf) {
+          cancelAnimationFrame(holdRaf);
+          holdRaf = 0;
+        }
+        holding = false;
+      };
+
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        stopHold();
+        engine.zoomBy(stepFactor);
+        holdTimer = setTimeout(() => {
+          holding = true;
+          const tick = () => {
+            if (!holding) return;
+            engine.zoomBy(holdFactorPerFrame);
+            holdRaf = requestAnimationFrame(tick);
+          };
+          holdRaf = requestAnimationFrame(tick);
+        }, 210);
+      });
+
+      btn.addEventListener("pointerup", stopHold);
+      btn.addEventListener("pointerleave", stopHold);
+      btn.addEventListener("pointercancel", stopHold);
+      btn.addEventListener("lostpointercapture", stopHold);
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          engine.zoomBy(stepFactor);
+        }
+      });
+    }
+    bindZoomHoldButton(btnZoomIn, 0.78, 0.968);
+    bindZoomHoldButton(btnZoomOut, 1.28, 1.033);
+
     // -------------------------------------------------------------------------
     // 4. GROUPED FILTER BAR (Countries · Companies & Comms · Navigation · Science & EO)
     // -------------------------------------------------------------------------
@@ -3013,6 +3063,9 @@
     }
 
     const simClockEl = document.getElementById("sim-clock");
+    const camAltPillEl = document.getElementById("cam-alt-pill");
+    const camAltValEl = document.getElementById("cam-alt-val");
+    let lastCamAltStr = "";
     let uiThrottle = 0;
     let pinThrottle = 0;
     function animate(nowPerf) {
@@ -3056,6 +3109,21 @@
         const pad = (n) => String(n).padStart(2, "0");
         simClockEl.textContent =
           `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())} UTC`;
+
+        if (camAltPillEl && camAltValEl) {
+          const camAltKm = engine.getCameraAltitudeKm();
+          if (camAltKm === null) {
+            if (camAltPillEl.style.display !== "none") camAltPillEl.style.display = "none";
+          } else {
+            if (camAltPillEl.style.display === "none") camAltPillEl.style.display = "";
+            const roundedKm = Math.round(camAltKm);
+            const altStr = `${roundedKm.toLocaleString(isEn() ? "en-US" : "ru-RU")} ${isEn() ? "km" : "км"}`;
+            if (altStr !== lastCamAltStr) {
+              lastCamAltStr = altStr;
+              camAltValEl.textContent = altStr;
+            }
+          }
+        }
       }
 
       pinThrottle += dtRealSec;

@@ -1355,6 +1355,17 @@
       return bestIdx;
     }
 
+    zoomBy(factor) {
+      this._applyZoomFactor(factor);
+    }
+
+    getCameraAltitudeKm() {
+      if (this.viewMode === "hangar") return null;
+      const rUnits = Math.hypot(this.camEye[0], this.camEye[1], this.camEye[2]);
+      const bodyR = this.activeBody === "moon" ? 1737.4 : 6378.137;
+      return Math.max(0, (rUnits - 1.0) * bodyR);
+    }
+
     _applyZoomFactor(factor) {
       if (this.bodyTransition) return;
       if (this.viewMode === "follow") {
