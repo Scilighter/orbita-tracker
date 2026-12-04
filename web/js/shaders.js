@@ -1250,13 +1250,13 @@
     // Non-linear zoom adaptation curve driven purely by 3D camera-to-satellite distance (camDist)
     // so LEO, MEO, GEO, HEO & Lunar spacecraft all behave consistently:
     //   - Very close-up (camDist < 0.25): rich, clearly visible wake matching 3D spacecraft scale
-    //   - Mid-range (~5,500 km altitude, camDist ~0.85..1.5): strongly bowed down so tails stay sleek & low-noise
+    //   - Mid-range (5,500–9,000 km alt, camDist ~0.85..2.0): gently bowed so tails stay sleek yet clearly visible
     //   - Far overview (camDist 8..20): delicate airy direction cues
-    float closeBoost = pow(1.0 - smoothstep(0.12, 1.55, camDist), 2.4); // steeper concave bow at mid-zoom
-    float farFactor  = smoothstep(2.4, 9.5, camDist);
+    float closeBoost = pow(1.0 - smoothstep(0.12, 2.15, camDist), 1.9);
+    float farFactor  = smoothstep(2.6, 10.0, camDist);
 
     // Distance-based wake length (same apparent scale for LEO, GEO & HEO at equal distance from camera)
-    float baseLen = 0.0145 * pow(max(0.05, camDist), 0.78) + 0.021 * closeBoost;
+    float baseLen = 0.0175 * pow(max(0.05, camDist), 0.75) + 0.019 * closeBoost;
     float closeClamp = mix(0.46, 1.0, smoothstep(0.03, 0.55, camDist));
     float trailLen = baseLen * closeClamp * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
 
@@ -1293,8 +1293,8 @@
     vec3 baseCol = isSel ? vec3(1.0, 0.94, 0.62) : (isIss ? vec3(1.0, 0.88, 0.42) : mix(aSatCol, vec3(0.84, 0.94, 1.0), 0.35));
     vColor = mix(baseCol * vec3(0.52, 0.68, 0.95), baseCol * vec3(1.08, 1.04, 1.0), lit);
 
-    // Non-linear opacity curve: vivid (~0.56) up close, bowed down in mid-range (~5,500 km), whisper-light (~0.11) far away
-    float regularAlpha = mix(0.125, 0.56, pow(closeBoost, 0.85)) * mix(1.0, 0.82, farFactor);
+    // Non-linear opacity curve: vivid (~0.56) up close, gently bowed in mid-range (5,500–9,000 km), airy (~0.14) far away
+    float regularAlpha = mix(0.175, 0.56, pow(closeBoost, 0.85)) * mix(1.0, 0.80, farFactor);
     float heroAlpha = mix(isSel ? 0.50 : 0.40, isSel ? 0.78 : 0.68, closeBoost);
     float litAlpha = mix(0.45, 1.0, lit);
     vAlpha = ((isSel || isIss) ? heroAlpha : regularAlpha) * litAlpha;
