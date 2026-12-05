@@ -297,6 +297,181 @@
           ${txt(170, 148, t("Магнитная стыковка буксира для безопасного сведения с орбиты", "Magnetic capture target for active end-of-life deorbiting"), "middle", "#94a3b8", 8.1)}
         `;
         break;
+      case "iss_core_rus":
+        body = `
+          <rect x="26" y="54" width="96" height="48" rx="8" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect x="132" y="50" width="118" height="56" rx="10" fill="rgba(251,191,36,0.16)" stroke="#fbbf24" stroke-width="1.4"/>
+          <line x1="122" y1="78" x2="132" y2="78" stroke="#e2e8f0" stroke-width="4"/>
+          <path d="M250 64 L274 56 L274 70 L250 68 Z M250 88 L274 86 L274 100 L250 92 Z" fill="rgba(251,146,60,0.34)" stroke="#fb923c" stroke-width="1.1"/>
+          <path d="M274 58 L314 50 L314 74 L274 68 Z M274 88 L314 82 L314 106 L274 98 Z" fill="url(#cyanBeam)" opacity="0.65"/>
+          <line x1="240" y1="50" x2="240" y2="34" stroke="#cbd5e1" stroke-width="1.2"/>
+          <circle cx="240" cy="31" r="4" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.2"/>
+          ${txt(74, 81, t("ФГБ «Заря»", "Zarya (Fuel)"), "middle", "#bae6fd", 8.2)}
+          ${txt(191, 81, t("СМ «Звезда» (дом)", "Zvezda (Crew)"), "middle", "#fde68a", 8.2)}
+          ${txt(240, 24, t("Кормовой огонь", "Aft strobe"), "middle", "#e0f2fe", 7.6)}
+          ${txt(292, 120, t("2× С5.80", "Reboost"), "middle", "#fdba74", 7.8)}
+          ${txt(170, 148, t("Топливный склад + жилой блок + двигатели коррекции орбиты", "Propellant storage + living quarters + orbit reboost engines"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "nauka_era":
+        body = `
+          <rect x="44" y="48" width="176" height="58" rx="12" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+          <circle cx="256" cy="77" r="24" fill="rgba(251,191,36,0.20)" stroke="#fbbf24" stroke-width="1.4"/>
+          <line x1="220" y1="77" x2="232" y2="77" stroke="#e2e8f0" stroke-width="4"/>
+          <circle cx="256" cy="53" r="4" fill="#fde68a"/>
+          <circle cx="256" cy="101" r="4" fill="#fde68a"/>
+          <circle cx="280" cy="77" r="4" fill="#fde68a"/>
+          <path d="M84 48 L128 28 L174 48" fill="none" stroke="#34d399" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="128" cy="28" r="4.5" fill="#07111e" stroke="#34d399" stroke-width="1.5"/>
+          <rect x="78" y="106" width="38" height="16" rx="3" fill="rgba(167,139,250,0.26)" stroke="#a78bfa" stroke-width="1"/>
+          ${txt(132, 80, t("Лаборатория «Наука» (70 м³)", "Nauka Science Lab (70 m³)"), "middle", "#bae6fd", 8.2)}
+          ${txt(128, 20, t("Робот ERA (11,3 м)", "ERA Arm (11.3 m)"), "middle", "#6ee7b7", 8)}
+          ${txt(256, 40, t("Узел «Причал»", "Prichal Node"), "middle", "#fde68a", 8)}
+          ${txt(126, 118, t("Научный шлюз", "Science airlock"), "start", "#c4b5fd", 7.8)}
+          ${txt(170, 148, t("Научные стойки, шлюз, шагающий робот ERA и 6-портовый узел", "Science racks, airlock, walking ERA arm & 6-port docking sphere"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "soyuz_ship":
+        body = `
+          <circle cx="84" cy="78" r="24" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.4"/>
+          <path d="M108 60 L152 54 L152 102 L108 96 Z" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1.4"/>
+          <rect x="152" y="58" width="84" height="40" rx="4" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.4"/>
+          <rect x="172" y="24" width="44" height="34" rx="2" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="172" y="98" width="44" height="34" rx="2" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="1"/>
+          <line x1="44" y1="78" x2="60" y2="78" stroke="#e2e8f0" stroke-width="2.4"/>
+          ${txt(84, 81, t("БО", "Orb."), "middle", "#bae6fd", 8.2)}
+          ${txt(130, 81, t("СА", "Desc."), "middle", "#fde68a", 8.2)}
+          ${txt(194, 81, t("ПАО", "Prop."), "middle", "#6ee7b7", 8.2)}
+          ${txt(84, 44, t("Бытовой", "Orbital"), "middle", "#7dd3fc", 7.8)}
+          ${txt(130, 44, t("Капсула", "Capsule"), "middle", "#fde68a", 7.8)}
+          ${txt(244, 72, t("Крылья СБ", "Solar wings"), "start", "#bae6fd", 7.8)}
+          ${txt(244, 88, t("Двигатели", "Thrusters"), "start", "#6ee7b7", 7.8)}
+          ${txt(170, 148, t("Трёхсекционный корабль: бытовой отсек, капсула возврата, ПАО", "3-module spacecraft: orbital bay, re-entry capsule & service module"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "airlock_node":
+        body = `
+          <rect x="116" y="60" width="96" height="44" rx="8" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.5"/>
+          <rect x="44" y="66" width="62" height="32" rx="6" fill="rgba(251,191,36,0.20)" stroke="#fbbf24" stroke-width="1.3"/>
+          <line x1="106" y1="82" x2="116" y2="82" stroke="#e2e8f0" stroke-width="3"/>
+          <circle cx="62" cy="60" r="6" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1"/>
+          <circle cx="78" cy="60" r="6" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1"/>
+          <polygon points="146,24 182,24 190,60 138,60" fill="rgba(148,163,184,0.18)" stroke="#cbd5e1" stroke-width="1.2"/>
+          <path d="M164 24 L164 14 M152 14 Q164 6 176 14" fill="none" stroke="#34d399" stroke-width="1.6"/>
+          ${txt(164, 85, t("Узел Unity (6 люков)", "Unity Node (6 ports)"), "middle", "#bae6fd", 8.1)}
+          ${txt(75, 85, t("Шлюз Quest", "Quest Lock"), "middle", "#fde68a", 8.0)}
+          ${txt(200, 44, t("Ферма Z1 + 4 гиродина", "Z1 Truss + 4 CMGs"), "start", "#cbd5e1", 7.8)}
+          ${txt(75, 114, t("Баллоны O₂/N₂", "O₂/N₂ tanks"), "middle", "#94a3b8", 7.6)}
+          ${txt(170, 148, t("Перекрёсток сегментов, шлюз выхода в космос и маховики ориентации", "Segment hub, US spacewalk airlock & attitude gyroscopes"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "cupola_beam":
+        body = `
+          <rect x="86" y="34" width="166" height="44" rx="10" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+          <path d="M128 78 L142 108 L196 108 L210 78 Z" fill="rgba(34,211,238,0.28)" stroke="#67e8f9" stroke-width="1.8"/>
+          <line x1="150" y1="78" x2="156" y2="108" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="188" y1="78" x2="182" y2="108" stroke="#cbd5e1" stroke-width="1.2"/>
+          <ellipse cx="48" cy="56" rx="24" ry="20" fill="rgba(251,191,36,0.20)" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 2"/>
+          <line x1="72" y1="56" x2="86" y2="56" stroke="#e2e8f0" stroke-width="3"/>
+          <path d="M148 112 L169 128 L190 112" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3 2"/>
+          ${txt(169, 59, t("Tranquility (очистка воздуха и воды)", "Tranquility (Life Support)"), "middle", "#bae6fd", 8.0)}
+          ${txt(48, 90, t("BEAM (кевлар)", "BEAM (Kevlar)"), "middle", "#fde68a", 7.8)}
+          ${txt(169, 97, t("Cupola (7 окон)", "Cupola (7 panes)"), "middle", "#e0f2fe", 7.8)}
+          ${txt(258, 59, t("Шлюз Bishop", "Bishop lock"), "start", "#cbd5e1", 7.8)}
+          ${txt(170, 148, t("Прозрачный 4-слойный кварцевый купол лицом к Земле + пульт робота", "4-pane fused-silica dome facing Earth + Canadarm2 control deck"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "intl_labs":
+        body = `
+          <rect x="26" y="54" width="94" height="44" rx="8" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.3"/>
+          <rect x="128" y="56" width="60" height="40" rx="6" fill="rgba(148,163,184,0.18)" stroke="#cbd5e1" stroke-width="1.3"/>
+          <rect x="196" y="54" width="88" height="44" rx="8" fill="rgba(167,139,250,0.18)" stroke="#a78bfa" stroke-width="1.3"/>
+          <rect x="220" y="102" width="54" height="16" rx="2" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1.1"/>
+          <line x1="252" y1="54" x2="252" y2="34" stroke="#cbd5e1" stroke-width="1.2"/>
+          <circle cx="252" cy="31" r="4.5" fill="#22c55e" stroke="#86efac" stroke-width="1.2"/>
+          ${txt(73, 79, t("Destiny (США)", "Destiny (US)"), "middle", "#bae6fd", 8.0)}
+          ${txt(158, 79, "Harmony", "middle", "#e2e8f0", 8.0)}
+          ${txt(240, 79, t("Columbus (ESA)", "Columbus (ESA)"), "middle", "#c4b5fd", 8.0)}
+          ${txt(247, 130, t("Палуба Bartolomeo", "Bartolomeo porch"), "middle", "#fde68a", 7.8)}
+          ${txt(252, 22, t("Зелёный огонь (право)", "Starboard green"), "middle", "#86efac", 7.6)}
+          ${txt(170, 148, t("Главные научные стойки + европейская внешняя палуба приборов", "Main microgravity lab racks + external European payload deck"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "kibo_ef":
+        body = `
+          <rect x="108" y="54" width="128" height="52" rx="10" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect x="148" y="24" width="48" height="30" rx="5" fill="rgba(148,163,184,0.18)" stroke="#cbd5e1" stroke-width="1.2"/>
+          <rect x="34" y="64" width="74" height="34" rx="3" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="4 2"/>
+          <line x1="216" y1="54" x2="216" y2="34" stroke="#cbd5e1" stroke-width="1.2"/>
+          <circle cx="216" cy="31" r="4.5" fill="#ef4444" stroke="#fca5a5" stroke-width="1.2"/>
+          ${txt(172, 83, t("Kibo (Япония, 11,2 м)", "Kibo (JAXA, 11.2 m)"), "middle", "#bae6fd", 8.1)}
+          ${txt(172, 42, t("Склад", "Logistics"), "middle", "#e2e8f0", 7.8)}
+          ${txt(71, 84, t("Палуба EF", "Exposed EF"), "middle", "#fde68a", 8.0)}
+          ${txt(224, 29, t("Красный огонь (лево)", "Port red strobe"), "start", "#fca5a5", 7.6)}
+          ${txt(170, 148, t("Крупнейший зал МКС + открытая «веранда» для вакуумных приборов", "Largest ISS room + open-vacuum porch for external payloads"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "crew_dragon":
+        body = `
+          <path d="M62 66 L142 46 L142 110 L62 90 Z" fill="rgba(226,232,240,0.20)" stroke="#e2e8f0" stroke-width="1.5"/>
+          <rect x="142" y="46" width="112" height="64" rx="4" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect x="150" y="52" width="96" height="22" rx="2" fill="rgba(34,211,238,0.28)" stroke="#22d3ee" stroke-width="0.9"/>
+          <line x1="48" y1="78" x2="62" y2="78" stroke="#fbbf24" stroke-width="4"/>
+          <path d="M138 46 L138 110" stroke="#fb923c" stroke-width="2.4"/>
+          ${txt(102, 81, t("Капсула (4 чел.)", "Capsule (4 crew)"), "middle", "#f8fafc", 7.9)}
+          ${txt(198, 66, t("Солнечная обшивка", "Bonded solar skin"), "middle", "#67e8f9", 7.8)}
+          ${txt(198, 96, t("Багажник (Trunk)", "Unpressurized trunk"), "middle", "#bae6fd", 8.0)}
+          ${txt(50, 56, t("Стыковка", "Docking"), "middle", "#fde68a", 7.6)}
+          ${txt(136, 126, t("Теплощит PICA-X", "PICA-X shield"), "middle", "#fdba74", 7.8)}
+          ${txt(170, 148, t("Многоразовая капсула экипажа + негерметичный багажник с СБ", "Reusable crew capsule + solar-coated cargo trunk"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "irosa_rollout":
+        body = `
+          <rect x="36" y="44" width="248" height="72" rx="3" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4 3"/>
+          <polygon points="56,50 232,38 232,102 56,110" fill="rgba(56,189,248,0.26)" stroke="#38bdf8" stroke-width="1.6"/>
+          <ellipse cx="234" cy="70" rx="10" ry="32" fill="rgba(34,211,238,0.34)" stroke="#67e8f9" stroke-width="1.4"/>
+          <line x1="56" y1="54" x2="232" y2="42" stroke="#e2e8f0" stroke-width="1.5"/>
+          <line x1="56" y1="106" x2="232" y2="98" stroke="#e2e8f0" stroke-width="1.5"/>
+          ${txt(144, 76, t("Новое полотно GaAs (~30% КПД)", "New GaAs blanket (~30% eff.)"), "middle", "#e0f2fe", 8.2)}
+          ${txt(254, 62, t("Рулон", "Coiled"), "start", "#67e8f9", 7.8)}
+          ${txt(254, 75, t("iROSA", "rollout"), "start", "#67e8f9", 7.8)}
+          ${txt(160, 128, t("Старое крыло SAW сзади", "Legacy SAW wing behind"), "middle", "#fde68a", 7.8)}
+          ${txt(170, 148, t("Разворачивается упругими лентами без моторов (+30% мощности МКС)", "Unrolls via stored elastic boom energy with zero motors (+30% power)"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "cygnus_ultraflex":
+        body = `
+          <rect x="96" y="58" width="96" height="44" rx="8" fill="rgba(226,232,240,0.18)" stroke="#e2e8f0" stroke-width="1.4"/>
+          <rect x="192" y="64" width="38" height="32" rx="4" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1.4"/>
+          <line x1="211" y1="64" x2="211" y2="48" stroke="#cbd5e1" stroke-width="2.2"/>
+          <line x1="211" y1="96" x2="211" y2="112" stroke="#cbd5e1" stroke-width="2.2"/>
+          <circle cx="211" cy="34" r="18" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="1.4"/>
+          <circle cx="211" cy="126" r="18" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="1.4"/>
+          <path d="M62 80 L96 80" stroke="#34d399" stroke-width="2" stroke-dasharray="3 2"/>
+          ${txt(144, 83, t("Грузовой отсек", "Pressurized cargo"), "middle", "#f8fafc", 8.0)}
+          ${txt(240, 37, t("Круглые веера UltraFlex", "Circular UltraFlex fans"), "start", "#7dd3fc", 7.8)}
+          ${txt(240, 82, t("Титановые штанги", "Titanium booms"), "start", "#fde68a", 7.8)}
+          ${txt(56, 68, t("Захват", "Grappled by"), "middle", "#6ee7b7", 7.6)}
+          ${txt(56, 98, "Canadarm2", "Canadarm2", "middle", "#6ee7b7", 7.6)}
+          ${txt(170, 152, t("Ловится роборукой в полёте · Круглые батареи на титановых штангах", "Captured free-flying by Canadarm2 · Twin circular fan solar arrays"), "middle", "#94a3b8", 7.9)}
+        `;
+        break;
+      case "progress_cargo":
+        body = `
+          <rect x="48" y="54" width="76" height="48" rx="10" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect x="124" y="56" width="54" height="44" rx="4" fill="rgba(251,146,60,0.22)" stroke="#fb923c" stroke-width="1.4"/>
+          <rect x="178" y="58" width="68" height="40" rx="4" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.4"/>
+          <rect x="194" y="26" width="36" height="32" rx="2" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="194" y="98" width="36" height="32" rx="2" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1"/>
+          ${txt(86, 81, t("Сухие грузы", "Dry cargo"), "middle", "#bae6fd", 8.0)}
+          ${txt(151, 81, t("Топливо", "Fuel"), "middle", "#fdba74", 8.0)}
+          ${txt(212, 81, t("ПАО", "Prop."), "middle", "#6ee7b7", 8.0)}
+          ${txt(254, 72, t("Дозаправка", "Refueling"), "start", "#fdba74", 7.8)}
+          ${txt(254, 86, t("Подъём МКС", "ISS reboost"), "start", "#6ee7b7", 7.8)}
+          ${txt(170, 148, t("Беспилотный грузовик: вода, воздух, топливо и коррекция орбиты", "Uncrewed freighter: water, air, propellant transfer & orbit boost"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
       default:
         body = `
           <polygon points="82,42 186,42 204,64 204,108 186,124 82,124 64,108 64,64" fill="url(#goldFoil)" stroke="#fbbf24" stroke-width="1.4"/>
@@ -336,7 +511,7 @@
         [["Launched", "1998 (Zarya) · 2000 (Zvezda)"], ["Module mass", "20.2 t + 20.3 t"], ["Orbit reboost engines", "2 × S5.80 (3 kN each)"]],
         "Это историческое и техническое сердце Международной космической станции (МКС). Функционально-грузовой блок «Заря» стал самым первым модулем станции в ноябре 1998 года — сегодня в нём хранятся запасы топлива и грузов. Соседний служебный модуль «Звезда» — настоящий жилой дом космонавтов: внутри находятся две спальные каюты, обеденный стол, система получения кислорода из воды «Электрон-ВМ» и главные двигатели, поднимающие орбиту всей 450-тонной станции. На самой корме «Звезды» на небольшой мачте светится белый проблесковый маячок — кормовой навигационный огонь, который помогает приближающимся кораблям точно определять положение станции в тени Земли.",
         "The historical and living core of the International Space Station. Zarya was the very first module launched in November 1998 and now stores propellant and supplies. Adjacent Zvezda serves as the Russian crew quarters with sleeping cabins, dining table, the Elektron-VM oxygen generator, and the main engines that boost the entire 450-ton station's orbit. On Zvezda's aft hull sits a white navigation strobe mounted on a short mast so approaching spacecraft can read the station's orientation in Earth's shadow.",
-        "pressurized_module", "NASA — International Space Station", "https://www.nasa.gov/international-space-station/"
+        "iss_core_rus", "NASA — International Space Station", "https://www.nasa.gov/international-space-station/"
       ),
       P(2, "science",
         "Лаборатория «Наука», узел «Причал» и робот ERA", "Nauka Lab, Prichal Node & ERA Robotic Arm",
@@ -347,7 +522,7 @@
         [["Arrived at ISS", "July & November 2021"], ["Nauka volume", "70 m³ (size of an apartment)"], ["ERA arm reach", "11.3 m (8-ton capacity)"]],
         "Многоцелевой лабораторный модуль (МЛМ) «Наука» — главная научная площадка Российского сегмента. Внутри расположены рабочие места для экспериментов по биологии, материаловедению и медицине, третья спальная каюта и собственная научная шлюзовая камера. Снаружи по корпусу «Науки» «перешагивает» 11-метровый европейский робот-манипулятор ERA: он переносит оборудование, освобождая космонавтов от части тяжёлой работы в открытом космосе. К нижнему торцу «Науки» пристыкован шарообразный 6-портовый узел «Причал», к которому могут одновременно швартоваться корабли «Союз» и «Прогресс».",
         "The Nauka Multipurpose Laboratory Module is the Russian Segment's flagship research facility, providing 70 m³ of workspace for biology and materials experiments, a crew cabin, and a dedicated science airlock. Mounted on its exterior is the 11.3-meter European Robotic Arm (ERA), which walks end-over-end to relocate payloads without requiring a spacewalk. At Nauka's bottom port sits the spherical 6-port Prichal docking node.",
-        "pressurized_module", "Wikipedia — European Robotic Arm", "https://en.wikipedia.org/wiki/European_Robotic_Arm"
+        "nauka_era", "Wikipedia — European Robotic Arm", "https://en.wikipedia.org/wiki/European_Robotic_Arm"
       ),
       P(3, "vehicle",
         "Пилотируемые корабли «Союз МС» (2 шт.)", "Soyuz MS Crewed Spacecraft (2 Docked)",
@@ -358,7 +533,7 @@
         [["Crew capacity", "3 cosmonauts / astronauts"], ["Spacecraft mass", "~7.2 metric tons"], ["Docked ports", "Nadir of Rassvet & Prichal"]],
         "Самый надёжный пилотируемый корабль в истории мировой космонавтики, летающий в глубоко модернизированном виде (версия «МС» — «Модернизированные Системы») со времён Королёва. На модели видны два пристыкованных снизу «Союза МС» с характерным круглым бытовым отсеком, колоколообразной капсулой возврата и двумя узкими солнечными крыльями. Пока экипаж работает на МКС, «Союзы» круглосуточно дежурят в роли «спасательных шлюпок» — в случае аварии они способны вернуть космонавтов на Землю за три с половиной часа.",
         "One of the most reliable crewed vehicles in spaceflight history. Two Soyuz MS spacecraft are visible docked beneath the Russian Segment, each built from three distinct sections: a spherical orbital module, a bell-shaped re-entry capsule, and an instrument module with twin solar wings. While crews live aboard the ISS, docked Soyuz vehicles serve as 24/7 emergency lifeboats.",
-        "pressurized_module", "Wikipedia — Soyuz MS", "https://en.wikipedia.org/wiki/Soyuz_MS"
+        "soyuz_ship", "Wikipedia — Soyuz MS", "https://en.wikipedia.org/wiki/Soyuz_MS"
       ),
       P(4, "structure",
         "Соединительный узел Unity, шлюз Quest и ферма Z1", "Unity Node 1, Quest Airlock & Z1 Truss",
@@ -369,7 +544,7 @@
         [["Unity ports", "6 wide Common Berthing ports"], ["Quest airlock", "USOS EVA spacewalk chamber"], ["Top Z1 truss", "4 gyroscopes + Ku-band dish"]],
         "Unity («Единство») — первый американский модуль станции, запущенный в декабре 1998 года. Он работает как главный коридор-перекрёсток, соединяющий Российский сегмент (через чёрный угловой переходник PMA-1) с американскими, европейскими и японскими лабораториями. Слева к нему пристыкован шлюзовой отсек Quest с круглыми баллонами кислорода и азота — именно из него астронавты выходят в открытый космос. Сверху возвышается решётчатая башня Z1 с тарелкой высокоскоростной связи и четырьмя массивными гиродинами — вращающимися маховиками, которые поворачивают всю МКС без единой капли ракетного топлива!",
         "Unity was the very first US-built ISS module, acting as the central hallway linking the Russian Segment to the US, European, and Japanese labs. Attached to its port side is the Quest airlock used for US spacewalks. Rising above Unity is the Z1 truss holding a high-speed Ku-band dish and four massive Control Moment Gyroscopes that steer the entire station using electricity instead of rocket fuel.",
-        "pressurized_module", "Wikipedia — Unity (ISS module)", "https://en.wikipedia.org/wiki/Unity_(ISS_module)"
+        "airlock_node", "Wikipedia — Unity (ISS module)", "https://en.wikipedia.org/wiki/Unity_(ISS_module)"
       ),
       P(5, "structure",
         "Модуль Tranquility, стеклянный купол Cupola, BEAM и Bishop", "Tranquility, Glass Cupola, BEAM & Bishop",
@@ -380,7 +555,7 @@
         [["Cupola windows", "7 panes (80 cm center dome!)"], ["BEAM module", "Expanded 4.5× after inflation"], ["Bishop airlock", "First commercial airlock (2020)"]],
         "В модуле Tranquility («Спокойствие») скрыты «лёгкие и почки» станции: установки очистки воздуха от углекислого газа, система переработки влаги в чистейшую питьевую воду и спортивные тренажёры экипажа. Снизу, лицом к Земле, пристроен знаменитый 7-оконный стеклянный купол Cupola — любимое место всех космонавтов и астронавтов. Сквозь его прозрачные кварцевые стёкла открывается панорама планеты и видна станция целиком: отсюда экипаж вручную управляет 17-метровым роботом-манипулятором Canadarm2 и делает легендарные снимки Земли. Рядом пристыкованы бежевый надувной модуль BEAM (проверка технологий для будущих лунных баз) и куполообразный коммерческий шлюз Bishop для вывода грузов в вакуум.",
         "Tranquility houses the station's environmental life-support racks — scrubbing CO₂, recycling water, and hosting crew exercise machines. Pointing straight down toward Earth is the iconic 7-window transparent glass Cupola: from inside this fused-silica dome, astronauts directly pilot the 17-meter Canadarm2 robotic arm and capture breathtaking views of Earth. Attached nearby are the tan expandable BEAM test habitat and the Bishop commercial payload airlock.",
-        "pressurized_module", "ESA — Cupola Observation Module", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Cupola"
+        "cupola_beam", "ESA — Cupola Observation Module", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Cupola"
       ),
       P(6, "science",
         "Лаборатории Destiny, Harmony, Columbus и площадка Bartolomeo", "Destiny, Harmony, Columbus & Bartolomeo",
@@ -391,7 +566,7 @@
         [["Science racks", "24 in Destiny + 10 in Columbus"], ["Bartolomeo porch", "12 external vacuum slots (2020)"], ["Green strobe light", "Starboard navigation beacon"]],
         "Научный «проспект» передней части МКС. Американская лаборатория Destiny («Судьба») — главный исследовательский зал США, где выращивают белковые кристаллы, изучают горение в невесомости и поведение клеток человека. Дальше идёт распределительный узел Harmony («Гармония»), подающий электричество, охлаждение и связь соседним модулям. Справа к нему пристыкована европейская лаборатория Columbus (Европейское космическое агентство, ESA) с внешней открытой платформой Bartolomeo для коммерческих приборов. На верхней стенке Columbus на тонкой титановой мачте мигает зелёный навигационный огонь — точно так же, как на правом крыле самолёта или правом борту корабля, чтобы в темноте было сразу понятно, где у станции правый борт.",
         "The primary scientific avenue of the forward ISS. NASA's Destiny lab hosts microgravity racks for medicine, combustion, and materials research; Harmony routes power and cooling to partner labs and docking ports; ESA's Columbus lab extends starboard with the external commercial Bartolomeo payload porch. Mounted on a short titanium mast atop Columbus is the station's green navigation strobe — following maritime and aviation convention so visiting ships immediately recognize the starboard side in darkness.",
-        "pressurized_module", "ESA — Columbus Laboratory", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Columbus_laboratory"
+        "intl_labs", "ESA — Columbus Laboratory", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Columbus_laboratory"
       ),
       P(7, "science",
         "Японская лаборатория Kibo и открытая палуба EF", "Japanese Kibo Lab & Exposed Facility",
@@ -402,7 +577,7 @@
         [["Kibo length", "11.2 m (largest ISS module!)"], ["Exposed Facility", "10 vacuum experiment slots"], ["Red strobe light", "Port-side navigation beacon"]],
         "Kibo («Надежда») — вклад Японского агентства аэрокосмических исследований (JAXA) и самый просторный герметичный зал всей станции. Сверху к нему пристыкован складской цилиндр с припасами, а с левого торца выступает уникальная «космическая веранда» (Exposed Facility): через встроенный мини-шлюз и собственный робот-манипулятор астронавты выставляют научные приборы прямо в вакуум и запускают крошечные спутники-кубсаты, даже не надевая скафандры! На верхней мачте Kibo светится красный проблесковый маячок — бортовой навигационный огонь левого борта станции (в паре с зелёным огнём справа на Columbus).",
         "Built by Japan's space agency (JAXA), Kibo ('Hope') is the single largest pressurized room on the ISS. Topped by a vertical logistics bay, Kibo extends into an open-vacuum 'space porch' (Exposed Facility) served by its own airlock and robotic arm so experiments and CubeSats can be deployed without spacewalks. Atop Kibo's mast flashes the red port-side navigation strobe, pairing with Columbus's green starboard light.",
-        "pressurized_module", "JAXA — Kibo Japanese Experiment Module", "https://humans-in-space.jaxa.jp/en/kibo/"
+        "kibo_ef", "JAXA — Kibo Japanese Experiment Module", "https://humans-in-space.jaxa.jp/en/kibo/"
       ),
       P(8, "vehicle",
         "Пилотируемый корабль SpaceX Crew Dragon", "SpaceX Crew Dragon Crewed Spacecraft",
@@ -413,7 +588,7 @@
         [["Crew capacity", "4 astronauts (regular flights)"], ["Docking port", "Forward nose of Harmony"], ["Highlight", "Reusable capsule, fully autonomous docking"]],
         "Современный многоразовый пилотируемый корабль компании SpaceX, который с 2020 года доставляет международные экипажи на МКС с космодрома во Флориде. На модели он пристыкован прямо к переднему носовому адаптеру модуля Harmony. Белая конусная капсула вмещает четырёх астронавтов и управляется через сенсорные экраны, а за ней закреплён белый цилиндрический «багажник» — на половине его внешней стенки наклеены солнечные батареи (вместо хрупких раскладных крыльев), а внутри перевозятся крупные внешние приборы.",
         "SpaceX's reusable crew spacecraft carrying international astronauts to the ISS since 2020. Docked directly at Harmony's forward nose adapter, the white conical capsule seats four astronauts with touchscreen flight decks, backed by a cylindrical unpressurized trunk whose outer skin carries bonded solar cells instead of folding wings.",
-        "pressurized_module", "Wikipedia — SpaceX Dragon 2", "https://en.wikipedia.org/wiki/Dragon_2"
+        "crew_dragon", "Wikipedia — SpaceX Dragon 2", "https://en.wikipedia.org/wiki/Dragon_2"
       ),
       P(9, "structure",
         "109-метровая силовая ферма ITS и поворотные кольца SARJ", "109 m Integrated Truss (ITS) & SARJ Rotary Joints",
@@ -457,7 +632,7 @@
         [["One iROSA wing", "18.2 × 6 meters"], ["Power each", "over 20 kW"], ["Upgrade boost", "+30% station power (>215 kW)"]],
         "Тёмно-синие панели, установленные под углом прямо поверх старых золотистых крыльев в 2021–2023 годах. За 20 лет работы в космосе старые кремниевые батареи постепенно выгорели от радиации и микрометеороидов. Новые iROSA доставили свёрнутыми в компактные рулоны: в открытом космосе они сами развернулись, как рулетка, за счёт упругости углепластиковых лент — без тяжёлых моторов — и вернули станции запас энергии на годы вперёд.",
         "The deep-blue panels mounted at an angle in front of the aging golden wings during 2021–2023 spacewalks. Delivered tightly coiled like rugs, iROSA arrays unroll automatically using stored elastic spring energy in carbon-fiber booms — no heavy motors required — restoring and boosting ISS power by ~30%.",
-        "solar_wing", "Wikipedia — ISS Roll-Out Solar Array", "https://en.wikipedia.org/wiki/ISS_Roll_Out_Solar_Array"
+        "irosa_rollout", "Wikipedia — ISS Roll-Out Solar Array", "https://en.wikipedia.org/wiki/ISS_Roll_Out_Solar_Array"
       ),
       P(13, "thermal",
         "Белые радиаторы терморегулирования HRS и PVR", "Thermal Control Radiators (HRS & PVR)",
@@ -502,7 +677,7 @@
         [["Cargo capacity", "up to 3,750 kg of supplies"], ["Berthing port", "Nadir of Harmony / Unity"], ["Capture method", "Grappled free-flying by Canadarm2!"]],
         "Американский автоматический грузовой корабль «Лебедь» (Cygnus), легко узнаваемый по двум круглым солнечным батареям UltraFlex, раскрывающимся словно бумажные китайские веера на боковых титановых штангах. В отличие от Crew Dragon, Cygnus не стыкуется сам: он подлетает на 10 метров к станции и замирает в пустоте, пока астронавты не перехватят его 17-метровой рукой-манипулятором Canadarm2 и аккуратно не прикрутят к нижнему люку модуля Harmony. В конце миссии корабль загружают мусором, и он безвредно сгорает в атмосфере над Тихим океаном.",
         "Northrop Grumman's robotic cargo freighter, instantly recognizable by its twin circular UltraFlex solar arrays that unfurl like paper fans on titanium booms. Rather than docking autonomously, Cygnus hovers 10 meters away until astronauts inside Cupola reach out with Canadarm2 to grab it and bolt it onto a nadir port.",
-        "pressurized_module", "Wikipedia — Cygnus Spacecraft", "https://en.wikipedia.org/wiki/Cygnus_(spacecraft)"
+        "cygnus_ultraflex", "Wikipedia — Cygnus Spacecraft", "https://en.wikipedia.org/wiki/Cygnus_(spacecraft)"
       ),
       P(17, "vehicle",
         "Грузовые корабли «Прогресс МС» и модули «Рассвет» / «Поиск»", "Progress MS Cargo Ships & Rassvet / Poisk Modules",
@@ -513,7 +688,7 @@
         [["Progress MS payload", "up to 2,500 kg (fuel, water, air, food)"], ["Docked ports", "Zenith of Poisk & aft of Zvezda"], ["Poisk special role", "Russian EVA spacewalk airlock"]],
         "Незаметные труженики орбиты и малые исследовательские модули (МИМ) Российского сегмента. Беспилотные грузовые корабли «Прогресс МС» (созданы на базе «Союза», но без теплозащиты и кресел — на их месте топливные баки и стеллажи с провизией) доставляют воду, кислород, научное оборудование и регулярно включают свои двигатели, чтобы поднимать высоту орбиты всей МКС. Малый модуль «Рассвет» (снизу у «Зари») служит причалом для «Союзов», а верхний модуль «Поиск» (на «Звезде») — главный шлюз, через который российские космонавты выходят в открытый космос.",
         "The tireless supply freighters and mini-research docking modules of the Russian Segment. Uncrewed Progress MS ships deliver fuel, water, oxygen, food, and regularly fire their thrusters to boost the entire station's altitude. Below Zarya sits the Rassvet docking module, while Poisk above Zvezda doubles as the Russian spacewalk airlock.",
-        "pressurized_module", "Wikipedia — Progress Spacecraft", "https://en.wikipedia.org/wiki/Progress_(spacecraft)"
+        "progress_cargo", "Wikipedia — Progress Spacecraft", "https://en.wikipedia.org/wiki/Progress_(spacecraft)"
       )
     ],
 
