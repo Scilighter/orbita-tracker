@@ -1148,7 +1148,7 @@
         vec2 w = floor(fract(uv * 18.0) * 2.0);
         float chk = mod(w.x + w.y, 2.0);
         albedo *= (0.80 + 0.38 * chk);
-      } else {
+      } else if (kind < 7.5) {
         vec2 g = fract(uv * vec2(16.0, 7.0));
         if (g.x < 0.085 || g.y < 0.075) {
           albedo = vec3(0.98, 0.76, 0.24); metallic = 0.94; roughness = 0.16;
@@ -1217,7 +1217,7 @@
 
     float alpha = emissive > 1.8 ? 0.78 : 1.0;
     // matKind == 8: True transparent optical glass (Cupola 7-window observation dome, portholes)
-    if (abs(vMatKind - 8.0) < 0.35) {
+    if (abs(kind - 8.0) < 0.35) {
       float fresGlass = pow(clamp(1.0 - ndv, 0.0, 1.0), 2.5);
       float specGlint = pow(max(dot(N, H), 0.0), 96.0);
       vec3 glassCol = mix(vec3(0.08, 0.24, 0.38), vec3(0.76, 0.93, 1.0), fresGlass) + vec3(1.0) * specGlint * 1.4;
