@@ -472,6 +472,116 @@
           ${txt(170, 148, t("Беспилотный грузовик: вода, воздух, топливо и коррекция орбиты", "Uncrewed freighter: water, air, propellant transfer & orbit boost"), "middle", "#94a3b8", 8.0)}
         `;
         break;
+      case "tiangong_core":
+        body = `
+          <circle cx="64" cy="78" r="22" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1.4"/>
+          <rect x="86" y="54" width="166" height="48" rx="10" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.4"/>
+          <path d="M252 62 L274 56 L274 70 L252 70 Z M252 86 L274 86 L274 100 L252 94 Z" fill="rgba(34,211,238,0.26)" stroke="#22d3ee" stroke-width="1.1"/>
+          <circle cx="64" cy="56" r="4" fill="#fde68a"/>
+          <circle cx="64" cy="100" r="4" fill="#fde68a"/>
+          <circle cx="42" cy="78" r="4" fill="#fde68a"/>
+          ${txt(64, 46, t("5-портовый узел", "5-port hub"), "middle", "#fde68a", 7.8)}
+          ${txt(169, 81, t("Модуль «Тяньхэ» (дом экипажа)", "Tianhe Core (Crew Quarters)"), "middle", "#bae6fd", 8.1)}
+          ${txt(278, 76, t("4× LHT-100", "4× LHT-100"), "start", "#67e8f9", 7.8)}
+          ${txt(278, 90, t("ионные ЭРД", "ion drives"), "start", "#67e8f9", 7.8)}
+          ${txt(170, 148, t("Центральный блок: 5 люков, каюты, СЖО и плазменные двигатели", "Core habitat: 5-port docking sphere, life support & ion thrusters"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "wentian_airlock":
+        body = `
+          <rect x="44" y="52" width="164" height="52" rx="10" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect x="208" y="60" width="66" height="36" rx="8" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1.4"/>
+          <path d="M274 78 L308 78" stroke="#34d399" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <polygon points="310,78 302,73 302,83" fill="#34d399"/>
+          <rect x="74" y="62" width="44" height="32" rx="2" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1"/>
+          <rect x="130" y="62" width="48" height="32" rx="2" fill="rgba(167,139,250,0.18)" stroke="#a78bfa" stroke-width="1"/>
+          ${txt(96, 81, t("Биология", "Biology"), "middle", "#6ee7b7", 7.8)}
+          ${txt(154, 81, t("3 каюты", "3 cabins"), "middle", "#c4b5fd", 7.8)}
+          ${txt(241, 81, t("Шлюз ВКД", "EVA Lock"), "middle", "#fde68a", 8.0)}
+          ${txt(292, 66, t("Выход", "EVA"), "middle", "#6ee7b7", 7.8)}
+          ${txt(170, 148, t("Лаборатория наук о жизни + основной шлюз выхода в космос", "Life-science lab + primary Chinese spacewalk airlock"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "mengtian_airlock":
+        body = `
+          <rect x="44" y="52" width="154" height="52" rx="10" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect x="198" y="58" width="64" height="40" rx="4" fill="rgba(167,139,250,0.22)" stroke="#a78bfa" stroke-width="1.4"/>
+          <rect x="262" y="68" width="38" height="20" rx="2" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1.2"/>
+          <path d="M240 44 L281 44 L281 66" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="3 2"/>
+          ${txt(121, 81, t("Физика и микрограв.", "Microgravity Physics"), "middle", "#bae6fd", 8.0)}
+          ${txt(230, 81, t("Груз. шлюз", "Cargo Lock"), "middle", "#c4b5fd", 7.8)}
+          ${txt(281, 36, t("Вывод в вакуум", "Payload deploy"), "middle", "#6ee7b7", 7.8)}
+          ${txt(170, 148, t("Лаборатория физики + автоматический шлюз выброса приборов и кубсатов", "Physics lab + robotic payload airlock for vacuum deployment"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "shenzhou_ship":
+        body = `
+          <rect x="58" y="56" width="60" height="44" rx="12" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.4"/>
+          <path d="M118 58 L160 54 L160 102 L118 98 Z" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1.4"/>
+          <rect x="160" y="58" width="80" height="40" rx="4" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.4"/>
+          <rect x="70" y="28" width="36" height="28" rx="2" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="70" y="100" width="36" height="28" rx="2" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="180" y="24" width="42" height="34" rx="2" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="180" y="98" width="42" height="34" rx="2" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="1"/>
+          ${txt(88, 81, t("БО", "Orb."), "middle", "#bae6fd", 8.0)}
+          ${txt(139, 81, t("СА", "Desc."), "middle", "#fde68a", 8.0)}
+          ${txt(200, 81, t("ПАО", "Prop."), "middle", "#6ee7b7", 8.0)}
+          ${txt(250, 74, t("4 пары СБ", "2×2 solar wings"), "start", "#bae6fd", 7.8)}
+          ${txt(250, 88, t("3 тайконавта", "3 taikonauts"), "start", "#fde68a", 7.8)}
+          ${txt(170, 148, t("Китайский пилотируемый корабль: орбитальный отсек, капсула и ПАО", "Chinese crewed spacecraft: orbital module, capsule & service bay"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "tianzhou_cargo":
+        body = `
+          <rect x="52" y="50" width="136" height="56" rx="10" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect x="188" y="54" width="76" height="48" rx="4" fill="rgba(251,146,60,0.20)" stroke="#fb923c" stroke-width="1.4"/>
+          <rect x="206" y="24" width="40" height="30" rx="2" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="206" y="102" width="40" height="30" rx="2" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="1"/>
+          ${txt(120, 81, t("Грузовой отсек (до 7,4 т)", "Pressurized Cargo (7.4 t)"), "middle", "#bae6fd", 8.0)}
+          ${txt(226, 81, t("Топливо", "Prop."), "middle", "#fdba74", 8.0)}
+          ${txt(170, 148, t("Крупный автоматический грузовик (13,5 т): припасы и дозаправка", "Heavy cargo freighter (13.5 t): dry supplies & propellant transfer"), "middle", "#94a3b8", 8.0)}
+        `;
+        break;
+      case "eva_plss":
+        body = `
+          <rect x="74" y="34" width="112" height="90" rx="8" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+          <rect x="88" y="46" width="26" height="64" rx="8" fill="rgba(52,211,153,0.24)" stroke="#34d399" stroke-width="1.1"/>
+          <rect x="122" y="46" width="50" height="28" rx="4" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1.1"/>
+          <rect x="122" y="82" width="50" height="28" rx="4" fill="rgba(167,139,250,0.24)" stroke="#a78bfa" stroke-width="1.1"/>
+          ${txt(101, 80, "O₂", "middle", "#6ee7b7", 8.4)}
+          ${txt(200, 62, t("Поглотитель CO₂ (LiOH)", "CO₂ scrubber (LiOH)"), "start", "#fde68a", 8.0)}
+          ${txt(200, 82, t("Водяной сублиматор", "Water sublimator"), "start", "#c4b5fd", 8.0)}
+          ${txt(200, 102, t("Баллоны кислорода", "High-pressure O₂"), "start", "#6ee7b7", 8.0)}
+          ${txt(170, 148, t("Ранец-дверь жизнеобеспечения: дыхание и климат-контроль до 8 ч", "Backpack life-support door: oxygen, CO₂ scrubbing & cooling up to 8 h"), "middle", "#94a3b8", 7.9)}
+        `;
+        break;
+      case "eva_helmet":
+        body = `
+          <circle cx="118" cy="82" r="38" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.4"/>
+          <path d="M90 54 A38 38 0 0 1 154 74" fill="rgba(251,191,36,0.36)" stroke="#fbbf24" stroke-width="2"/>
+          <path d="M190 52 L144 64 M190 74 L148 76 M190 96 L144 88" stroke="#fde047" stroke-width="1.4" stroke-dasharray="3 2"/>
+          ${txt(202, 56, t("24-каратное золото", "24k gold coating"), "start", "#fde68a", 8.1)}
+          ${txt(202, 76, t("Отражает УФ и ИК", "Blocks UV & IR glare"), "start", "#bae6fd", 8.0)}
+          ${txt(202, 96, t("Гермостекло", "Polycarbonate visor"), "start", "#cbd5e1", 8.0)}
+          ${txt(170, 148, t("Многослойное стекло + откидной золотой щиток от слепящего Солнца", "Pressure visor + flip-down gold solar filter against harsh sunlight"), "middle", "#94a3b8", 7.9)}
+        `;
+        break;
+      case "umbrella_dish":
+        body = `
+          <path d="M98 28 Q38 82 98 136" fill="none" stroke="#fbbf24" stroke-width="2.4"/>
+          <line x1="98" y1="28" x2="68" y2="82" stroke="#fde68a" stroke-width="1"/>
+          <line x1="98" y1="54" x2="68" y2="82" stroke="#fde68a" stroke-width="1"/>
+          <line x1="98" y1="110" x2="68" y2="82" stroke="#fde68a" stroke-width="1"/>
+          <line x1="98" y1="136" x2="68" y2="82" stroke="#fde68a" stroke-width="1"/>
+          <line x1="92" y1="42" x2="162" y2="82" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="92" y1="122" x2="162" y2="82" stroke="#94a3b8" stroke-width="1.2"/>
+          <rect x="156" y="75" width="16" height="14" rx="2" fill="rgba(56,189,248,0.34)" stroke="#38bdf8" stroke-width="1.1"/>
+          ${txt(40, 26, t("Золочёная сетка Ø 4,2 м", "4.2 m Gold Mesh"), "start", "#fde68a", 8.1)}
+          ${txt(178, 72, t("Облучатель X-band", "X-band feed"), "start", "#7dd3fc", 8.0)}
+          ${txt(178, 90, t("24 спицы зонтика", "24 deployable ribs"), "start", "#cbd5e1", 8.0)}
+          ${txt(170, 148, t("Раскладывается на орбите как зонтик для связи с обратной стороной Луны", "Unfurls like an umbrella in orbit to relay lunar far-side signals"), "middle", "#94a3b8", 7.9)}
+        `;
+        break;
       default:
         body = `
           <polygon points="82,42 186,42 204,64 204,108 186,124 82,124 64,108 64,64" fill="url(#goldFoil)" stroke="#fbbf24" stroke-width="1.4"/>
@@ -716,7 +826,7 @@
         [["Autonomous runtime", "7–8 hours (+30 min backup)"], ["Climate control", "Fully automatic (world first!)"], ["Top whip antennas", "Voice radio & biomedical telemetry"]],
         "В откидной задней дверце-ранце спрятано всё, что поддерживает жизнь космонавта в безвоздушном пространстве: баллоны с кислородом, вентилятор, поглотитель выдыхаемого углекислого газа, радиостанция (её две тонкие антенны с красным маячком торчат сверху ранца) и система охлаждения. Главная инновация версии «МКС» — автоматический климат-контроль: компьютер по расходу кислорода сам «чувствует», тяжело ли работает космонавт, и меняет температуру воды в тонких трубочках его внутреннего костюма водяного охлаждения.",
         "The rear entry door doubles as an entire autonomous life-support backpack housing oxygen tanks, CO₂ scrubbers, cooling pumps, and the voice/telemetry radio (notice the twin whip antennas mounted on top). Orlan-MKS introduced automated thermal regulation: sensing exertion via oxygen consumption, it automatically adjusts water temperature inside the cosmonaut's cooling undergarment.",
-        "eva_suit", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
+        "eva_plss", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
       ),
       P(3, "optics",
         "Шлем и золотой солнцезащитный светофильтр", "Helmet & 24-Karat Gold Solar Visor",
@@ -727,7 +837,7 @@
         [["UV / IR reflection", "> 90% infrared & UV blocked"], ["Gold film thickness", "~50 nm (1,000× thinner than hair)"], ["Protection", "Micrometeoroid & solar-burn shield"]],
         "В космосе нет атмосферы и озонового слоя, поэтому прямой солнечный свет способен за секунды обжечь сетчатку и перегреть лицо. Золотое зеркальное забрало работает как идеальный оптический фильтр: микроскопический слой настоящего золота отражает опасное ультрафиолетовое и тепловое инфракрасное излучение, но мягко пропускает видимый свет, позволяя космонавту чётко различать цвета проводов и замков.",
         "Without Earth's atmosphere or ozone layer, raw sunlight in orbit would rapidly blind and scorch an astronaut's face. A razor-thin layer of pure 24-karat gold reflects >90% of harmful UV and infrared heat while letting clear visible light through for detailed work.",
-        "eva_suit", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
+        "eva_helmet", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
       ),
       P(4, "guidance",
         "Нагрудный пульт контроля и управления (БРТА)", "BRTA Chest Telemetry & Control Console",
@@ -799,7 +909,7 @@
         [["Launched", "April 29, 2021 (Long March 5B)"], ["Size / Mass", "16.6 × Ø 4.2 m · 22.6 tons"], ["Inside", "3 cabins, galley, life support, 5-port hub"]],
         "Командный центр и жилой дом китайской орбитальной станции «Тяньгун». Внутри расположены три отдельные спальные каюты для тайконавтов, мини-кухня с микроволновкой, тренажёры и замкнутая система регенерации воды и кислорода. Спереди модуль венчает шарообразный 5-портовый стыковочный узел, к которому пристыкованы две научные лаборатории и прибывающие корабли.",
         "The command center and living quarters of China's Tiangong Space Station, housing three private crew cabins, galley, exercise gear, closed-loop life support, and the forward 5-port spherical docking node linking both science labs and visiting ships.",
-        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
+        "tiangong_core", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(2, "science",
         "Лаборатория «Вэньтянь» и шлюз выхода в космос", "Wentian Lab Module & Spacewalk Airlock",
@@ -810,7 +920,7 @@
         [["Launched", "July 24, 2022"], ["Length / Mass", "17.9 m · 23.2 tons"], ["Role", "Life sciences & primary EVA airlock"]],
         "Правое плечо T-образной станции «Тяньгун» («Вопросы к небу»). Внутри тайконавты выращивают космический рис и изучают аквариумных рыбок данио в замкнутой экосистеме. Кроме того, «Вэньтянь» полностью дублирует систему управления базового модуля «Тяньхэ» (на случай аварии) и служит главным просторным шлюзом для выходов в открытый космос (ВКД). На его дальнем торце мигает зелёный навигационный огонь правого борта.",
         "The starboard arm of Tiangong's T-shape ('Quest for the Heavens'). Focused on space biology and closed ecosystems, Wentian also serves as a full backup flight controller for Tianhe and provides the station's primary spacewalk airlock, marked by a green starboard strobe at its outer tip.",
-        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
+        "wentian_airlock", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(3, "science",
         "Лаборатория «Мэнтянь» и автоматический грузовой шлюз", "Mengtian Lab Module & Automated Cargo Airlock",
@@ -821,7 +931,7 @@
         [["Launched", "October 31, 2022"], ["Length / Mass", "17.9 m · 23.3 tons"], ["Role", "Cold atomic clocks & microgravity physics"]],
         "Левое плечо станции («Мечты о небесах»), посвящённое фундаментальной физике: здесь работают сверхточные холодные атомные часы, печи материаловедения и установки физики жидкостей. Вместо выхода людей в скафандрах «Мэнтянь» использует умный грузовой шлюз — аппаратуру закладывают внутрь, шлюз откачивает воздух, а внешний робот-манипулятор сам переносит приборы на открытую палубу. На конце модуля установлен красный огонь левого борта.",
         "The port arm ('Dreaming of the Heavens'), hosting cold-atom optical clocks, fluid physics, and materials furnaces. Its automated cargo airlock passes experiments directly into vacuum for robotic installation without requiring spacewalks, marked by a red port strobe at its tip.",
-        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
+        "mengtian_airlock", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(4, "power",
         "4 гигантских гибких солнечных крыла (размах 55 м)", "4 Giant Flexible Lab Solar Wings (55 m Span)",
@@ -876,7 +986,7 @@
         [["Crew", "3 taikonauts (6-month shifts)"], ["Mass", "~7.8 metric tons"], ["Docking port", "Nadir port of Tianhe hub"]],
         "Китайский пилотируемый корабль («Священная ладья»), вдохновлённый надёжной трёхмодульной компоновкой «Союза», но более крупный и просторный. Пристыкованный снизу к шаровому узлу «Тяньхэ», он доставляет сменные экипажи и круглосуточно дежурит на случай экстренного возвращения на Землю.",
         "China's three-module crewed spacecraft ('Divine Vessel'). Berthed at Tianhe's nadir port, it rotates three-person crews every six months and stands ready as a 24/7 emergency return capsule.",
-        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
+        "shenzhou_ship", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(9, "vehicle",
         "Грузовой корабль «Тяньчжоу»", "Tianzhou Cargo Resupply Spacecraft",
@@ -887,7 +997,7 @@
         [["Cargo capacity", "up to 7.4 tons (class-leading!)"], ["Refueling", "Automated propellant transfer"], ["Docking port", "Aft port of Tianhe"]],
         "Один из самых вместительных космических грузовиков в мире («Небесный корабль»). Привозит сразу до 7,4 тонны еды, воды, скафандров и научных приборов, умеет автоматически дозаправлять станцию, а перед затоплением в океане забирает отходы экипажа.",
         "One of the highest-capacity robotic freighters flying today, hauling up to 7.4 tons of food, water, propellant, and research racks to Tianhe's aft port.",
-        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
+        "tianzhou_cargo", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       )
     ],
 
@@ -1999,7 +2109,7 @@
         [["Deployed width", "4.2 meters (deep-space record!)"], ["Stowage", "Furls like an umbrella inside fairing"], ["Serves", "Chang'e-4, Chang'e-6 & South Pole missions"]],
         "Культовый «золотой зонтик» лунной программы Китая («Сорочий мост — 2»). Луна всегда повёрнута к Земле одной стороной, поэтому луноходы на её обратной стороне полностью отрезаны от прямой радиосвязи. Эта гигантская 4,2-метровая сетчатая тарелка (самая крупная за всю историю полётов к другим мирам!) ловит слабые сигналы с обратной стороны Луны и Южного полюса.",
         "The iconic golden umbrella of China's lunar program ('Magpie Bridge 2'). Because the Moon's Far Side never faces Earth, landers like Chang'e-6 rely on this ultra-lightweight 4.2-meter gold-molybdenum mesh reflector — the largest ever deployed in deep space — for every command and video stream.",
-        "parabolic_dish", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
+        "umbrella_dish", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       ),
       P(2, "comms",
         "Поворотная 0,6-метровая тарелка Ka-связи с Землёй", "0.6 m Gimbaled Ka-Band Earth Dish (100 Mbps)",
