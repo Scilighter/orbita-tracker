@@ -1,4 +1,4 @@
-const CACHE_NAME = "orbita-pwa-v25";
+const CACHE_NAME = "orbita-pwa-v26";
 const ASSETS = [
   "./",
   "./index.html",
@@ -27,13 +27,16 @@ const ASSETS = [
   "./assets/centers/jaxa_int.jpg",
   "./assets/models/manifest.json",
   "./assets/models/iss.glb",
+  "./assets/models/orlan_mks.glb",
   "./assets/models/tiangong.glb",
   "./assets/models/buro1440.glb",
   "./assets/models/starlink.glb",
   "./assets/models/leo_flat_comms.glb",
   "./assets/models/cubesat.glb",
+  "./assets/models/cubesat_ais.glb",
   "./assets/models/glonass.glb",
   "./assets/models/russian_eo.glb",
+  "./assets/models/meteor_m.glb",
   "./assets/models/oneweb.glb",
   "./assets/models/geo_comms.glb",
   "./assets/models/telescope.glb",
@@ -44,6 +47,7 @@ const ASSETS = [
   "./data/moon_catalog.js",
   "./data/ground_centers.js",
   "./data/spacecraft_specs.js",
+  "./data/spacecraft_anatomy.js",
   "./js/propagator.js",
   "./js/tle_sync.js",
   "./js/space_audio.js",

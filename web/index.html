@@ -611,7 +611,7 @@
       <div style="min-width:0; flex:1;">
         <div class="hangar-header-title" data-i18n="hangar_title">3D-АНГАР ПЛАТФОРМ</div>
         <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;" data-i18n="hangar_sub">
-          Редактируемые .glb-модели · Вращайте и приближайте · Перетащите свой .glb для предпросмотра
+          Интерактивная анатомия · Наведите на деталь для подсветки · Кликните для чертежа и состава
         </div>
       </div>
       <button id="btn-hangar-collapse" class="insp-close" data-i18n-title="title_hangar_collapse" title="Свернуть панель влево">◀</button>
@@ -626,6 +626,72 @@
     <div id="hangar-specs" class="hangar-specs"></div>
   </section>
   <button id="btn-hangar-expand" class="hangar-expand-tab glass-pill" data-i18n="hangar_expand_btn">🛰️ Ангар ▶</button>
+
+  <!-- INTERACTIVE 3D HANGAR ANATOMY: CURSOR TOOLTIP, HINT & RIGHT DOSSIER DRAWER -->
+  <div id="hangar-part-tooltip" class="hangar-part-tooltip" role="tooltip" aria-hidden="true">
+    <div class="hpt-frame">
+      <div class="hpt-top">
+        <span id="hpt-dot" class="hpt-dot"></span>
+        <span id="hpt-name" class="hpt-name"></span>
+      </div>
+      <div class="hpt-bottom">
+        <span id="hpt-short" class="hpt-short"></span>
+        <span class="hpt-sep">·</span>
+        <span id="hpt-hint" class="hpt-hint" data-i18n="anat_click_hint">Кликните для чертежа</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="hangar-anat-hint" class="hangar-anat-hint glass-pill" data-i18n="hangar_anat_hint">
+    Наведите на узел спутника для подсветки · Кликните для чертежа и состава
+  </div>
+
+  <aside id="hangar-anatomy-drawer" class="hangar-anatomy-drawer glass-panel" aria-label="Spacecraft Component Dossier">
+    <div class="anat-head">
+      <div style="min-width:0; flex:1;">
+        <div class="anat-kicker-row">
+          <span id="anat-cat-badge" class="anat-cat-badge"></span>
+          <span id="anat-part-num" class="anat-part-num"></span>
+        </div>
+        <h3 id="anat-title" class="anat-title"></h3>
+        <div id="anat-short" class="anat-short"></div>
+      </div>
+      <button id="btn-anat-close" class="insp-close" title="Закрыть карточку">✕</button>
+    </div>
+
+    <div id="anat-jump-wrap" class="anat-jump-wrap" style="display:none;">
+      <button id="btn-anat-jump" class="btn-action primary anat-jump-btn" data-i18n="anat_open_suit">
+        🧑‍🚀 Изучить скафандр «Орлан-МКС» целиком →
+      </button>
+    </div>
+
+    <div id="anat-blueprint-wrap" class="anat-blueprint-wrap"></div>
+
+    <div class="anat-section">
+      <div class="anat-sec-label" data-i18n="anat_materials">Материалы и конструкция</div>
+      <div id="anat-materials" class="anat-mat-box"></div>
+    </div>
+
+    <div class="anat-section">
+      <div class="anat-sec-label" data-i18n="anat_specs">Проверенные характеристики</div>
+      <div id="anat-specs-grid" class="anat-specs-grid"></div>
+    </div>
+
+    <div class="anat-section">
+      <div class="anat-sec-label" data-i18n="anat_how">Принцип работы и назначение</div>
+      <p id="anat-desc" class="anat-desc"></p>
+    </div>
+
+    <div class="anat-source-row">
+      <span class="anat-sec-label" style="margin:0;" data-i18n="anat_source">Первоисточник</span>
+      <a id="anat-source-link" class="anat-source-link" href="#" target="_blank" rel="noopener noreferrer"></a>
+    </div>
+
+    <div class="anat-section anat-parts-nav">
+      <div class="anat-sec-label" data-i18n="anat_all_parts">Все узлы аппарата</div>
+      <div id="anat-parts-chips" class="anat-parts-chips"></div>
+    </div>
+  </aside>
 
   <!-- UNIFIED SATELLITE KNOWLEDGE & ANALYTICS CENTER OVERLAY -->
   <section id="analytics-overlay" class="analytics-overlay glass-panel">
@@ -854,6 +920,7 @@
   <script src="./data/moon_catalog.js"></script>
   <script src="./data/ground_centers.js"></script>
   <script src="./data/spacecraft_specs.js"></script>
+  <script src="./data/spacecraft_anatomy.js"></script>
   <script src="./js/propagator.js"></script>
   <script src="./js/tle_sync.js"></script>
   <script src="./js/space_audio.js"></script>

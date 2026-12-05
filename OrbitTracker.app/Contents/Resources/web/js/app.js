@@ -497,7 +497,10 @@
         renderWeatherCardUI();
         renderPasses7dList();
       } else if (currentTopView === "hangar") {
-        renderHangarPanel(engine.hangarModelKey);
+        renderHangarPanel(engine.hangarModelKey, true);
+        if (engine.hangarSelectedPartId > 0 && typeof openHangarAnatomyPart === "function") {
+          openHangarAnatomyPart(engine.hangarSelectedPartId);
+        }
       } else if (currentTopView === "analytics") {
         renderAnalyticsCharts();
       }
@@ -1052,8 +1055,16 @@
       setPanelOpen(hangarPanel, mode === "hangar", "flex");
       if (mode !== "hangar") {
         setHangarCollapsed(false);
-      } else if (btnHangarExpand) {
-        btnHangarExpand.classList.toggle("visible", hangarPanel.classList.contains("collapsed"));
+        if (typeof closeHangarAnatomyDrawer === "function") closeHangarAnatomyDrawer();
+        if (typeof hideHangarTooltip === "function") hideHangarTooltip();
+        const anatHint = document.getElementById("hangar-anat-hint");
+        if (anatHint) anatHint.classList.remove("visible");
+      } else {
+        if (btnHangarExpand) {
+          btnHangarExpand.classList.toggle("visible", hangarPanel.classList.contains("collapsed"));
+        }
+        const anatHint = document.getElementById("hangar-anat-hint");
+        if (anatHint) anatHint.classList.toggle("visible", engine.hangarSelectedPartId <= 0);
       }
       setPanelOpen(analyticsOverlay, mode === "analytics", "grid");
       updateFilterInfoCard();
@@ -1556,11 +1567,196 @@
     });
 
     // -------------------------------------------------------------------------
-    // 8. 3D HANGAR SHOWCASE PANEL (MINI-ARTICLES + WIKIPEDIA LINK + .GLB PREVIEW!)
+    // 8. 3D HANGAR SHOWCASE & INTERACTIVE ANATOMY EXPLORER
     // -------------------------------------------------------------------------
-    function renderHangarPanel(selectedKey) {
+    const hangarTooltipEl = document.getElementById("hangar-part-tooltip");
+    const hptDotEl = document.getElementById("hpt-dot");
+    const hptNameEl = document.getElementById("hpt-name");
+    const hptShortEl = document.getElementById("hpt-short");
+    const hangarAnatHintEl = document.getElementById("hangar-anat-hint");
+    const hangarAnatDrawerEl = document.getElementById("hangar-anatomy-drawer");
+    const btnAnatClose = document.getElementById("btn-anat-close");
+    const btnAnatJump = document.getElementById("btn-anat-jump");
+    let currentAnatJumpModel = null;
+
+    function hideHangarTooltip() {
+      if (hangarTooltipEl) {
+        hangarTooltipEl.classList.remove("visible");
+        hangarTooltipEl.setAttribute("aria-hidden", "true");
+      }
+      if (canvas) canvas.style.cursor = "";
+    }
+
+    function updateHangarTooltip(partId, clientX, clientY) {
+      if (currentTopView !== "hangar" || !partId || !window.SpacecraftAnatomy) {
+        hideHangarTooltip();
+        return;
+      }
+      const part = window.SpacecraftAnatomy.getPart(engine.hangarModelKey, partId);
+      if (!part || !hangarTooltipEl) {
+        hideHangarTooltip();
+        return;
+      }
+      const lang = isEn() ? "en" : "ru";
+      const cat = window.SpacecraftAnatomy.getCategoryInfo(part.cat, lang);
+      if (hptDotEl) {
+        hptDotEl.style.background = cat.color;
+        hptDotEl.style.color = cat.color;
+      }
+      if (hptNameEl) hptNameEl.textContent = lang === "en" ? part.nameEn : part.nameRu;
+      if (hptShortEl) hptShortEl.textContent = lang === "en" ? part.shortEn : part.shortRu;
+
+      const pad = 16;
+      const tipW = Math.min(310, hangarTooltipEl.offsetWidth || 260);
+      const tipH = hangarTooltipEl.offsetHeight || 56;
+      let x = clientX + 18;
+      let y = clientY - tipH - 14;
+      if (x + tipW + pad > window.innerWidth) x = clientX - tipW - 18;
+      if (x < pad) x = pad;
+      if (y < 92) y = clientY + 22;
+      if (y + tipH + pad > window.innerHeight) y = window.innerHeight - tipH - pad;
+
+      hangarTooltipEl.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) scale(1)`;
+      hangarTooltipEl.classList.add("visible");
+      hangarTooltipEl.setAttribute("aria-hidden", "false");
+      if (canvas) canvas.style.cursor = "pointer";
+    }
+
+    function closeHangarAnatomyDrawer() {
+      engine.hangarSelectedPartId = 0;
+      currentAnatJumpModel = null;
+      if (hangarAnatDrawerEl) setPanelOpen(hangarAnatDrawerEl, false, "flex");
+      if (hangarAnatHintEl) hangarAnatHintEl.classList.toggle("visible", currentTopView === "hangar");
+    }
+
+    function openHangarAnatomyPart(partId) {
+      if (!window.SpacecraftAnatomy || !hangarAnatDrawerEl) return;
+      const modelKey = engine.hangarModelKey;
+      const parts = window.SpacecraftAnatomy.getParts(modelKey);
+      const part = window.SpacecraftAnatomy.getPart(modelKey, partId) || parts[0];
+      if (!part) {
+        closeHangarAnatomyDrawer();
+        return;
+      }
+      engine.hangarSelectedPartId = part.id;
+      const lang = isEn() ? "en" : "ru";
+      const cat = window.SpacecraftAnatomy.getCategoryInfo(part.cat, lang);
+
+      const badgeEl = document.getElementById("anat-cat-badge");
+      const numEl = document.getElementById("anat-part-num");
+      const titleEl = document.getElementById("anat-title");
+      const shortEl = document.getElementById("anat-short");
+      const jumpWrap = document.getElementById("anat-jump-wrap");
+      const bpWrap = document.getElementById("anat-blueprint-wrap");
+      const matEl = document.getElementById("anat-materials");
+      const specsGrid = document.getElementById("anat-specs-grid");
+      const descEl = document.getElementById("anat-desc");
+      const srcLink = document.getElementById("anat-source-link");
+      const chipsWrap = document.getElementById("anat-parts-chips");
+
+      if (badgeEl) {
+        badgeEl.textContent = cat.label;
+        badgeEl.style.color = cat.color;
+        badgeEl.style.borderColor = `${cat.color}66`;
+        badgeEl.style.background = `${cat.color}1e`;
+      }
+      if (numEl) numEl.textContent = `#${part.id} / ${parts.length}`;
+      if (titleEl) titleEl.textContent = lang === "en" ? part.nameEn : part.nameRu;
+      if (shortEl) shortEl.textContent = lang === "en" ? part.shortEn : part.shortRu;
+
+      currentAnatJumpModel = part.jumpModel || null;
+      if (jumpWrap) jumpWrap.style.display = currentAnatJumpModel ? "block" : "none";
+
+      if (bpWrap) bpWrap.innerHTML = window.SpacecraftAnatomy.renderSchematicSVG(part.schematic, lang);
+      if (matEl) matEl.textContent = lang === "en" ? part.matEn : part.matRu;
+
+      const specs = lang === "en" ? part.specsEn : part.specsRu;
+      if (specsGrid) {
+        specsGrid.innerHTML = (specs || []).map(([k, v]) => `
+          <div class="anat-spec-row">
+            <span class="anat-spec-k">${k}</span>
+            <span class="anat-spec-v">${v}</span>
+          </div>
+        `).join("");
+      }
+      if (descEl) descEl.textContent = lang === "en" ? part.descEn : part.descRu;
+      if (srcLink) {
+        srcLink.textContent = `${part.sourceLabel} ↗`;
+        srcLink.href = part.sourceUrl || "#";
+      }
+      if (chipsWrap) {
+        chipsWrap.innerHTML = parts.map((p) => {
+          const shortLbl = lang === "en" ? p.shortEn : p.shortRu;
+          return `<button type="button" class="anat-chip ${p.id === part.id ? "active" : ""}" data-pid="${p.id}">
+            <span class="anat-chip-idx">${p.id}</span><span>${shortLbl}</span>
+          </button>`;
+        }).join("");
+        chipsWrap.querySelectorAll(".anat-chip").forEach((chip) => {
+          const pid = Number(chip.dataset.pid) || 0;
+          chip.addEventListener("mouseenter", () => {
+            if (currentTopView === "hangar") engine.hangarHoverPartId = pid;
+          });
+          chip.addEventListener("mouseleave", () => {
+            if (currentTopView === "hangar" && engine.hangarHoverPartId === pid) engine.hangarHoverPartId = 0;
+          });
+          chip.addEventListener("click", () => openHangarAnatomyPart(pid));
+        });
+      }
+
+      if (hangarAnatHintEl) hangarAnatHintEl.classList.remove("visible");
+      setPanelOpen(hangarAnatDrawerEl, true, "flex");
+    }
+
+    if (btnAnatClose) btnAnatClose.addEventListener("click", closeHangarAnatomyDrawer);
+    if (btnAnatJump) {
+      btnAnatJump.addEventListener("click", () => {
+        if (currentAnatJumpModel) {
+          renderHangarPanel(currentAnatJumpModel);
+          openHangarAnatomyPart(1);
+        }
+      });
+    }
+    if (canvas) {
+      canvas.addEventListener("mouseleave", () => {
+        if (currentTopView === "hangar") {
+          engine.hangarHoverPartId = 0;
+          hideHangarTooltip();
+        }
+      });
+    }
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && currentTopView === "hangar" && engine.hangarSelectedPartId > 0) {
+        closeHangarAnatomyDrawer();
+      }
+    });
+
+    engine.onHangarPartHover = (_modelKey, partId, clientX, clientY) => {
+      updateHangarTooltip(partId, clientX, clientY);
+    };
+    engine.onHangarPartSelect = (_modelKey, partId) => {
+      if (currentTopView !== "hangar") return;
+      if (partId > 0) openHangarAnatomyPart(partId);
+      else closeHangarAnatomyDrawer();
+    };
+
+    const HANGAR_CAM_DIST = {
+      iss: 4.65,
+      orlan_mks: 2.55,
+      tiangong: 4.20,
+      starlink: 4.35,
+      cubesat: 2.85,
+      cubesat_ais: 2.85
+    };
+
+    function renderHangarPanel(selectedKey, preservePart = false) {
+      const modelChanged = engine.hangarModelKey !== selectedKey;
       engine.hangarModelKey = selectedKey;
-      engine.targetDist = selectedKey === "iss" ? 4.65 : (selectedKey === "tiangong" ? 4.20 : 3.50);
+      engine.targetDist = HANGAR_CAM_DIST[selectedKey] || 3.55;
+      if (!preservePart || modelChanged) {
+        engine.hangarHoverPartId = 0;
+        hideHangarTooltip();
+        closeHangarAnatomyDrawer();
+      }
       const i18n = window.OrbitaI18n;
       const en = isEn();
       const listEl = document.getElementById("hangar-list");
@@ -1590,10 +1786,11 @@
       const mainVerts = engine.meshVAOsMax?.[cur.id]?.count || meshes[cur.id]?.max?.vertexCount || meshes[cur.id]?.high?.vertexCount || 0;
       const triCnt = Math.round((mainVerts + evaVerts) / 3);
       const glbName = rawCur.glbFile || `${cur.id}.glb`;
+      const partsList = window.SpacecraftAnatomy ? window.SpacecraftAnatomy.getParts(cur.id) : [];
       const evaBadge = selectedKey === "iss"
         ? `<div style="margin-top:6px; font-size:11.5px; color:#8ef5ff;">${en
-            ? "👨‍🚀 Outside the station near the S0 truss and Destiny module, a cosmonaut in an Orlan-MKS spacesuit is performing an EVA spacewalk (zoom in to watch!)"
-            : "👨‍🚀 Снаружи станции у фермы S0 и модуля Destiny работает космонавт в скафандре «Орлан-МКС» (приблизьте камеру!)"}</div>`
+            ? "👨‍🚀 Outside the station near the S0 truss and Destiny module, a cosmonaut in an Orlan-MKS spacesuit is performing an EVA spacewalk — click him to inspect the full spacesuit!"
+            : "👨‍🚀 Снаружи станции у фермы S0 и модуля Destiny работает космонавт в скафандре «Орлан-МКС» — кликните по нему, чтобы изучить скафандр целиком!"}</div>`
         : "";
 
       specsEl.innerHTML = `
@@ -1606,12 +1803,22 @@
         <ul>
           ${cur.features.map((f) => `<li>${f}</li>`).join("")}
         </ul>
-        <div class="wiki-btn-wrap">
-          <a href="${cur.wikiUrl}" target="_blank" rel="noopener noreferrer" class="btn-action primary" style="width:100%;">
+        <div class="wiki-btn-wrap" style="display:flex; flex-direction:column; gap:7px;">
+          ${partsList.length > 0 ? `<button type="button" id="btn-hangar-open-anatomy" class="btn-action primary" style="width:100%;">
+            ${en ? `🔬 Inspect All ${partsList.length} Components & Blueprints` : `🔬 Изучить все ${partsList.length} узлов и чертежи`}
+          </button>` : ""}
+          <a href="${cur.wikiUrl}" target="_blank" rel="noopener noreferrer" class="btn-action" style="width:100%;">
             ${en ? "📖 Read more on Wikipedia ↗" : "📖 Читать подробнее в Википедии ↗"}
           </a>
         </div>
       `;
+      const openAnatBtn = document.getElementById("btn-hangar-open-anatomy");
+      if (openAnatBtn && partsList.length > 0) {
+        openAnatBtn.addEventListener("click", () => openHangarAnatomyPart(partsList[0].id));
+      }
+      if (hangarAnatHintEl) {
+        hangarAnatHintEl.classList.toggle("visible", currentTopView === "hangar" && engine.hangarSelectedPartId <= 0);
+      }
     }
 
     // Custom .glb live preview (File picker + Drag-and-Drop onto 3D Hangar!)

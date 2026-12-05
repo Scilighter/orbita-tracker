@@ -2949,6 +2949,370 @@ body.zen-mode .center-info-card {
   transform: translateX(-50%) translateY(0) scale(1);
 }
 
+/* ---------------- INTERACTIVE 3D HANGAR ANATOMY ---------------- */
+.hangar-part-tooltip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 44;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-9999px, -9999px, 0) scale(0.95);
+  transition: opacity 0.14s ease, transform 0.14s var(--ease-spring);
+  max-width: 310px;
+}
+
+.hangar-part-tooltip.visible {
+  opacity: 1;
+}
+
+.hpt-frame {
+  position: relative;
+  padding: 9px 13px;
+  border-radius: 12px;
+  background: rgba(7, 17, 30, 0.88);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(56, 218, 255, 0.52);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.62),
+    0 0 18px rgba(34, 211, 238, 0.24),
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.30);
+}
+
+.hpt-frame::before,
+.hpt-frame::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  border-color: #38e8ff;
+  border-style: solid;
+}
+
+.hpt-frame::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 10px;
+}
+
+.hpt-frame::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 10px;
+}
+
+.hpt-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hpt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #38e8ff;
+  box-shadow: 0 0 9px currentColor;
+}
+
+.hpt-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.hpt-bottom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  padding-left: 15px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.hpt-short {
+  color: #6ceeff;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.hpt-sep {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.hpt-hint {
+  color: rgba(203, 213, 225, 0.78);
+}
+
+.hangar-anat-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 104px;
+  transform: translateX(-50%) translateY(10px);
+  z-index: 24;
+  padding: 7px 16px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #d6f5ff;
+  border-color: rgba(56, 218, 255, 0.36);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.24s ease, transform 0.24s var(--ease-spring);
+  white-space: nowrap;
+}
+
+.hangar-anat-hint.visible {
+  opacity: 0.94;
+  transform: translateX(-50%) translateY(0);
+}
+
+.hangar-anatomy-drawer {
+  position: fixed;
+  right: 18px;
+  top: 156px;
+  bottom: 100px;
+  width: 416px;
+  z-index: 28;
+  padding: 17px 18px;
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(28px) scale(0.97);
+  transition:
+    opacity var(--anim-panel) var(--ease-spring),
+    transform var(--anim-panel) var(--ease-spring);
+}
+
+.hangar-anatomy-drawer.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(0) scale(1);
+}
+
+body.zen-mode .hangar-anatomy-drawer,
+body.zen-mode .hangar-anat-hint {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.anat-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.anat-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.anat-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 0.5px solid rgba(255, 255, 255, 0.22);
+  background: rgba(56, 189, 248, 0.14);
+  color: #7ceeff;
+}
+
+.anat-part-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.anat-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.28;
+}
+
+.anat-short {
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6ceeff;
+}
+
+.anat-jump-wrap {
+  margin-top: -2px;
+}
+
+.anat-jump-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.anat-blueprint-wrap {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 218, 255, 0.28);
+  background: #07111e;
+  box-shadow: inset 0 0 24px rgba(0, 180, 255, 0.10);
+}
+
+.anat-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.anat-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.anat-sec-label {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.anat-mat-box {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.11), rgba(56, 189, 248, 0.07));
+  border: 0.5px solid rgba(251, 191, 36, 0.30);
+  font-size: 12.2px;
+  line-height: 1.48;
+  color: #fef3c7;
+}
+
+.anat-specs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 5px;
+}
+
+.anat-spec-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6.5px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+}
+
+.anat-spec-k {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.anat-spec-v {
+  color: #ffffff;
+  font-weight: 600;
+  text-align: right;
+}
+
+.anat-desc {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.56;
+  color: #dce7f5;
+}
+
+.anat-source-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.anat-source-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6ceeff;
+  text-decoration: none;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.anat-source-link:hover {
+  text-decoration: underline;
+  color: #aaf4ff;
+}
+
+.anat-parts-nav {
+  padding-top: 6px;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.10);
+}
+
+.anat-parts-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.anat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4.5px 8.5px;
+  border-radius: 8px;
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #d7e4f4;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.anat-chip:hover {
+  background: rgba(56, 218, 255, 0.18);
+  border-color: rgba(56, 218, 255, 0.50);
+  color: #ffffff;
+}
+
+.anat-chip.active {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.25), rgba(56, 189, 248, 0.18));
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.anat-chip-idx {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.72;
+}
+
 @media (max-width: 960px) {
   .analytics-overlay,
   .kh-overview-grid,
@@ -2966,12 +3330,16 @@ body.zen-mode .center-info-card {
   }
   .inspector-card,
   .sky-dome-card,
-  .center-info-card {
+  .center-info-card,
+  .hangar-anatomy-drawer {
     right: 18px;
     width: 315px;
     top: auto;
     bottom: 92px;
     max-height: 54vh;
+  }
+  .hangar-anat-hint {
+    display: none;
   }
   .pin-panel {
     left: 18px;

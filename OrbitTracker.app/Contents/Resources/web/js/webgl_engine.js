@@ -201,6 +201,23 @@
       this.onGroundCenterClick = null;
       this._gcBeaconBuf = new Float32Array(24 * 7);
 
+      // 3D Hangar Interactive Anatomy Picking & Highlighting State
+      this.onHangarPartHover = null;
+      this.onHangarPartSelect = null;
+      this.hangarHoverPartId = 0;
+      this.hangarSelectedPartId = 0;
+      this._pickFbo = null;
+      this._pickTex = null;
+      this._pickDepth = null;
+      this._pickW = 0;
+      this._pickH = 0;
+      this._pickPixel = new Uint8Array(4);
+      this._lastHangarTimeSec = 0;
+      this._lastHangarSolar = 0;
+      this._hangarHoverDirty = false;
+      this._hangarHoverX = 0;
+      this._hangarHoverY = 0;
+
       this._initShaders();
       this._bakeSkyboxCubemap();
       this._initStarfield();
@@ -315,10 +332,20 @@
       this.progPbr = this._compile(G.PBR_VS, G.PBR_FS);
       this.uPbr = this._uniforms(this.progPbr, [
         "uViewProj", "uModel", "uUseInstancing", "uSolarAngle", "uSolarPivot", "uTimeSec",
-        "uSunDir", "uCamPos", "uIsHangar", "uPbrQuality", "uHasAlbedoTex", "uTexAlbedo"
+        "uOverridePartId", "uSunDir", "uCamPos", "uIsHangar", "uPbrQuality",
+        "uHasAlbedoTex", "uTexAlbedo", "uHoverPartId", "uSelectedPartId"
       ]);
       gl.useProgram(this.progPbr);
       gl.uniform1i(this.uPbr.uTexAlbedo, 3);
+      gl.uniform1f(this.uPbr.uOverridePartId, 0.0);
+      gl.uniform1f(this.uPbr.uHoverPartId, 0.0);
+      gl.uniform1f(this.uPbr.uSelectedPartId, 0.0);
+
+      this.progPick = this._compile(G.PICK_VS, G.PICK_FS);
+      this.uPick = this._uniforms(this.progPick, [
+        "uViewProj", "uModel", "uSolarAngle", "uSolarPivot", "uOverridePartId"
+      ]);
+
       gl.useProgram(this.progSkybox);
       gl.uniform1i(this.uSkybox.uSkyCube, 4);
     }
@@ -771,14 +798,16 @@
       // Per-satellite visual size factor for Motion Trails (correlates trail scale with spacecraft size)
       const MODEL_TRAIL_SIZE = {
         cubesat: 0.68,
-        starlink: 0.78,
-        leo_flat_comms: 0.85,
+        cubesat_ais: 0.68,
+        starlink: 0.86,
+        leo_flat_comms: 0.88,
         buro1440: 1.05,
         lunar_orbiter: 1.12,
-        oneweb: 1.15,
+        oneweb: 1.12,
         glonass: 1.15,
         telescope: 1.18,
         russian_eo: 1.22,
+        meteor_m: 1.24,
         queqiao_relay: 1.25,
         geo_comms: 1.38,
         tiangong: 1.42,
@@ -1032,28 +1061,44 @@
       out[15] = 1;
     }
 
-    _drawSinglePbrPart(part, mat) {
+    _drawSinglePbrPart(part, mat, pickPass = false) {
       if (!part) return;
       const gl = this.gl;
-      gl.uniformMatrix4fv(this.uPbr.uModel, false, mat);
+      if (pickPass) {
+        gl.uniformMatrix4fv(this.uPick.uModel, false, mat);
+      } else {
+        gl.uniformMatrix4fv(this.uPbr.uModel, false, mat);
+      }
       gl.bindVertexArray(part.vao);
       gl.drawArrays(gl.TRIANGLES, 0, part.count);
     }
 
-    /** Render articulated 11-part Orlan-MKS Cosmonaut with 72-second 8-phase EVA choreography (0 GC!) */
-    _renderAnimatedEvaCosmonaut(issMat, timeSec) {
+    /** Render articulated 11-part Orlan-MKS Cosmonaut (both on ISS S0 and standalone in 3D Hangar!) */
+    _renderAnimatedEvaCosmonaut(issMat, timeSec, opts = {}) {
       if (!this.evaRigVAOs) return;
       const gl = this.gl;
       const rig = this.evaRigVAOs;
       const j = this.evaJoints;
+      const pickPass = !!opts.pickPass;
+      const standalone = !!opts.standalone;
+      const overrideId = opts.overridePartId || 0.0;
 
-      gl.uniform1i(this.uPbr.uUseInstancing, 0);
-      gl.uniform1i(this.uPbr.uHasAlbedoTex, 0);
-      gl.uniform1f(this.uPbr.uSolarAngle, 0.0);
-      gl.uniform2f(this.uPbr.uSolarPivot, 0.0, 0.0);
-      gl.uniform1f(this.uPbr.uTimeSec, timeSec);
+      if (pickPass) {
+        gl.uniform1f(this.uPick.uSolarAngle, 0.0);
+        gl.uniform2f(this.uPick.uSolarPivot, 0.0, 0.0);
+        gl.uniform1f(this.uPick.uOverridePartId, overrideId);
+      } else {
+        gl.uniform1i(this.uPbr.uUseInstancing, 0);
+        gl.uniform1i(this.uPbr.uHasAlbedoTex, 0);
+        gl.uniform1f(this.uPbr.uSolarAngle, 0.0);
+        gl.uniform2f(this.uPbr.uSolarPivot, 0.0, 0.0);
+        gl.uniform1f(this.uPbr.uTimeSec, timeSec);
+        gl.uniform1f(this.uPbr.uOverridePartId, overrideId);
+      }
 
-      this._drawSinglePbrPart(rig.workstation, issMat);
+      if (!standalone) {
+        this._drawSinglePbrPart(rig.workstation, issMat, pickPass);
+      }
 
       const CYCLE = 72.0;
       const segDur = CYCLE / EVA_POSES.length;
@@ -1065,95 +1110,196 @@
       const ease = tTrans * tTrans * tTrans * (tTrans * (tTrans * 6.0 - 15.0) + 10.0);
 
       const p0 = EVA_POSES[idx0], p1 = EVA_POSES[idx1];
-      let tPitch = p0[0] + (p1[0] - p0[0]) * ease;
-      let tYaw   = p0[1] + (p1[1] - p0[1]) * ease;
-      let tRoll  = p0[2] + (p1[2] - p0[2]) * ease;
-      let hPitch = p0[3] + (p1[3] - p0[3]) * ease;
-      let hYaw   = p0[4] + (p1[4] - p0[4]) * ease;
-      let hRoll  = p0[5] + (p1[5] - p0[5]) * ease;
-      let lPitch = p0[6] + (p1[6] - p0[6]) * ease;
-      let lRoll  = p0[7] + (p1[7] - p0[7]) * ease;
-      let lElbow = p0[8] + (p1[8] - p0[8]) * ease;
-      let rPitch = p0[9] + (p1[9] - p0[9]) * ease;
-      let rRoll  = p0[10] + (p1[10] - p0[10]) * ease;
-      let rElbow = p0[11] + (p1[11] - p0[11]) * ease;
-      const toolVib = p0[12] + (p1[12] - p0[12]) * ease;
+      let tPitch = standalone ? 0.04 : (p0[0] + (p1[0] - p0[0]) * ease);
+      let tYaw   = standalone ? Math.sin(timeSec * 0.35) * 0.12 : (p0[1] + (p1[1] - p0[1]) * ease);
+      let tRoll  = standalone ? Math.cos(timeSec * 0.30) * 0.025 : (p0[2] + (p1[2] - p0[2]) * ease);
+      let hPitch = standalone ? Math.sin(timeSec * 0.48) * 0.05 : (p0[3] + (p1[3] - p0[3]) * ease);
+      let hYaw   = standalone ? Math.sin(timeSec * 0.42) * 0.16 : (p0[4] + (p1[4] - p0[4]) * ease);
+      let hRoll  = standalone ? 0.0 : (p0[5] + (p1[5] - p0[5]) * ease);
+      let lPitch = standalone ? -0.54 + Math.sin(timeSec * 0.55) * 0.05 : (p0[6] + (p1[6] - p0[6]) * ease);
+      let lRoll  = standalone ? 0.22 : (p0[7] + (p1[7] - p0[7]) * ease);
+      let lElbow = standalone ? -0.76 : (p0[8] + (p1[8] - p0[8]) * ease);
+      let rPitch = standalone ? -0.68 + Math.cos(timeSec * 0.50) * 0.05 : (p0[9] + (p1[9] - p0[9]) * ease);
+      let rRoll  = standalone ? -0.16 : (p0[10] + (p1[10] - p0[10]) * ease);
+      let rElbow = standalone ? -0.82 : (p0[11] + (p1[11] - p0[11]) * ease);
+      const toolVib = standalone ? 0.0 : (p0[12] + (p1[12] - p0[12]) * ease);
 
-      if (idx0 === 0 && uRaw < 0.7) {
-        hYaw += Math.sin(timeSec * 1.1) * 0.24;
-        hPitch += Math.cos(timeSec * 0.85) * 0.08;
-      } else if ((idx0 === 1 || idx0 === 5) && uRaw < 0.72) {
-        rPitch += Math.sin(timeSec * 1.45) * 0.16;
-        rElbow += Math.sin(timeSec * 14.0) * 0.018 * toolVib;
-        tRoll  -= Math.sin(timeSec * 6.0) * 0.025 * toolVib;
-      } else if (idx0 === 2 && uRaw < 0.72) {
-        rElbow += Math.sin(timeSec * 2.2) * 0.12;
-        hPitch += Math.sin(timeSec * 1.3) * 0.06;
-      } else if (idx0 === 3 && uRaw < 0.72) {
-        lPitch += Math.sin(timeSec * 1.9) * 0.09;
-        rPitch += Math.cos(timeSec * 2.1) * 0.09;
-        lElbow += Math.cos(timeSec * 1.9) * 0.10;
-      } else if (idx0 === 6 && uRaw < 0.75) {
-        lRoll  += Math.sin(timeSec * 2.5) * 0.26;
-        lElbow += Math.sin(timeSec * 2.5 - 0.5) * 0.22;
-        hPitch += Math.sin(timeSec * 1.8) * 0.08;
+      if (!standalone) {
+        if (idx0 === 0 && uRaw < 0.7) {
+          hYaw += Math.sin(timeSec * 1.1) * 0.24;
+          hPitch += Math.cos(timeSec * 0.85) * 0.08;
+        } else if ((idx0 === 1 || idx0 === 5) && uRaw < 0.72) {
+          rPitch += Math.sin(timeSec * 1.45) * 0.16;
+          rElbow += Math.sin(timeSec * 14.0) * 0.018 * toolVib;
+          tRoll  -= Math.sin(timeSec * 6.0) * 0.025 * toolVib;
+        } else if (idx0 === 2 && uRaw < 0.72) {
+          rElbow += Math.sin(timeSec * 2.2) * 0.12;
+          hPitch += Math.sin(timeSec * 1.3) * 0.06;
+        } else if (idx0 === 3 && uRaw < 0.72) {
+          lPitch += Math.sin(timeSec * 1.9) * 0.09;
+          rPitch += Math.cos(timeSec * 2.1) * 0.09;
+          lElbow += Math.cos(timeSec * 1.9) * 0.10;
+        } else if (idx0 === 6 && uRaw < 0.75) {
+          lRoll  += Math.sin(timeSec * 2.5) * 0.26;
+          lElbow += Math.sin(timeSec * 2.5 - 0.5) * 0.22;
+          hPitch += Math.sin(timeSec * 1.8) * 0.08;
+        }
       }
 
-      const driftX = Math.sin(timeSec * 0.52) * 0.004;
-      const driftY = Math.sin(timeSec * 0.74 + 0.6) * 0.006;
-      const driftZ = Math.cos(timeSec * 0.44) * 0.004;
-      tPitch += Math.sin(timeSec * 0.65) * 0.028;
-      tRoll  += Math.cos(timeSec * 0.48) * 0.024;
+      const driftX = Math.sin(timeSec * 0.52) * (standalone ? 0.0 : 0.004);
+      const driftY = Math.sin(timeSec * 0.74 + 0.6) * (standalone ? 0.02 : 0.006);
+      const driftZ = Math.cos(timeSec * 0.44) * (standalone ? 0.0 : 0.004);
+      if (!standalone) {
+        tPitch += Math.sin(timeSec * 0.65) * 0.028;
+        tRoll  += Math.cos(timeSec * 0.48) * 0.024;
+      }
 
-      const jt = j.torso || DEFAULT_EVA_JOINTS.torso;
-      this._buildJointMat(this._mEvaTmp, jt[0] + driftX, jt[1] + driftY, jt[2] + driftZ, tPitch, -2.12 + tYaw, tRoll, 0.135);
-      mat4Multiply(this._mEvaTorso, issMat, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.torso, this._mEvaTorso);
+      if (standalone) {
+        this._buildJointMat(this._mEvaTorso, 0.0, 0.18 + driftY, 0.0, tPitch, tYaw, tRoll, 1.16);
+      } else {
+        const jt = j.torso || DEFAULT_EVA_JOINTS.torso;
+        this._buildJointMat(this._mEvaTmp, jt[0] + driftX, jt[1] + driftY, jt[2] + driftZ, tPitch, -2.12 + tYaw, tRoll, 0.135);
+        mat4Multiply(this._mEvaTorso, issMat, this._mEvaTmp);
+      }
+      this._drawSinglePbrPart(rig.torso, this._mEvaTorso, pickPass);
 
       const jh = j.head || DEFAULT_EVA_JOINTS.head;
       this._buildJointMat(this._mEvaTmp, jh[0], jh[1], jh[2], hPitch, hYaw, hRoll, 1.0);
       mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.head, this._mEvaLimb);
+      this._drawSinglePbrPart(rig.head, this._mEvaLimb, pickPass);
 
       const jlu = j.armL_upper || DEFAULT_EVA_JOINTS.armL_upper;
       const jlf = j.armL_forearm || DEFAULT_EVA_JOINTS.armL_forearm;
       this._buildJointMat(this._mEvaTmp, jlu[0], jlu[1], jlu[2], lPitch, 0.0, lRoll, 1.0);
       mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.armL_upper, this._mEvaLimb);
+      this._drawSinglePbrPart(rig.armL_upper, this._mEvaLimb, pickPass);
       this._buildJointMat(this._mEvaTmp, jlf[0], jlf[1], jlf[2], lElbow, 0.0, 0.0, 1.0);
       mat4Multiply(this._mEvaChild, this._mEvaLimb, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.armL_forearm, this._mEvaChild);
+      this._drawSinglePbrPart(rig.armL_forearm, this._mEvaChild, pickPass);
 
       const jru = j.armR_upper || DEFAULT_EVA_JOINTS.armR_upper;
       const jrf = j.armR_forearm || DEFAULT_EVA_JOINTS.armR_forearm;
       this._buildJointMat(this._mEvaTmp, jru[0], jru[1], jru[2], rPitch, 0.0, rRoll, 1.0);
       mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.armR_upper, this._mEvaLimb);
+      this._drawSinglePbrPart(rig.armR_upper, this._mEvaLimb, pickPass);
       this._buildJointMat(this._mEvaTmp, jrf[0], jrf[1], jrf[2], rElbow, 0.0, 0.0, 1.0);
       mat4Multiply(this._mEvaChild, this._mEvaLimb, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.armR_forearm, this._mEvaChild);
+      this._drawSinglePbrPart(rig.armR_forearm, this._mEvaChild, pickPass);
 
-      const legCounterPitch = -tPitch * 0.55 + Math.sin(timeSec * 0.58) * 0.05;
-      const kneeBendL = 0.28 + Math.max(0.0, tPitch * 0.45) + Math.sin(timeSec * 0.62) * 0.04;
-      const kneeBendR = 0.24 + Math.max(0.0, tPitch * 0.45) + Math.cos(timeSec * 0.55) * 0.04;
+      const legCounterPitch = standalone ? Math.sin(timeSec * 0.45) * 0.035 : (-tPitch * 0.55 + Math.sin(timeSec * 0.58) * 0.05);
+      const kneeBendL = standalone ? 0.12 : (0.28 + Math.max(0.0, tPitch * 0.45) + Math.sin(timeSec * 0.62) * 0.04);
+      const kneeBendR = standalone ? 0.10 : (0.24 + Math.max(0.0, tPitch * 0.45) + Math.cos(timeSec * 0.55) * 0.04);
 
       const jlgu = j.legL_upper || DEFAULT_EVA_JOINTS.legL_upper;
       const jlgl = j.legL_lower || DEFAULT_EVA_JOINTS.legL_lower;
-      this._buildJointMat(this._mEvaTmp, jlgu[0], jlgu[1], jlgu[2], legCounterPitch - 0.14, -tYaw * 0.35, 0.05, 1.0);
+      this._buildJointMat(this._mEvaTmp, jlgu[0], jlgu[1], jlgu[2], legCounterPitch - 0.08, -tYaw * 0.25, 0.05, 1.0);
       mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.legL_upper, this._mEvaLimb);
+      this._drawSinglePbrPart(rig.legL_upper, this._mEvaLimb, pickPass);
       this._buildJointMat(this._mEvaTmp, jlgl[0], jlgl[1], jlgl[2], kneeBendL, 0.0, 0.0, 1.0);
       mat4Multiply(this._mEvaChild, this._mEvaLimb, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.legL_lower, this._mEvaChild);
+      this._drawSinglePbrPart(rig.legL_lower, this._mEvaChild, pickPass);
 
       const jrgu = j.legR_upper || DEFAULT_EVA_JOINTS.legR_upper;
       const jrgl = j.legR_lower || DEFAULT_EVA_JOINTS.legR_lower;
-      this._buildJointMat(this._mEvaTmp, jrgu[0], jrgu[1], jrgu[2], legCounterPitch - 0.10, -tYaw * 0.35, -0.05, 1.0);
+      this._buildJointMat(this._mEvaTmp, jrgu[0], jrgu[1], jrgu[2], legCounterPitch - 0.06, -tYaw * 0.25, -0.05, 1.0);
       mat4Multiply(this._mEvaLimb, this._mEvaTorso, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.legR_upper, this._mEvaLimb);
+      this._drawSinglePbrPart(rig.legR_upper, this._mEvaLimb, pickPass);
       this._buildJointMat(this._mEvaTmp, jrgl[0], jrgl[1], jrgl[2], kneeBendR, 0.0, 0.0, 1.0);
       mat4Multiply(this._mEvaChild, this._mEvaLimb, this._mEvaTmp);
-      this._drawSinglePbrPart(rig.legR_lower, this._mEvaChild);
+      this._drawSinglePbrPart(rig.legR_lower, this._mEvaChild, pickPass);
+
+      if (pickPass) {
+        gl.uniform1f(this.uPick.uOverridePartId, 0.0);
+      } else {
+        gl.uniform1f(this.uPbr.uOverridePartId, 0.0);
+      }
+    }
+
+    _ensurePickFBO() {
+      const gl = this.gl;
+      const w = Math.max(2, Math.round(this.canvas.width * 0.5));
+      const h = Math.max(2, Math.round(this.canvas.height * 0.5));
+      if (this._pickFbo && this._pickW === w && this._pickH === h) return;
+      if (this._pickFbo) gl.deleteFramebuffer(this._pickFbo);
+      if (this._pickTex) gl.deleteTexture(this._pickTex);
+      if (this._pickDepth) gl.deleteRenderbuffer(this._pickDepth);
+
+      this._pickW = w;
+      this._pickH = h;
+      this._pickFbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this._pickFbo);
+
+      this._pickTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, this._pickTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this._pickTex, 0);
+
+      this._pickDepth = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, this._pickDepth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this._pickDepth);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    /** Pixel-exact offscreen WebGL2 anatomical part picking in 3D Hangar */
+    pickHangarPart(clientX, clientY) {
+      if (this.viewMode !== "hangar" || this.contextLost || !this.progPick) return 0;
+      const gl = this.gl;
+      const rect = this.canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return 0;
+      const nx = (clientX - rect.left) / rect.width;
+      const ny = 1.0 - (clientY - rect.top) / rect.height;
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return 0;
+
+      this._ensurePickFBO();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this._pickFbo);
+      gl.viewport(0, 0, this._pickW, this._pickH);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.CULL_FACE);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      gl.useProgram(this.progPick);
+      gl.uniformMatrix4fv(this.uPick.uViewProj, false, this.mViewProj);
+      gl.uniform1f(this.uPick.uOverridePartId, 0.0);
+
+      if (this.hangarModelKey === "orlan_mks" && this.evaRigVAOs) {
+        mat4Identity(this.mSat);
+        this._renderAnimatedEvaCosmonaut(this.mSat, this._lastHangarTimeSec, {
+          pickPass: true,
+          standalone: true
+        });
+      } else {
+        const mesh = this.meshVAOsMax[this.hangarModelKey] || this.meshVAOsMax.buro1440;
+        if (mesh) {
+          const specScale = (mesh.baseScale || 1.0) * 0.56;
+          mat4Identity(this.mSat);
+          this.mSat[0] = this.mSat[5] = this.mSat[10] = specScale;
+          gl.uniformMatrix4fv(this.uPick.uModel, false, this.mSat);
+          gl.uniform1f(this.uPick.uSolarAngle, this._lastHangarSolar);
+          gl.uniform2f(this.uPick.uSolarPivot, mesh.solarPivot[0], mesh.solarPivot[1]);
+          gl.bindVertexArray(mesh.vao);
+          gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+          if (this.hangarModelKey === "iss" && this.evaRigVAOs) {
+            this._renderAnimatedEvaCosmonaut(this.mSat, this._lastHangarTimeSec, {
+              pickPass: true,
+              overridePartId: 15.0
+            });
+          }
+        }
+      }
+
+      const px = Math.min(this._pickW - 1, Math.max(0, Math.floor(nx * this._pickW)));
+      const py = Math.min(this._pickH - 1, Math.max(0, Math.floor(ny * this._pickH)));
+      gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this._pickPixel);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      return this._pickPixel[0];
     }
 
     _initMapPinVAO() {
@@ -1472,6 +1618,10 @@
           const sens = this.viewMode === "globe" ? 0.0052 * Math.min(1.2, this.camDist * 0.36) : 0.0068;
           this.targetYaw -= dx * sens;
           this.targetPitch = Math.max(-1.48, Math.min(1.48, this.targetPitch + dy * sens));
+        } else if (this.viewMode === "hangar") {
+          this._hangarHoverDirty = true;
+          this._hangarHoverX = e.clientX;
+          this._hangarHoverY = e.clientY;
         } else if (this.viewMode !== "hangar") {
           if (this.pinPickMode) {
             c.style.cursor = "crosshair";
@@ -1491,6 +1641,12 @@
         if (activePointers.size < 2) lastPinchDist = 0;
         if (!dragging) return;
         dragging = false;
+        if (!moved && this.viewMode === "hangar") {
+          const pid = this.pickHangarPart(e.clientX, e.clientY);
+          this.hangarSelectedPartId = pid > 0 ? pid : 0;
+          if (this.onHangarPartSelect) this.onHangarPartSelect(this.hangarModelKey, this.hangarSelectedPartId);
+          return;
+        }
         if (!moved && this.viewMode !== "hangar" && !this.bodyTransition) {
           const mx = e.clientX;
           const my = e.clientY;
@@ -2251,15 +2407,38 @@
         gl.uniform3fv(this.uPbr.uCamPos, this.camEye);
         gl.uniform1i(this.uPbr.uIsHangar, 1);
         gl.uniform1i(this.uPbr.uPbrQuality, 2);
+        gl.uniform1f(this.uPbr.uOverridePartId, 0.0);
+        gl.uniform1f(this.uPbr.uHoverPartId, this.hangarHoverPartId);
+        gl.uniform1f(this.uPbr.uSelectedPartId, this.hangarSelectedPartId);
+        gl.uniform1f(this.uPbr.uTimeSec, timeSec);
 
-        const specScale = (this.meshVAOsMax[this.hangarModelKey]?.baseScale || 1.0) * 0.56;
-        mat4Identity(this.mSat);
-        this.mSat[0] = this.mSat[5] = this.mSat[10] = specScale;
         const slowSolar = Math.sin(timeSec * 0.40) * 0.42;
-        this._drawSpacecraftMesh(this.hangarModelKey, "max", this.mSat, slowSolar, timeSec);
+        this._lastHangarTimeSec = timeSec;
+        this._lastHangarSolar = slowSolar;
 
-        if (this.hangarModelKey === "iss" && this.evaRigVAOs) {
-          this._renderAnimatedEvaCosmonaut(this.mSat, timeSec);
+        if (this.hangarModelKey === "orlan_mks" && this.evaRigVAOs) {
+          mat4Identity(this.mSat);
+          this._renderAnimatedEvaCosmonaut(this.mSat, timeSec, { standalone: true });
+        } else {
+          const specScale = (this.meshVAOsMax[this.hangarModelKey]?.baseScale || 1.0) * 0.56;
+          mat4Identity(this.mSat);
+          this.mSat[0] = this.mSat[5] = this.mSat[10] = specScale;
+          this._drawSpacecraftMesh(this.hangarModelKey, "max", this.mSat, slowSolar, timeSec);
+
+          if (this.hangarModelKey === "iss" && this.evaRigVAOs) {
+            this._renderAnimatedEvaCosmonaut(this.mSat, timeSec, { overridePartId: 15.0 });
+          }
+        }
+
+        // Process deferred Hangar hover picking once per frame (0 cost when mouse is stationary!)
+        if (this._hangarHoverDirty) {
+          this._hangarHoverDirty = false;
+          const pid = this.pickHangarPart(this._hangarHoverX, this._hangarHoverY);
+          this.hangarHoverPartId = pid;
+          this.canvas.style.cursor = pid > 0 ? "pointer" : "grab";
+          if (this.onHangarPartHover) {
+            this.onHangarPartHover(this.hangarModelKey, pid, this._hangarHoverX, this._hangarHoverY);
+          }
         }
         return selState;
       }
@@ -2761,6 +2940,9 @@
       gl.uniform3fv(this.uPbr.uSunDir, sunDir);
       gl.uniform3fv(this.uPbr.uCamPos, this.camEye);
       gl.uniform1i(this.uPbr.uIsHangar, 0);
+      gl.uniform1f(this.uPbr.uOverridePartId, 0.0);
+      gl.uniform1f(this.uPbr.uHoverPartId, 0.0);
+      gl.uniform1f(this.uPbr.uSelectedPartId, 0.0);
 
       // 3-tier detail policy: "normal" (0) | "high" (1) | "max" (2)
       const detailMode = this.graphics.satDetail || "max";

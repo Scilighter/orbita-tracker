@@ -107,6 +107,16 @@
     return 0.0;
   }
 
+  function inferNodePartId(node) {
+    if (node.extras && typeof node.extras.partId === "number") {
+      return node.extras.partId;
+    }
+    const nm = node.name || "";
+    const m = nm.match(/Part(\d+)/i);
+    if (m) return parseInt(m[1], 10);
+    return 0;
+  }
+
   function decodeGlbChunks(arrayBuffer) {
     const dv = new DataView(arrayBuffer);
     if (dv.byteLength < 20) throw new Error("GLB buffer too small");
@@ -315,8 +325,8 @@
       const vx = srcF32[b2] - srcF32[b0], vy = srcF32[b2 + 1] - srcF32[b0 + 1], vz = srcF32[b2 + 2] - srcF32[b0 + 2];
       const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
       // Slightly boost solar wings & emissive beacons so silhouette stays iconic at low LOD
-      const tag = srcF32[b0 + 12];
-      const boost = tag > 0.5 ? 1.85 : 1.0;
+      const animTag = srcF32[b0 + 12] % 8.0;
+      const boost = animTag > 0.5 ? 1.85 : 1.0;
       const a = Math.sqrt(cx * cx + cy * cy + cz * cz) * boost;
       areas[t] = a;
       if (a > maxArea) maxArea = a;
@@ -370,13 +380,15 @@
     let solarPivot = [0.0, 0.0];
     let foundSolarPivot = false;
 
-    function walk(nodeIdx, parentMat, inheritedTag) {
+    function walk(nodeIdx, parentMat, inheritedTag, inheritedPartId) {
       const node = nodes[nodeIdx];
       if (!node) return;
       const localM = nodeLocalMatrix(node);
       const worldM = m4Mul(parentMat, localM);
       const ownTag = inferNodeTag(node);
       const tag = ownTag > 0 ? ownTag : inheritedTag;
+      const ownPartId = inferNodePartId(node);
+      const partId = ownPartId > 0 ? ownPartId : inheritedPartId;
 
       // Capture real local hinge pivot of SolarWing node for shader rotation!
       if (ownTag === 1.0 && !foundSolarPivot) {
@@ -385,15 +397,16 @@
       }
 
       if (node.mesh !== undefined && meshes[node.mesh]) {
-        appendMeshToVerts(gltf, binBytes, meshes[node.mesh], worldM, tag, verts);
+        const packedTag = tag + partId * 8.0;
+        appendMeshToVerts(gltf, binBytes, meshes[node.mesh], worldM, packedTag, verts);
       }
       if (node.children) {
-        for (const ch of node.children) walk(ch, worldM, tag);
+        for (const ch of node.children) walk(ch, worldM, tag, partId);
       }
     }
 
     const idMat = m4Identity();
-    for (const rIdx of rootNodes) walk(rIdx, idMat, 0.0);
+    for (const rIdx of rootNodes) walk(rIdx, idMat, 0.0, 0);
 
     if (verts.length < VERTEX_FLOATS * 3) {
       throw new Error("GLB contains no triangles");
@@ -462,14 +475,16 @@
       const node = nodes[nodeIdx];
       if (!node) return;
       if (node.mesh !== undefined && meshes[node.mesh]) {
-        appendMeshToVerts(gltf, binBytes, meshes[node.mesh], relMat, 0.0, outVerts);
+        const pid = inferNodePartId(node);
+        const animTag = inferNodeTag(node);
+        appendMeshToVerts(gltf, binBytes, meshes[node.mesh], relMat, animTag + pid * 8.0, outVerts);
       }
       if (node.children) {
         for (const chIdx of node.children) {
           const ch = nodes[chIdx];
           if (!ch) continue;
           const chName = (ch.extras && ch.extras.evaPart) || ch.name || "";
-          // Stop recursion at another named skeletal bone; fold anonymous Blender child parts into this bone!
+          // Stop recursion at another named skeletal bone; fold anonymous/sub-part Blender child parts into this bone!
           if (KNOWN_PARTS.has(chName)) continue;
           collectPart(chIdx, m4Mul(relMat, nodeLocalMatrix(ch)), outVerts);
         }

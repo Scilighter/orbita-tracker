@@ -938,6 +938,7 @@
   uniform float uSolarAngle;
   uniform vec2 uSolarPivot;
   uniform float uTimeSec;
+  uniform float uOverridePartId;
 
   out vec3 vLocalPos;
   out vec3 vWorldPos;
@@ -945,11 +946,14 @@
   out vec3 vAlbedo;
   out vec3 vMatProps;
   out vec3 vUvKind;
+  flat out float vPartId;
 
   void main() {
     vec3 lp = aPos;
     vec3 ln = aNorm;
-    float tag = aMatTag.w;
+    float rawTag = aMatTag.w;
+    float tag = mod(rawTag, 8.0);
+    float partId = uOverridePartId > 0.5 ? uOverridePartId : floor(rawTag / 8.0 + 0.01);
     float em = aMatTag.z;
     float solAng = uUseInstancing == 1 ? aInstPhase.x : uSolarAngle;
     float tSec = uUseInstancing == 1 ? (uTimeSec + aInstPhase.y) : uTimeSec;
@@ -977,6 +981,7 @@
     vAlbedo = aBaseColor;
     vMatProps = vec3(aMatTag.x, aMatTag.y, em);
     vUvKind = aUvKind;
+    vPartId = partId;
     gl_Position = uViewProj * wp;
   }`;
 
@@ -988,6 +993,7 @@
   in vec3 vAlbedo;
   in vec3 vMatProps;
   in vec3 vUvKind;
+  flat in float vPartId;
 
   uniform vec3 uSunDir;
   uniform vec3 uCamPos;
@@ -995,6 +1001,9 @@
   uniform int uPbrQuality;   // 0 = Normal (fast), 1 = High (full IBL), 2 = Maximum (micro-detail)
   uniform int uHasAlbedoTex; // 1 when custom Blender/NASA .glb embeds a baseColorTexture
   uniform sampler2D uTexAlbedo;
+  uniform float uHoverPartId;
+  uniform float uSelectedPartId;
+  uniform float uTimeSec;
 
   out vec4 fragColor;
 
@@ -1197,8 +1206,62 @@
     color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
     color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.15));
 
+    // Interactive 3D Hangar Anatomy Highlight (crisp Fresnel rim glow & focus dimming — zero cost on Globe!)
+    if (uIsHangar == 1 && (uHoverPartId > 0.5 || uSelectedPartId > 0.5)) {
+      bool isHover = (uHoverPartId > 0.5 && abs(vPartId - uHoverPartId) < 0.25);
+      bool isSel   = (uSelectedPartId > 0.5 && abs(vPartId - uSelectedPartId) < 0.25);
+      float rim = pow(clamp(1.0 - ndv, 0.0, 1.0), 1.85);
+      float edgeLine = smoothstep(0.46, 0.88, 1.0 - ndv);
+      if (isSel) {
+        float pulse = 0.86 + 0.14 * sin(uTimeSec * 3.4);
+        vec3 selCol = isHover ? vec3(0.42, 0.96, 1.0) : vec3(1.0, 0.84, 0.34);
+        color = color * 1.12 + selCol * (0.07 + rim * 1.15 * pulse + edgeLine * 0.42);
+      } else if (isHover) {
+        vec3 hovCol = vec3(0.24, 0.92, 1.0);
+        color = color * 1.14 + hovCol * (0.08 + rim * 1.25 + edgeLine * 0.48);
+      } else if (uSelectedPartId > 0.5) {
+        color *= 0.72;
+      }
+    }
+
     float alpha = emissive > 1.8 ? 0.78 : 1.0;
     fragColor = vec4(color, alpha);
+  }`;
+
+  // Offscreen WebGL2 pixel-exact part ID picking shader for 3D Hangar Anatomy Explorer
+  const PICK_VS = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  layout(location=3) in vec4 aMatTag;
+
+  uniform mat4 uViewProj;
+  uniform mat4 uModel;
+  uniform float uSolarAngle;
+  uniform vec2 uSolarPivot;
+  uniform float uOverridePartId;
+
+  flat out float vPartId;
+
+  void main() {
+    vec3 lp = aPos;
+    float rawTag = aMatTag.w;
+    float tag = mod(rawTag, 8.0);
+    float partId = uOverridePartId > 0.5 ? uOverridePartId : floor(rawTag / 8.0 + 0.01);
+    if (tag > 0.5 && tag < 1.5) {
+      float c = cos(uSolarAngle), s = sin(uSolarAngle);
+      vec2 rel = lp.xy - uSolarPivot;
+      lp.xy = uSolarPivot + vec2(rel.x * c - rel.y * s, rel.x * s + rel.y * c);
+    }
+    vPartId = partId;
+    gl_Position = uViewProj * (uModel * vec4(lp, 1.0));
+  }`;
+
+  const PICK_FS = `#version 300 es
+  precision highp float;
+  flat in float vPartId;
+  out vec4 fragColor;
+  void main() {
+    float pid = clamp(floor(vPartId + 0.5), 0.0, 255.0) / 255.0;
+    fragColor = vec4(pid, 0.0, 0.0, 1.0);
   }`;
 
   const TRAIL_VS = `#version 300 es
@@ -1384,7 +1447,8 @@
       SWARM_VS, SWARM_FS,
       TRAIL_VS, TRAIL_FS,
       LINE_VS, LINE_FS,
-      PBR_VS, PBR_FS
+      PBR_VS, PBR_FS,
+      PICK_VS, PICK_FS
     }
   };
 })();

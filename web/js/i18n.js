@@ -132,10 +132,20 @@
     // Filter Info Card & Hangar & Analytics
     btn_wiki: "📖 Read more on Wikipedia ↗",
     hangar_title: "3D SPACECRAFT HANGAR",
-    hangar_sub: "Editable .glb models · Drag to rotate & zoom · Drop a .glb file to preview",
+    hangar_sub: "Interactive anatomy · Hover any part to highlight · Click for blueprint & materials",
     hangar_drop_btn: "📂 Preview custom .glb",
     hangar_expand_btn: "🛰️ Hangar ▶",
     title_hangar_collapse: "Collapse panel to the side",
+    hangar_anat_hint: "Hover any spacecraft component to inspect · Click to open technical blueprint & materials",
+    hangar_anat_parts_btn: "🔬 Components",
+    anat_kicker: "TECHNICAL DOSSIER",
+    anat_materials: "Materials & Construction",
+    anat_specs: "Verified Specifications",
+    anat_how: "Principle of Operation",
+    anat_source: "Primary Technical Source",
+    anat_all_parts: "All Components of This Spacecraft",
+    anat_open_suit: "🧑‍🚀 Inspect Orlan-MKS Spacesuit Full-Scale →",
+    anat_click_hint: "Click for blueprint & specs",
     an_growth_h: "GROWTH OF EARTH'S SATELLITE FLEET (1957 — 2026)",
     an_growth_p: "From Sputnik-1 (October 4, 1957) to the era of low-Earth broadband mega-constellations.",
     an_ru_note_html:
@@ -250,14 +260,27 @@
     iss: {
       title: "International Space Station (ISS)",
       subtitle: "Crewed Orbital Research Complex (ROS + USOS)",
-      mass: "~445,000 kg · Span 109 × 73 m",
+      mass: "~450,000 kg · Span 109 × 73 m",
       orbitInfo: "LEO 416–423 km · Inclination 51.6°",
-      story: "Humanity's largest engineering project in space. Assembly began on November 20, 1998 with the Russian Zarya Functional Cargo Block launched from Baikonur. Continuously inhabited since November 2000, hosting hundreds of microgravity experiments in medicine, materials science and biotechnology, while cosmonauts in Orlan-MKS suits regularly perform spacewalks outside.",
+      story: "Humanity's largest engineering project in space. Assembly began on November 20, 1998 with the Russian Zarya Functional Cargo Block launched from Baikonur. Continuously inhabited since November 2000, hosting microgravity science, AMS-02 particle physics, NICER X-ray astrophysics, and regular spacewalks in Orlan-MKS suits.",
       wikiUrl: "https://en.wikipedia.org/wiki/International_Space_Station",
       features: [
-        "Russian Segment: Zarya FGB, Zvezda SM, Nauka MLM with ERA robotic arm, Prichal node, Rassvet, Poisk, 2× Soyuz MS & 2× Progress MS",
-        "US & Partner Segment: Unity, Quest, Tranquility with 7-window Cupola, BEAM & Bishop airlock, Destiny, Harmony, Columbus (ESA), Kibo (JAXA), Crew Dragon & Cygnus",
-        "109 m Integrated Truss (S0–S6 / P1–P6) with SARJ rotary joints, Canadarm2, 6 HRS & 8 PVR radiators, 8 golden SAW wings & 6 iROSA arrays"
+        "Russian Segment: Zarya FGB, Zvezda SM, Nauka MLM with ERA arm, Prichal node, Rassvet, Poisk, 2× Soyuz MS, 2× Progress MS & EVA cosmonaut in Orlan-MKS",
+        "US & Partner Segment: Unity, Quest, Tranquility with 7-window Cupola, BEAM & Bishop, Destiny, Harmony, Columbus + Bartolomeo (ESA), Kibo + EF (JAXA), Crew Dragon & Cygnus",
+        "109 m Integrated Truss (S0–S6 / P1–P6) with SARJ joints, Canadarm2, AMS-02 & NICER payloads, HRS & PVR radiators, 8 golden SAW wings & 6 iROSA arrays"
+      ]
+    },
+    orlan_mks: {
+      title: "Orlan-MKS Spacesuit (NPP Zvezda)",
+      subtitle: "Russian Semi-Rigid Autonomous EVA Spacesuit",
+      mass: "~110 kg · Pressure 40 kPa (pure O₂)",
+      orbitInfo: "ISS Russian Segment EVA (6–8 hour autonomy)",
+      story: "Fifth-generation Russian extravehicular spacesuit engineered by NPP Zvezda for open-space work outside the ISS. Its signature rear-entry aluminum alloy hard upper torso (kirasa) with an integrated backpack hatch lets a cosmonaut don the suit unassisted in minutes, while polyurethane bladders and automated thermal regulation maintain comfort across ±120 °C swings.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Orlan_space_suit",
+      features: [
+        "Rear-entry aluminum hard torso (kirasa) with integrated autonomous life-support backpack door (40 kPa pure O₂, LiOH CO₂ scrubbing)",
+        "Polycarbonate pressure visor + 24-karat gold-coated solar filter, BRTA chest OLED telemetry console & dual LED lamps + EVA camera",
+        "Bearing-ring articulated limb joints, wrist mirror & checklist cuff, and Pistol Grip Tool (PGT) precision torque driver"
       ]
     },
     tiangong: {
@@ -265,12 +288,12 @@
       subtitle: "T-Shaped Modular Chinese Space Station (Tianhe + Wentian + Mengtian)",
       mass: "~66,000–100,000 kg · Span 55 × 39 m",
       orbitInfo: "LEO 385–405 km · Inclination 41.5°",
-      story: "China's multi-module crewed space station ('Heavenly Palace'), assembled in orbit during 2021–2022. Its symmetric T-shaped layout connects the Tianhe core module with the Wentian and Mengtian science laboratories, powered by giant 30-meter flexible solar wings and serviced by Shenzhou crew and Tianzhou cargo spacecraft.",
+      story: "China's multi-module crewed space station ('Heavenly Palace'), assembled in orbit during 2021–2022. Its symmetric T-shaped layout connects the Tianhe core module with the Wentian and Mengtian science labs, powered by giant 55 m-span flexible triple-junction solar wings and uniquely maintained by four LHT-100 Hall-effect ion thrusters.",
       wikiUrl: "https://en.wikipedia.org/wiki/Tiangong_space_station",
       features: [
-        "Symmetric T-shaped core: Tianhe habitation module, 5-port docking hub, and Wentian & Mengtian science labs",
-        "Dual pairs of 30 m flexible solar array wings on rotary masts plus exterior robotic arm (Chinarm)",
-        "Docked Shenzhou crew spacecraft (nadir port) & Tianzhou cargo resupply vessel (aft port)"
+        "Symmetric T-shaped core: Tianhe habitation module, 5-port docking hub, Wentian EVA airlock lab & Mengtian cargo airlock lab",
+        "Four giant flexible solar wings on rotary masts, 10 m Tianhe main robotic arm + 5 m Wentian precision arm",
+        "Four LHT-100 Hall-effect ion thrusters on Tianhe aft module + docked Shenzhou crew & Tianzhou cargo spacecraft"
       ]
     },
     buro1440: {
@@ -278,91 +301,90 @@
       subtitle: "LEO Broadband 5G NTN + Inter-Satellite Laser Links",
       mass: "~300–450 kg (production class)",
       orbitInfo: "LEO 500–800 km · Inclination 82.3° / 97.5°",
-      story: "Private Russian aerospace company Buro 1440 (named after Sputnik-1's 1,440 orbits) is building a global low-latency LEO broadband constellation. Experimental Rassvet-1 (2023) and Rassvet-2 (2024) missions verified 10 Gbps optical laser crosslinks and direct 5G NTN protocols, paving the way for production deployment.",
+      story: "Private Russian aerospace company Buro 1440 (named after Sputnik-1's 1,440 orbits) is building a global low-latency LEO broadband constellation. Experimental Rassvet-1 (2023) and Rassvet-2 (2024) missions verified 10 Gbps optical laser crosslinks and direct 5G NTN protocols with domestically built solar wings and Hall-effect electric propulsion.",
       wikiUrl: "https://en.wikipedia.org/wiki/Bureau_1440",
       features: [
-        "6 nadir Ka/Ku-band active phased-array antennas (AESA) + feeder link",
-        "4 dual-axis optical inter-satellite laser terminals (up to 10 Gbps)",
-        "Hall-effect plasma thruster, xenon tanks, RCS thruster quads & star trackers",
-        "Dual 3-panel GaAs solar array wings on SADA rotary drives"
+        "6 nadir Ka/Ku-band 5G NTN active phased-array antennas (AESA) + gimbaled Ka gateway feeder dish",
+        "4 dual-axis optical inter-satellite laser terminals (up to 10 Gbps) & dual baffled star trackers",
+        "Domestic Hall-effect electric thruster with shielded aft propellant bay & twin Moscow-built 3-panel GaAs wings"
       ]
     },
     starlink: {
-      title: "SpaceX Starlink v2 Mini",
-      subtitle: "Flat-Pack Broadband Bus with Vertical Solar Wing & Direct-to-Cell",
-      mass: "~740–800 kg",
+      title: "SpaceX Starlink v2 Mini (Direct-to-Cell)",
+      subtitle: "Flat-Pack Broadband Bus with Twin 30 m Wings & Cellular Array",
+      mass: "~730–800 kg · Wing Span ~30 m",
       orbitInfo: "LEO 485–570 km · Shells 43° / 53° / 70° / 97.6°",
-      story: "Launched starting May 2019, Starlink revolutionized satellite manufacturing. To stack dozens of satellites inside a single Falcon 9 fairing, engineers replaced bulky boxes with an ultra-flat chassis. Generation v2 Mini adds argon Hall thrusters and Direct-to-Cell connectivity to unmodified smartphones.",
+      story: "Second-generation SpaceX broadband spacecraft engineered for flat-pack Falcon 9 deployment. Unlike first-generation v1.5's single vertical wing, Starlink v2 Mini unfolds two massive 6-panel wings spanning ~30 m, replaces krypton with custom argon Hall thrusters (170 mN), coats its flat 4.1 m chassis with anti-glint dielectric mirrors, and adds a 25 m² Direct-to-Cell cellular phased array.",
       wikiUrl: "https://en.wikipedia.org/wiki/Starlink",
       features: [
-        "Ultra-flat ribbed chassis with 4 phased-array panels & deployable Direct-to-Cell antenna",
-        "Tall 5-segment vertical solar array wing with lattice deployment boom",
-        "3 optical inter-satellite laser links, 2 E-band backhaul dishes & argon Hall thruster"
+        "Ultra-flat 4.1×2.7 m chassis with anti-glint dielectric mirror film, 4 Ku/Ka phased-array tiles & deployable Direct-to-Cell LTE/PCS array",
+        "Dual 6-panel articulated solar wings (~30 m total span) on SADA rotary drives",
+        "3 optical space-laser ISL terminals, dual E/Ka-band backhaul dishes & SpaceX argon Hall thruster (170 mN)"
       ]
     },
     leo_flat_comms: {
-      title: "LEO Broadband Mega-Constellation Bus (Qianfan G60 / Kuiper)",
-      subtitle: "Flat-Pack Broadband Spacecraft with Twin Symmetric Solar Wings",
+      title: "LEO Broadband Bus (Amazon Leo / Qianfan G60)",
+      subtitle: "Flat-Pack Broadband Spacecraft with Twin Wings & 100 Gbps OISL",
       mass: "~300–600 kg",
       orbitInfo: "LEO 590–1,070 km · Inclinations 33°–89°",
-      story: "Next-generation flat-pack LEO broadband platforms built for high-volume batch launches, including China's Qianfan (G60 Spacesail) and Amazon's Project Kuiper. Unlike Starlink's single upright wing, this platform uses twin symmetric solar arrays, a wide nadir Ka/Ku phased-array antenna, and 100 Gbps optical laser crosslinks.",
+      story: "Next-generation flat-pack LEO broadband platforms built for high-volume dispenser launches, including Amazon Leo (Project Kuiper) and China's Qianfan (G60 Spacesail). Powered by regenerative digital beamforming ASICs (up to 1 Tbps throughput) cooled by a full-deck thermal plate, twin symmetric solar wings, and 100 Gbps optical laser crosslinks.",
       wikiUrl: "https://en.wikipedia.org/wiki/Kuiper_Systems",
       features: [
-        "Low-profile flat-pack trapezoidal CFRP bus with top thermal radiators & gold MLI skirts",
-        "Wide nadir Ka/Ku active phased-array panel, twin gateway Ka-band dishes & dual laser ISL turrets",
-        "Twin symmetric articulated solar wings on SADA drives & rear Hall-effect plasma thruster"
+        "Flat CFRP chassis with gold MLI thermal skirts & full-deck thermal radiator cooling the Prometheus ASIC processor",
+        "Wide nadir Ka-band active phased array, twin gimbaled gateway Ka dishes & dual 100 Gbps OISL laser turrets",
+        "Twin symmetric articulated solar wings & rear krypton Hall-effect plasma thruster"
       ]
     },
-    cubesat: {
-      title: "3U / 6U CubeSat Nanosatellite (Flock / Lemur / SITRO-AIS)",
-      subtitle: "Compact Modular Earth-Imaging, Radio-Occultation & Maritime AIS Bus",
-      mass: "~4.5–12 kg · 10×10×34 cm CubeSat Form Factor",
-      orbitInfo: "SSO 475–580 km · Sun-Synchronous Orbits",
-      story: "The CubeSat revolution enabled fleets of loaf-of-bread-sized satellites to deliver daily global Earth imagery and atmospheric telemetry. Planet Labs' Flock/SuperDove spacecraft photograph Earth's entire landmass every day at 3 m resolution, while Spire Lemur and Russian SITRO-AIS CubeSats track global ships, aircraft and weather profiles.",
-      wikiUrl: "https://en.wikipedia.org/wiki/CubeSat",
+    oneweb: {
+      title: "OneWeb (Airbus Arrow-150 Platform)",
+      subtitle: "Polar Ku/Ka-Band Broadband Satellite",
+      mass: "~147 kg",
+      orbitInfo: "LEO 1,200 km · 12 polar planes (87.9°)",
+      story: "Mass-produced by Airbus OneWeb Satellites on an automated assembly line. Each lightweight 147 kg trapezoidal spacecraft flies in 12 near-polar planes at 1,200 km altitude and carries an Altius DogTag™ magnetic grapple plate on its zenith deck so defunct satellites can be captured and deorbited cleanly.",
+      wikiUrl: "https://en.wikipedia.org/wiki/OneWeb",
       features: [
-        "Precision-machined aluminum CubeSat launch rails with anodized structural ribs & gold MLI panels",
-        "Front nadir Cassegrain optical Earth-imaging telescope aperture & coated primary lens",
-        "Deployable 'peacock / butterfly' solar wings, VHF/UHF AIS dipole rods & GNSS-RO helical antenna"
+        "Trapezoidal Airbus Arrow-150 bus with zenith Altius DogTag™ magnetic end-of-life grapple fixture",
+        "Dual nadir Ku-band 16-beam user antennas & twin gimbaled MDA/Airbus Ka-band gateway dishes",
+        "Xenon Hall-effect thruster (SPT-50 / BHT-350), twin 2-panel GaAs wings & dual star trackers"
       ]
     },
     glonass: {
       title: "GLONASS-K / GLONASS-K2",
-      subtitle: "3rd-Generation Russian Navigation Spacecraft",
+      subtitle: "3rd-Generation Russian Navigation Spacecraft (Express-1000K)",
       mass: "~935–1,645 kg",
       orbitInfo: "MEO 19,100 km · 3 planes · Inclination 64.8°",
-      story: "Russia's global navigation constellation has operated since 1982 for all-weather positioning on land, sea and air. Its steep 64.8° orbital inclination gives superior accuracy in high northern latitudes and the Arctic. Modern GLONASS-K/K2 satellites by Reshetnev feature an unpressurized bus and broadcast both CDMA and FDMA navigation signals.",
+      story: "Russia's global navigation constellation has operated since 1982. Built by ISS Reshetnev on the unpressurized Express-1000K platform, GLONASS-K/K2 houses rubidium and cesium atomic clocks stabilized to ±0.1 °C, broadcasts both FDMA and CDMA signals, and relays 406 MHz COSPAS-SARSAT emergency beacons.",
       wikiUrl: "https://en.wikipedia.org/wiki/GLONASS-K",
       features: [
-        "Unpressurized octagonal bus wrapped in gold MLI thermal blankets & radiators",
-        "Nadir phased array of 12 L-band helical navigation antennas (FDMA + CDMA)",
-        "Laser retroreflector panel & deployable open-lattice magnetometer boom"
+        "12-element (4 inner + 8 outer) L-band helical navigation phased array & uncoated quartz SLR laser retroreflectors",
+        "Dedicated 406 MHz COSPAS-SARSAT MEOSAR distress relay helical antenna",
+        "Unpressurized Express-1000K octagonal bus, honeycomb thermal radiators, gold MLI & twin 3-panel GaAs wings"
       ]
     },
     russian_eo: {
-      title: "Meteor-M / Arktika-M / Kondor-FKA",
-      subtitle: "Russian Earth Observation & Hydrometeorology Spacecraft",
-      mass: "~2,100–2,750 kg",
-      orbitInfo: "SSO 500–830 km & HEO Molniya (up to 39,800 km)",
-      story: "Continuously monitor cyclones, wildfires and Arctic sea-ice shipping lanes. The flagship Arktika-M system flies in a highly elliptical Molniya orbit, hovering near 40,000 km apogee directly over the Russian Arctic — providing 24/7 polar weather views impossible from equatorial GEO.",
+      title: "Arktika-M (NPO Lavochkin · Navigator Bus)",
+      subtitle: "Highly Elliptical Molniya Arctic Hydrometeorology Satellite",
+      mass: "~2,100 kg",
+      orbitInfo: "HEO Molniya 1,050 × 39,800 km · Inclination 63.4°",
+      story: "The world's first meteorological system operating in a 12-hour Molniya orbit. Hovering near 40,000 km apogee over the northern polar cap, two Arktika-M spacecraft alternate to provide uninterrupted 15-minute weather imagery, Arctic sea-ice monitoring, and COSPAS-SARSAT distress relay over latitudes invisible from GEO.",
       wikiUrl: "https://en.wikipedia.org/wiki/Arktika-M",
       features: [
-        "Nadir multispectral optical scanner drum with sun baffle & coated optics",
-        "Gimbaled X-band parabolic dish, S-band helical antenna & magnetometer boom",
-        "Octagonal titanium-ribbed bus with crinkled gold MLI & RCS attitude pods"
+        "MSU-GS/A 10-channel optical/IR imager paired with its signature flared ~80 K passive cryogenic sun-shield radiator cone",
+        "GGAK-VE heliogeophysical space-weather suite, X-band parabolic downlink dish & 406 MHz COSPAS-SARSAT helix",
+        "Octagonal Navigator base bus with gold MLI, BOKZ-M star trackers (IKI RAS), Molniya propulsion & twin ~20 m² solar wings"
       ]
     },
-    oneweb: {
-      title: "OneWeb (Arrow-150 Platform)",
-      subtitle: "Polar Ku/Ka-Band Broadband Satellite",
-      mass: "~147 kg",
-      orbitInfo: "LEO 1,200 km · 12 polar planes (87.9°)",
-      story: "One of the first mass-produced LEO broadband constellations, assembling lightweight 150 kg spacecraft on a high-rate line. Orbiting in 12 near-polar planes at 1,200 km altitude, just ~630 satellites deliver continuous pole-to-pole global coverage.",
-      wikiUrl: "https://en.wikipedia.org/wiki/OneWeb",
+    meteor_m: {
+      title: "Meteor-M No.2 (VNIIEM · Resurs-UKP Bus)",
+      subtitle: "Sun-Synchronous Polar Weather, Microwave & Side-Looking SAR Satellite",
+      mass: "~2,750 kg",
+      orbitInfo: "SSO 820–832 km · Inclination 98.8°",
+      story: "Backbone of Russia's polar-orbiting hydrometeorology fleet built by VNIIEM on the Resurs-UKP bus. Flying in sun-synchronous orbit at ~830 km, Meteor-M No.2-3 and 2-4 combine global optical scanning, infrared atmospheric sounding, a rotating 65-cm microwave radiometer, and an all-weather side-looking X-band radar for Northern Sea Route ice reconnaissance.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Meteor-M_No.2",
       features: [
-        "Trapezoidal bus with zenith magnetic grapple fixture for end-of-life deorbit",
-        "Dual Ku-band horn antennas & xenon plasma Hall thruster",
-        "Twin 2-panel articulated solar array wings"
+        "Rotating 65 cm conical microwave radiometer MTVZA-GYa (29 channels), MSU-MR 6-channel optical scanner & IKFS-2 Fourier IR spectrometer",
+        "Side-looking X-band slotted-waveguide SAR radar 'Severyanin-M' for all-weather Arctic sea-ice mapping",
+        "Resurs-UKP modular bus in gold MLI, LRPT/HRPT/X-band + COSPAS-SARSAT radio suite, GGAK-M & twin ~2,000 W solar wings"
       ]
     },
     geo_comms: {
@@ -370,51 +392,77 @@
       subtitle: "Heavy Geostationary Telecommunications Satellite",
       mass: "~3,400–5,900 kg",
       orbitInfo: "GEO 35,786 km above the Equator",
-      story: "Classic telecom giants along the geostationary Clarke Belt (35,786 km), where orbital period matches Earth's sidereal rotation (23h 56m) so the satellite appears stationary in the sky — powering broadcast TV, trunk internet and maritime links.",
+      story: "Heavy telecom platforms stationed along the geostationary Clarke Belt (35,786 km), where orbital period matches Earth's sidereal rotation (23h 56m). Built on Spacebus 4000C4 / Express-1000N architectures with high-power OSR radiators, SPT-100 stationary plasma thrusters for 15-year North-South station-keeping, and multi-spot Ka/Ku/C payloads.",
       wikiUrl: "https://en.wikipedia.org/wiki/Geostationary_orbit",
       features: [
-        "Twin massive deployable East/West reflectors on carbon truss booms + nadir feed tower",
-        "Four-segment high-power solar wings (up to 15 kW) & apogee kick engine",
-        "Gold MLI thermal blankets & optical solar reflector radiators"
+        "Twin huge deployable East/West contoured C/Ku reflectors on CFRP booms + nadir feed-horn tower & 32-beam Ka block",
+        "Four-segment high-power solar wings (8–15 kW), North/South OSR mirror radiators & S400 chemical apogee engine",
+        "OKB Fakel SPT-100 stationary xenon plasma thrusters, Earth horizon sensors & corner RCS quads"
+      ]
+    },
+    cubesat: {
+      title: "Planet SuperDove 3U CubeSat (Flock)",
+      subtitle: "Optical 8-Band Earth-Imaging Nanosatellite (10×10×30 cm)",
+      mass: "~5.8 kg · Exact 3U Form Factor (10×10×30 cm)",
+      orbitInfo: "SSO 475–525 km · Daily Global Landmass Scan",
+      story: "Operated by Planet Labs in a fleet of ~200 spacecraft, SuperDove revolutionized Earth observation by packing a 47-megapixel 8-band Maksutov-Cassegrain telescope and a >1 Gbps X-band transmitter into a loaf-of-bread-sized 3U CubeSat, photographing Earth's entire landmass every single day at ~3 m resolution.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Planet_Labs",
+      features: [
+        "PSBlue 47 MP 8-band optical telescope with secondary mirror spider filling the front 2U of the 10×10×30 cm P-POD rail chassis",
+        "Iconic Planet Dove deployable GaAs butterfly solar wings & hinged >1 Gbps DVB-S2 X-band patch downlink flap",
+        "Precision star tracker + reaction-wheel/magnetorquer ADCS, zenith GPS patch & S/UHF telemetry"
+      ]
+    },
+    cubesat_ais: {
+      title: "3U/6U CubeSat AIS / Weather (Spire Lemur / SITRO-AIS)",
+      subtitle: "Maritime Ship Tracking, Aviation ADS-B & GNSS-RO Weather Nanosatellite",
+      mass: "~4.5–6.5 kg · 3U CubeSat Form Factor",
+      orbitInfo: "SSO 500–580 km · Global Maritime & Atmospheric Monitoring",
+      story: "Dedicated radio-frequency and atmospheric-sensing nanosatellites exemplified by Spire's Lemur-2 and Russia's SITRO-AIS (Sputnix OrbiCraft-Pro). Without an optical telescope, they deploy long spring-steel VHF dipole whips to track every vessel (AIS 162 MHz) and aircraft (ADS-B 1090 MHz) worldwide while sounding atmospheric temperature and pressure via GNSS radio occultation.",
+      wikiUrl: "https://en.wikipedia.org/wiki/Spire_Global",
+      features: [
+        "Limb-viewing GNSS-RO radio-occultation patch & helical array for vertical atmospheric weather profiling",
+        "Four deployable spring-steel VHF/AIS dipole whips (162 MHz) + nadir 1090 MHz ADS-B aviation patch",
+        "3U P-POD aluminum rail bus, body-mounted + hinged GaAs solar arrays, star tracker & S/UHF downlink"
       ]
     },
     telescope: {
-      title: "Space Telescope (Hubble / Resurs-P)",
-      subtitle: "Ultra-High-Resolution Orbital Optical Observatory",
-      mass: "~6,500–11,100 kg",
-      orbitInfo: "LEO 475–525 km",
-      story: "Operating above Earth's blurring atmosphere at the diffraction limit of optics. Since 1990 the Hubble Space Telescope has revealed deep cosmic fields and the expansion of the universe, while similar high-aperture Earth-imaging spacecraft capture sub-meter multispectral views of Earth.",
+      title: "Hubble Space Telescope (NASA / ESA HST)",
+      subtitle: "2.4 m Ritchey-Chrétien Orbital Optical & UV Observatory",
+      mass: "11,110 kg · Length 13.2 m · Ø 4.2 m",
+      orbitInfo: "LEO 520–540 km · Inclination 28.5°",
+      story: "Launched in April 1990 and upgraded across five Space Shuttle servicing missions, Hubble operates above Earth's turbulent atmosphere at the diffraction limit of its 2.4-meter hyperbolic primary mirror. Pointed solely by reaction wheels and magnetic torquer bars (zero thrusters!) with 0.007-arcsecond Fine Guidance Sensor precision.",
       wikiUrl: "https://en.wikipedia.org/wiki/Hubble_Space_Telescope",
       features: [
-        "Stepped silver-MLI optical tube with structural rings, open aperture door & sun baffle",
-        "Primary & secondary mirror assembly mounted on spider vanes inside light shield",
-        "Twin high-gain parabolic communication booms & steerable solar wings"
+        "Slanted forward light-shield tube with flat hinged circular aperture door & exposed Ø 2.4 m primary + Ø 0.3 m secondary Ritchey-Chrétien optics",
+        "Distinct axial & radial science bays: WFC3, ACS, COS + STIS spectrographs & 3× Fine Guidance Sensors (FGS)",
+        "Rigid SA3 GaAs solar wings (2002), twin TDRSS HGA masts, NOBL silver thermal blankets, EVA handrails & magnetic torquers"
       ]
     },
     lunar_orbiter: {
-      title: "Lunar Science Orbiter (LRO / Chandrayaan-2 / Danuri)",
-      subtitle: "Robotic Lunar Remote-Sensing & Mapping Spacecraft",
-      mass: "~678–2,379 kg",
-      orbitInfo: "Lunar Polar Orbit 50–160 km",
-      story: "Robotic lunar explorers such as NASA's LRO (operating since 2009), India's Chandrayaan-2 orbiter and South Korea's Danuri (KPLO) continuously map the Moon at sub-meter resolution, hunting for water ice inside permanently shadowed South Pole craters using laser altimeters (LOLA) and ultra-sensitive ShadowCam optics.",
+      title: "NASA Lunar Reconnaissance Orbiter (LRO)",
+      subtitle: "7-Instrument Robotic Lunar Mapping & Polar Ice Explorer",
+      mass: "1,916 kg (launch) · ~1,000 kg dry",
+      orbitInfo: "Lunar Polar Elliptical Orbit ~50 × 150 km",
+      story: "Operating continuously around the Moon since June 2009, NASA's LRO carries seven complementary instruments — including twin 50-cm-resolution LROC cameras, a 5-beam laser altimeter (LOLA), Mini-RF synthetic-aperture radar, Diviner thermal radiometer, and Russia's LEND neutron detector (IKI RAS) — creating the highest-precision 3D map of another world in history.",
       wikiUrl: "https://en.wikipedia.org/wiki/Lunar_Reconnaissance_Orbiter",
       features: [
-        "Octagonal gold-MLI spacecraft bus with nadir-pointing LROC camera bay and LOLA laser altimeter",
-        "Large articulated high-gain parabolic dish (HGA) for deep-space Earth communications",
-        "Asymmetric multi-panel rotating solar array wing and counterbalance magnetometer boom"
+        "All 7 scientific instruments: LROC (2× NAC + WAC), LOLA 5-beam laser altimeter, Mini-RF S/X SAR panel, Diviner IR radiometer, LEND (IKI RAS), LAMP UV & CRaTER",
+        "Articulated Ka/S-band high-gain parabolic dish (HGA) on 2-axis boom for Earth communications",
+        "Asymmetric single 3-panel GaAs solar wing on rotary drive & gold-MLI honeycomb bus with orbit-insertion propulsion"
       ]
     },
     queqiao_relay: {
-      title: "Queqiao-2 (Lunar Relay Satellite)",
+      title: "Queqiao-2 (CNSA Lunar Relay Satellite)",
       subtitle: "Deep-Space Relay for the Lunar Far Side & South Pole",
-      mass: "~1,200 kg",
-      orbitInfo: "Elliptical Frozen Lunar Orbit 300 × 16,940 km",
-      story: "China's Queqiao-2 ('Magpie Bridge 2', launched March 2024) delivers continuous high-bandwidth communications between Earth, the lunar Far Side (supporting Chang'e-6 sample return), and future South Pole bases. Its unmistakable centerpiece is a deployable 4.2-meter golden umbrella mesh parabolic dish.",
+      mass: "~1,200 kg · 4.2 m Golden Mesh Reflector",
+      orbitInfo: "24-Hour Frozen Elliptical Lunar Orbit 300 × 16,940 km",
+      story: "China's Queqiao-2 ('Magpie Bridge 2', launched March 2024) maintains continuous high-bandwidth communications between Earth, the lunar Far Side (supporting Chang'e-6 sample return), and future South Pole missions. Beyond relay duties, it hosts an Extreme UV plasmasphere camera (EUC), neutral atom imager (ANAI), and the LOVEX space-VLBI radio-astronomy experiment.",
       wikiUrl: "https://en.wikipedia.org/wiki/Queqiao-2",
       features: [
-        "Deployable 4.2m golden mesh umbrella parabolic reflector with 12 carbon ribs and tripod feed horn",
-        "Dual symmetrical rotating solar array wings and side-mounted X-band Earth link dish",
-        "Gold-MLI bus with orbit-maintenance propulsion for 24-hour South Pole loitering"
+        "Deployable 4.2 m golden molybdenum-mesh umbrella reflector (X-band lunar link + VLBI) with 12 CFRP ribs & tripod feed",
+        "Articulated 0.6 m Ka-band Earth downlink dish (100 Mbps) & S-band TT&C telemetry antennas",
+        "Three scientific payloads (EUC plasmasphere camera, ANAI neutral atom analyzer, LOVEX/VLBI cryo-receiver) on CAST2000 bus"
       ]
     }
   };

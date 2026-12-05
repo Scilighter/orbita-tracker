@@ -188,37 +188,40 @@ def pad4(buf: bytearray, fill=b"\x00"):
 
 def build_primitives_from_f32(raw_bytes, pivot=(0.0, 0.0, 0.0), group_by_tag=True):
     """
-    Parse 16-float interleaved vertex stream into deduplicated indexed primitives grouped by (tag, matSig).
-    Returns dict: tag -> list of { matSig, positions, normals, uvs, indices, minPos, maxPos }
+    Parse 16-float interleaved vertex stream into deduplicated indexed primitives grouped by ((part_id, anim_tag), matSig).
+    Packed tag encoding from spacecraft_models.js: packed = anim_tag + part_id * 8.
+    Returns dict: (part_id, anim_tag) -> list of { mat_key, positions, normals, uvs, indices, min_p, max_p }
     """
     num_floats = len(raw_bytes) // 4
     floats = struct.unpack(f"<{num_floats}f", raw_bytes)
     num_verts = num_floats // 16
     num_tris = num_verts // 3
 
-    # Group triangles by (tag, quantized material signature)
-    buckets = {}  # (tag, matKey) -> list of triangle vertex tuples
+    # Group triangles by ((part_id, anim_tag), quantized material signature)
+    buckets = {}  # ((part_id, anim_tag), matKey) -> list of triangle vertex tuples
     px0, py0, pz0 = pivot
     for t in range(num_tris):
         base0 = (t * 3) * 16
         r, g, b = floats[base0 + 6], floats[base0 + 7], floats[base0 + 8]
         met, rough, em, tag_f = floats[base0 + 9], floats[base0 + 10], floats[base0 + 11], floats[base0 + 12]
         kind = int(round(floats[base0 + 15]))
-        tag = int(round(tag_f)) if group_by_tag else 0
-        if tag > 3:
-            tag = 0
+        packed = int(round(tag_f))
+        part_id = packed // 8
+        anim_tag = (packed % 8) if group_by_tag else 0
+        if anim_tag > 3:
+            anim_tag = 0
         mat_key = (
             round(r, 3), round(g, 3), round(b, 3),
             round(met, 3), round(rough, 3), round(em, 3), kind
         )
-        bkey = (tag, mat_key)
+        bkey = ((part_id, anim_tag), mat_key)
         lst = buckets.get(bkey)
         if lst is None:
             lst = []
             buckets[bkey] = lst
 
-        # Subtract solar hinge pivot ONLY for SolarWing (tag == 1) so Blender Origin sits on the true hinge!
-        ox, oy, oz = (px0, py0, pz0) if (group_by_tag and tag == 1) else (0.0, 0.0, 0.0)
+        # Subtract solar hinge pivot ONLY for SolarWing (anim_tag == 1) so Blender Origin sits on the true hinge!
+        ox, oy, oz = (px0, py0, pz0) if (group_by_tag and anim_tag == 1) else (0.0, 0.0, 0.0)
         for k in range(3):
             vb = (t * 3 + k) * 16
             x = floats[vb] - ox
@@ -231,8 +234,8 @@ def build_primitives_from_f32(raw_bytes, pivot=(0.0, 0.0, 0.0), group_by_tag=Tru
             lst.append((x, y, z, nx, ny, nz, u, v))
 
     # Deduplicate vertices inside each bucket & build indexed geometry
-    out_by_tag = {}
-    for (tag, mat_key), vlist in buckets.items():
+    out_by_group = {}
+    for (gkey, mat_key), vlist in buckets.items():
         vmap = {}
         positions = []
         normals = []
@@ -257,7 +260,7 @@ def build_primitives_from_f32(raw_bytes, pivot=(0.0, 0.0, 0.0), group_by_tag=Tru
                 if z > max_p[2]: max_p[2] = z
             indices.append(idx)
 
-        out_by_tag.setdefault(tag, []).append({
+        out_by_group.setdefault(gkey, []).append({
             "mat_key": mat_key,
             "positions": positions,
             "normals": normals,
@@ -266,7 +269,7 @@ def build_primitives_from_f32(raw_bytes, pivot=(0.0, 0.0, 0.0), group_by_tag=Tru
             "min_p": min_p,
             "max_p": max_p,
         })
-    return out_by_tag
+    return out_by_group
 
 
 def write_glb_from_nodes(out_path, node_defs, asset_extras=None):
@@ -452,22 +455,23 @@ def main():
         manifest = {"version": 1, "models": {}, "eva": "cosmonaut_orlan.glb"}
         total_glb_bytes = 0
 
-        # 1. Export all 11 spacecraft platforms as standalone Blender-ready .glb files
+        # 1. Export all 16 spacecraft platforms as standalone Blender-ready .glb files with per-part nodes!
         for key, info in meta["models"].items():
             f32_path = os.path.join(tmp_dir, key + ".f32")
             with open(f32_path, "rb") as bf:
                 raw = bf.read()
             pivot = SOLAR_PIVOTS.get(key, (0.0, 0.0, 0.0))
-            by_tag = build_primitives_from_f32(raw, pivot=pivot, group_by_tag=True)
+            by_group = build_primitives_from_f32(raw, pivot=pivot, group_by_tag=True)
             node_defs = []
-            for tag in sorted(by_tag.keys()):
-                n_name = TAG_NODE_NAMES.get(tag, f"Part_{tag}")
+            for (part_id, anim_tag) in sorted(by_group.keys()):
+                t_name = TAG_NODE_NAMES.get(anim_tag, f"Tag{anim_tag}")
+                n_name = f"Part{part_id:02d}_{t_name}" if part_id > 0 else t_name
                 nd = {
                     "name": n_name,
-                    "primitives": by_tag[tag],
-                    "extras": {"partTag": tag},
+                    "primitives": by_group[(part_id, anim_tag)],
+                    "extras": {"partTag": anim_tag, "partId": part_id},
                 }
-                if tag == 1 and any(abs(v) > 1e-6 for v in pivot):
+                if anim_tag == 1 and any(abs(v) > 1e-6 for v in pivot):
                     nd["translation"] = list(pivot)
                 node_defs.append(nd)
 
@@ -487,9 +491,9 @@ def main():
                 "boundRadius": round(info["boundRadius"], 4),
                 "baseScale": info["baseScale"],
             }
-            print(f"  [GLB] {glb_name:22s} | {tris:6d} tris | {sz/1024:7.1f} KB")
+            print(f"  [GLB] {glb_name:22s} | {tris:6d} tris | {len(node_defs):2d} nodes | {sz/1024:7.1f} KB")
 
-        # 2. Export 11-part articulated Orlan-MKS Cosmonaut with exact skeletal hierarchy!
+        # 2. Export 11-part articulated Orlan-MKS Cosmonaut with exact skeletal hierarchy & per-part IDs!
         joints = meta["evaJoints"]
         part_order = list(joints.keys())
         idx_map = {name: i for i, name in enumerate(part_order)}
@@ -500,35 +504,52 @@ def main():
                 children_map[parent].append(idx_map[name])
 
         eva_nodes = []
+        sub_nodes = []
         eva_tris = 0
         for name in part_order:
             f32_path = os.path.join(tmp_dir, f"eva_{name}.f32")
             with open(f32_path, "rb") as bf:
                 raw = bf.read()
-            by_tag = build_primitives_from_f32(raw, pivot=(0.0, 0.0, 0.0), group_by_tag=False)
-            prims = by_tag.get(0, [])
+            by_group = build_primitives_from_f32(raw, pivot=(0.0, 0.0, 0.0), group_by_tag=False)
             eva_tris += meta["evaParts"][name]["vertexCount"] // 3
+            gkeys = sorted(by_group.keys())
+            ch_list = list(children_map[name])
+            bone_prims = []
+            bone_pid = 0
+            if len(gkeys) == 1:
+                bone_pid = gkeys[0][0]
+                bone_prims = by_group[gkeys[0]]
+            else:
+                for (pid, anim_tag) in gkeys:
+                    sub_idx = len(part_order) + len(sub_nodes)
+                    ch_list.append(sub_idx)
+                    sub_nodes.append({
+                        "name": f"{name}_Part{pid:02d}",
+                        "primitives": by_group[(pid, anim_tag)],
+                        "extras": {"partTag": anim_tag, "partId": pid},
+                    })
             nd = {
                 "name": name,
                 "translation": list(joints[name]["pos"]),
-                "children": children_map[name] if children_map[name] else None,
-                "primitives": prims,
-                "extras": {"evaPart": name},
+                "children": ch_list if ch_list else None,
+                "primitives": bone_prims,
+                "extras": {"evaPart": name, "partId": bone_pid},
             }
             if name == "torso":
                 nd["scale"] = [0.135, 0.135, 0.135]
             eva_nodes.append(nd)
+        eva_nodes.extend(sub_nodes)
 
         eva_path = os.path.join(MODELS_DIR, "cosmonaut_orlan.glb")
         eva_sz = write_glb_from_nodes(eva_path, eva_nodes, asset_extras={"modelId": "cosmonaut_orlan", "rigParts": 11})
         total_glb_bytes += eva_sz
         manifest["evaInfo"] = {"file": "cosmonaut_orlan.glb", "triangles": eva_tris, "bytes": eva_sz, "parts": len(part_order)}
-        print(f"  [GLB] {'cosmonaut_orlan.glb':22s} | {eva_tris:6d} tris | {eva_sz/1024:7.1f} KB (11 skeletal nodes)")
+        print(f"  [GLB] {'cosmonaut_orlan.glb':22s} | {eva_tris:6d} tris | {len(eva_nodes):2d} nodes | {eva_sz/1024:7.1f} KB")
 
         manifest_path = os.path.join(MODELS_DIR, "manifest.json")
         with open(manifest_path, "w", encoding="utf-8") as mf:
             json.dump(manifest, mf, indent=2, ensure_ascii=False)
-        print(f"\nExported 12 .glb files ({total_glb_bytes/1024/1024:.2f} MB total) + 3 .jpg textures + manifest.json!")
+        print(f"\nExported {len(meta['models']) + 1} .glb files ({total_glb_bytes/1024/1024:.2f} MB total) + 3 .jpg textures + manifest.json!")
     finally:
         if os.path.exists(tmp_dir):
             shutil.rmtree(tmp_dir, ignore_errors=True)
