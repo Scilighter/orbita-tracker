@@ -51,6 +51,8 @@
     PHASED_ARRAY:  [0.85, 0.88, 0.92, 0.55, 0.22, 0.00, 5.0],
     COPPER:        [0.88, 0.49, 0.25, 0.96, 0.19, 0.00, 0.0],
     OPTIC_GLASS:   [0.05, 0.60, 0.78, 0.35, 0.04, 0.42, 0.0],
+    GLASS_WINDOW:  [0.24, 0.62, 0.86, 0.12, 0.04, 0.00, 8.0],
+    CABIN_DARK:    [0.06, 0.08, 0.12, 0.18, 0.68, 0.03, 0.0],
     LASER_LENS:    [0.10, 0.94, 0.80, 0.15, 0.05, 1.55, 0.0],
     ION_PLASMA:    [0.24, 0.86, 1.00, 0.00, 0.10, 2.25, 0.0],
     BEACON_GREEN:  [0.15, 1.00, 0.42, 0.00, 0.10, 2.65, 0.0],
@@ -668,8 +670,9 @@
     if (hi) {
       b.addTorus(0.168, 0.016, 18, 6, MAT.TITANIUM, { tx: -0.14, rz: Math.PI / 2 });
       b.addTorus(0.168, 0.016, 18, 6, MAT.TITANIUM, { tx:  0.30, rz: Math.PI / 2 });
-      // Z1 Truss & Ku-band dome on Unity Zenith (+Y)
+      // Z1 Truss & Ku-band dome on Unity Zenith (+Y) bolted via pedestal mast
       b.addBox(0.24, 0.22, 0.24, MAT.TITANIUM, { tx: 0.08, ty: 0.24, tz: 0 });
+      b.addTube([0.08, 0.32, 0.08], [0.08, 0.39, 0.12], 0.015, 6, MAT.TITANIUM);
       b.addDish(0.13, 0.04, MAT.WHITE_THERM, MAT.GOLD_MLI, { tx: 0.08, ty: 0.38, tz: 0.12, rx: 0.4, hi: false });
     }
     // Quest Joint Airlock on Unity Port (-Z)
@@ -683,9 +686,28 @@
     b.addSphere(0.13, hi ? 10 : 6, cSegs, MAT.WHITE_THERM, { tx: 0.08, tz: 0.70, sz: 0.85 });
     // BEAM expandable habitat on aft (-X) port of Tranquility
     b.addSphere(0.135, hi ? 10 : 6, cSegs, MAT.BEAM_TAN, { tx: -0.14, tz: 0.44, sx: 1.25 });
-    // Cupola (Earth-facing -Y 7-window observation dome!)
-    b.addCylinder(0.115, 0.085, 0.10, 7, MAT.TITANIUM, { tx: 0.08, ty: -0.20, tz: 0.42, smooth: false });
-    b.addSphere(0.078, 6, 8, MAT.OPTIC_GLASS, { tx: 0.08, ty: -0.24, tz: 0.42, sy: 0.35 });
+    // Cupola (Earth-facing -Y 7-window transparent glass observation dome!)
+    // Outer metallic mounting collar + dark pressurized interior cabin + 7 structural mullions + REAL translucent glass!
+    b.addCylinder(0.118, 0.118, 0.032, 14, MAT.TITANIUM, { tx: 0.08, ty: -0.165, tz: 0.42 });
+    // Dark recessed Cupola interior & tiny warm workstation console lights visible through the glass!
+    b.addCylinder(0.088, 0.068, 0.082, 12, MAT.CABIN_DARK, { tx: 0.08, ty: -0.202, tz: 0.42 });
+    if (hi) {
+      b.addBox(0.036, 0.020, 0.036, MAT.DARK_ANOD, { tx: 0.08, ty: -0.195, tz: 0.42 });
+      b.addSphere(0.008, 6, 8, MAT.BEACON_WHITE, { tx: 0.095, ty: -0.205, tz: 0.42 });
+    }
+    // 6-sided titanium window frame mullions + lower circular 80-cm nadir window bezel
+    b.addTorus(0.114, 0.011, 12, 5, MAT.TITANIUM, { tx: 0.08, ty: -0.178, tz: 0.42 });
+    b.addTorus(0.080, 0.010, 12, 5, MAT.TITANIUM, { tx: 0.08, ty: -0.246, tz: 0.42 });
+    for (let m = 0; m < 6; m++) {
+      const a = (m / 6) * Math.PI * 2;
+      b.addTube(
+        [0.08 + 0.112 * Math.cos(a), -0.175, 0.42 + 0.112 * Math.sin(a)],
+        [0.08 + 0.079 * Math.cos(a), -0.246, 0.42 + 0.079 * Math.sin(a)],
+        0.008, 5, MAT.TITANIUM
+      );
+    }
+    // Translucent glossy fused-silica glass panes (6 trapezoidal side windows + 1 circular 80cm nadir window)
+    b.addCylinder(0.079, 0.111, 0.070, 6, MAT.GLASS_WINDOW, { tx: 0.08, ty: -0.211, tz: 0.42, capBot: true, capTop: false, smooth: false });
 
     // 2. Destiny (US Laboratory) + 3. Harmony (Node 2) + 4. Columbus (ESA) + Bartolomeo
     b.setPart(6);
@@ -706,12 +728,18 @@
       b.addBox(0.06, 0.08, 0.09, MAT.GOLD_MLI, { tx: 1.50, ty: 0.04, tz: 0.44 });
     }
 
-    // Nadir berthed Northrop Grumman Cygnus cargo spacecraft (silver barrel + 2 circular UltraFlex cymbals!)
-    b.setPart(8); // Crew Dragon & Cygnus
-    if (hi) {
-      b.addCylinder(0.125, 0.125, 0.42, 16, MAT.SILVER_MLI, { tx: 1.20, ty: -0.40, tz: 0 });
-      b.addCylinder(0.24, 0.24, 0.012, 16, MAT.SOLAR_CELL, { tx: 1.20, ty: -0.56, tz:  0.30, rx: Math.PI / 2 });
-      b.addCylinder(0.24, 0.24, 0.012, 16, MAT.SOLAR_CELL, { tx: 1.20, ty: -0.56, tz: -0.30, rx: Math.PI / 2 });
+    // 16. SEPARATE PART: Nadir berthed Northrop Grumman Cygnus cargo spacecraft + BOLTED UltraFlex solar fans!
+    b.setPart(16);
+    // Berthing CBM collar connecting Harmony nadir (-Y) cleanly to Cygnus pressurized module
+    b.addCylinder(0.105, 0.105, 0.10, hi ? 14 : 8, MAT.TITANIUM, { tx: 1.20, ty: -0.18, tz: 0 });
+    b.addCylinder(0.125, 0.125, 0.36, hi ? 16 : 8, MAT.SILVER_MLI, { tx: 1.20, ty: -0.38, tz: 0 });
+    b.addCylinder(0.098, 0.118, 0.14, hi ? 14 : 8, MAT.GOLD_MLI, { tx: 1.20, ty: -0.60, tz: 0 }); // Service module
+    // Sturdy titanium deployment booms + rotary hubs physically connecting BOTH circular UltraFlex fans to Cygnus!
+    for (const sgn of [-1, 1]) {
+      b.addTube([1.20, -0.58, sgn * 0.08], [1.20, -0.58, sgn * 0.32], 0.015, hi ? 8 : 5, MAT.TITANIUM);
+      b.addCylinder(0.036, 0.036, 0.028, hi ? 12 : 6, MAT.GOLD_MLI, { tx: 1.20, ty: -0.58, tz: sgn * 0.32, rx: Math.PI / 2 });
+      b.addCylinder(0.22, 0.22, 0.012, hi ? 18 : 10, MAT.SOLAR_CELL, { tx: 1.20, ty: -0.58, tz: sgn * 0.32, rx: Math.PI / 2 });
+      if (hi) b.addTorus(0.22, 0.008, 18, 5, MAT.TITANIUM, { tx: 1.20, ty: -0.58, tz: sgn * 0.32, rx: Math.PI / 2 });
     }
 
     // 5. Kibo (JAXA JEM — Port -Z of Harmony) + JEM-ELM-PS + Exposed Terrace ("Porch")!
@@ -726,7 +754,7 @@
       b.addBox(0.11, 0.09, 0.12, MAT.WHITE_THERM, { tx: 1.08, ty: 0.03, tz: -1.20 });
     }
 
-    // 6. Forward Docked SpaceX Crew Dragon at PMA-2 / IDA-2 (+X nose of Harmony)!
+    // 8. SEPARATE PART: Forward Docked SpaceX Crew Dragon at PMA-2 / IDA-2 (+X nose of Harmony)!
     b.setPart(8);
     b.addCylinder(0.11, 0.085, 0.16, 14, MAT.DARK_ANOD, { tx: 1.54, rz: Math.PI / 2 }); // PMA-2
     b.addCylinder(0.085, 0.145, 0.28, cSegs, MAT.WHITE_THERM, { tx: 1.76, rz: Math.PI / 2 }); // Dragon Capsule
@@ -748,9 +776,10 @@
     b.addSphere(0.125, hi ? 10 : 6, cSegs, MAT.ROS_CREAM, { tx: -0.98 }); // Zarya aft docking sphere
     // Zarya folded accordion solar wings
     b.addBox(0.16, 0.024, 0.62, MAT.GOLD_MLI, { tx: -0.66, ty: 0.0, tz: 0.0 });
-    // МИМ-1 «Рассвет» (MRM-1) on Zarya Nadir (-Y) + Docked Soyuz MS #1!
-    b.setPart(3); // Soyuz MS / Progress MS & Docking Modules
+    // МИМ-1 «Рассвет» (MRM-1, part 17) on Zarya Nadir (-Y) + Docked Soyuz MS #1 (part 3)!
+    b.setPart(17); // Progress MS + Docking Modules Rassvet & Poisk
     b.addCylinder(0.098, 0.098, 0.34, cSegs, MAT.ROS_CREAM, { tx: -0.66, ty: -0.32, tz: 0 });
+    b.setPart(3); // Crewed Soyuz MS #1
     b.addSoyuzOrProgress(-0.66, -0.49, 0, -1, true, hi);
 
     // 2. СМ «Звезда» (Zvezda Service Module) at x = -1.42
@@ -761,11 +790,11 @@
     b.addCylinder(0.165, 0.165, 0.44, cSegs, MAT.ROS_CREAM, { tx: -1.82, rz: Math.PI / 2, uvScale: [3, 1] });
     // Zvezda twin swept solar wings
     b.addBox(0.24, 0.012, 1.48, MAT.SOLAR_CELL, { tx: -1.62, ty: 0.0, tz: 0.0, uvScale: [0.8, 2.5] });
-    // МИМ-2 «Поиск» (Poisk / MRM-2) on Zvezda Zenith (+Y) + Docked Progress MS #1!
-    b.setPart(3);
+    // МИМ-2 «Поиск» (Poisk / MRM-2) on Zvezda Zenith (+Y) + Docked Progress MS #1 (part 17)!
+    b.setPart(17);
     b.addCylinder(0.095, 0.095, 0.28, cSegs, MAT.ROS_OLIVE, { tx: -1.16, ty: 0.26, tz: 0 });
     b.addSoyuzOrProgress(-1.16, 0.40, 0, +1, false, hi);
-    // Aft Docked Progress MS #2 at Zvezda -X tail!
+    // Aft Docked Progress MS #2 at Zvezda -X tail (part 17)!
     if (hi) {
       b.addCylinder(0.10, 0.105, 0.36, 14, MAT.DARK_ANOD, { tx: -2.24, rz: Math.PI / 2 });
       b.addSphere(0.095, 8, 12, MAT.ROS_OLIVE, { tx: -2.48 });
@@ -868,13 +897,16 @@
       b.addSphere(0.028, 6, 8, MAT.OPTIC_GLASS, { tx: 0.62, ty: -0.174, tz: 0, sy: 0.35 });
     }
 
-    // Navigation & docking strobes
+    // Navigation & docking strobes bolted flush on titanium light-masts (Starboard Green, Port Red, Aft White!)
     b.setPart(6);
-    b.addSphere(0.036, 6, 8, MAT.BEACON_GREEN, { tx: 1.30, ty: 0.24, tz:  0.80, tag: 3.0 });
+    b.addTube([1.20, 0.14, 0.56], [1.20, 0.23, 0.56], 0.009, 6, MAT.TITANIUM);
+    b.addSphere(0.026, 6, 8, MAT.BEACON_GREEN, { tx: 1.20, ty: 0.245, tz:  0.56, tag: 3.0 });
     b.setPart(7);
-    b.addSphere(0.036, 6, 8, MAT.BEACON_RED,   { tx: 1.30, ty: 0.24, tz: -0.95, tag: 3.0 });
+    b.addTube([1.20, 0.15, -0.78], [1.20, 0.24, -0.78], 0.009, 6, MAT.TITANIUM);
+    b.addSphere(0.026, 6, 8, MAT.BEACON_RED,   { tx: 1.20, ty: 0.255, tz: -0.78, tag: 3.0 });
     b.setPart(1);
-    b.addSphere(0.032, 6, 8, MAT.BEACON_WHITE, { tx: -1.85, ty: 0.22, tz: 0.0, tag: 3.0 });
+    b.addTube([-1.85, 0.14, 0.0], [-1.85, 0.22, 0.0], 0.009, 6, MAT.TITANIUM);
+    b.addSphere(0.024, 6, 8, MAT.BEACON_WHITE, { tx: -1.85, ty: 0.235, tz: 0.0, tag: 3.0 });
 
     return b.toFloat32Array();
   }
@@ -976,11 +1008,11 @@
     // Iconic horizontal Red & Blue Orlan-MKS stripes + Russian flag patch on backpack!
     torso.addBox(0.425, 0.048, 0.272, MAT.RU_RED,    { ty: 0.46, tz: -0.22 });
     torso.addBox(0.425, 0.042, 0.272, MAT.RU_ACCENT, { ty: 0.12, tz: -0.22 });
-    // Top PLSS telemetry whip antennas & cooling radiator louvers
-    torso.addTube([0.14, 0.59, -0.26], [0.17, 0.86, -0.29], 0.008, 8, MAT.TITANIUM);
-    torso.addSphere(0.014, 8, 10, MAT.BEACON_RED, { tx: 0.17, ty: 0.87, tz: -0.29 });
-    torso.addTube([-0.14, 0.59, -0.26], [-0.16, 0.78, -0.27], 0.007, 8, MAT.TITANIUM);
-    torso.addBox(0.22, 0.12, 0.03, MAT.RADIATOR, { ty: 0.30, tz: -0.372 });
+    // Top PLSS telemetry whip antennas & cooling radiator louvers (seated flush into PLSS crown!)
+    torso.addTube([0.14, 0.55, -0.25], [0.17, 0.85, -0.28], 0.008, 8, MAT.TITANIUM);
+    torso.addSphere(0.014, 8, 10, MAT.BEACON_RED, { tx: 0.17, ty: 0.855, tz: -0.28 });
+    torso.addTube([-0.14, 0.55, -0.25], [-0.16, 0.78, -0.26], 0.007, 8, MAT.TITANIUM);
+    torso.addBox(0.22, 0.12, 0.03, MAT.RADIATOR, { ty: 0.30, tz: -0.355 });
     // Bottom PLSS oxygen / coolant valves & gauges
     torso.addCylinder(0.032, 0.032, 0.07, 12, MAT.TITANIUM, { tx: -0.10, ty: -0.02, tz: -0.22 });
     torso.addCylinder(0.032, 0.032, 0.07, 12, MAT.COPPER,   { tx:  0.10, ty: -0.02, tz: -0.22 });
@@ -1273,7 +1305,7 @@
     b.addBox(1.36, 0.014, 0.86, MAT.SILVER_MLI, { ty: 0.044, uvScale: [3, 2] });
     if (hi) {
       for (let rx = -0.56; rx <= 0.57; rx += 0.28) {
-        b.addBox(0.024, 0.022, 0.88, MAT.TITANIUM, { tx: rx, ty: 0.052 });
+        b.addBox(0.026, 0.032, 0.88, MAT.TITANIUM, { tx: rx, ty: 0.044 });
       }
       // 4 tension-rod hold-down lugs for flat-pack launch dispenser
       for (const sx of [-0.71, 0.71]) {
@@ -1323,17 +1355,17 @@
       });
     }
 
-    // Part 6: 3× Optical Space-Laser Inter-Satellite Link (ISL) Gimbal Terminals on chassis rim
+    // Part 6: 3× Optical Space-Laser Inter-Satellite Link (ISL) Gimbal Terminals seated flush on chassis rim
     b.setPart(6);
     const laserMounts = [
-      [ 0.64,  0.075,  0.34,  1],
-      [ 0.64,  0.075, -0.34,  1],
-      [-0.64,  0.075,  0.34, -1]
+      [ 0.64,  0.056,  0.34,  1],
+      [ 0.64,  0.056, -0.34,  1],
+      [-0.64,  0.056,  0.34, -1]
     ];
     for (const [lx, ly, lz, dirX] of laserMounts) {
-      b.addCylinder(0.048, 0.044, 0.065, hi ? 12 : 6, MAT.DARK_ANOD, { tx: lx, ty: ly, tz: lz });
-      b.addCylinder(0.036, 0.040, 0.085, hi ? 12 : 6, MAT.TITANIUM, { tx: lx + dirX * 0.03, ty: ly + 0.03, tz: lz, rz: Math.PI / 2 });
-      b.addSphere(0.030, hi ? 8 : 5, hi ? 10 : 6, MAT.LASER_LENS, { tx: lx + dirX * 0.072, ty: ly + 0.03, tz: lz, sx: 0.35 });
+      b.addCylinder(0.048, 0.044, 0.075, hi ? 12 : 6, MAT.DARK_ANOD, { tx: lx, ty: ly, tz: lz });
+      b.addCylinder(0.036, 0.040, 0.085, hi ? 12 : 6, MAT.TITANIUM, { tx: lx + dirX * 0.03, ty: ly + 0.032, tz: lz, rz: Math.PI / 2 });
+      b.addSphere(0.030, hi ? 8 : 5, hi ? 10 : 6, MAT.LASER_LENS, { tx: lx + dirX * 0.072, ty: ly + 0.032, tz: lz, sx: 0.35 });
     }
 
     // Part 7: SpaceX Argon Hall-Effect Thruster (170 mN, 4.2 kW) on aft (-X) edge
@@ -1426,11 +1458,11 @@
       const ang = (idx / count) * Math.PI * 2 + (isInner ? Math.PI / 4 : 0);
       const r = isInner ? 0.19 : 0.41;
       const ax = r * Math.cos(ang), az = r * Math.sin(ang);
-      b.addCylinder(0.048, 0.032, 0.085, hi ? 12 : 6, MAT.GOLD_MLI, { tx: ax, ty: -0.69, tz: az });
+      b.addCylinder(0.048, 0.036, 0.11, hi ? 12 : 6, MAT.GOLD_MLI, { tx: ax, ty: -0.665, tz: az });
       if (hi) {
-        b.addHelix(3.5, 0.024, 0.23, 0.0055, 22, MAT.COPPER, { tx: ax, ty: -0.94, tz: az });
+        b.addHelix(3.5, 0.024, 0.24, 0.0055, 22, MAT.COPPER, { tx: ax, ty: -0.94, tz: az });
       } else {
-        b.addCylinder(0.022, 0.022, 0.23, 6, MAT.COPPER, { tx: ax, ty: -0.82, tz: az });
+        b.addCylinder(0.022, 0.022, 0.24, 6, MAT.COPPER, { tx: ax, ty: -0.82, tz: az });
       }
     }
 
@@ -1465,7 +1497,8 @@
       b.addCylinder(0.032, 0.052, 0.12, hi ? 10 : 6, MAT.DARK_ANOD, { tx: 0.14, ty: 0.77, tz: sz, rx: sz > 0 ? 0.32 : -0.32 });
       b.addSphere(0.026, 6, 8, MAT.OPTIC_GLASS, { tx: 0.14, ty: 0.75, tz: sz });
     }
-    b.addSphere(0.032, 6, 8, MAT.BEACON_GREEN, { tx: 0.44, ty: 0.58, tz: 0.32, tag: 3.0 });
+    b.addTube([0.36, 0.52, 0.26], [0.42, 0.58, 0.30], 0.012, 6, MAT.TITANIUM);
+    b.addSphere(0.030, 6, 8, MAT.BEACON_GREEN, { tx: 0.43, ty: 0.59, tz: 0.31, tag: 3.0 });
 
     // Part 6: Twin 3-panel articulated GaAs solar wings
     b.setPart(6);
@@ -1630,12 +1663,12 @@
 
     // Part 3: IKFS-2 (ИКФС-2) Infrared Fourier Spectrometer on nadir-aft deck
     b.setPart(3);
-    b.addBox(0.36, 0.28, 0.34, MAT.WHITE_THERM, { tx: -0.38, ty: -0.51, tz: -0.08 });
-    b.addCylinder(0.10, 0.12, 0.12, hi ? 16 : 8, MAT.DARK_ANOD, { tx: -0.38, ty: -0.67, tz: -0.08 });
-    b.addSphere(0.085, hi ? 8 : 5, hi ? 12 : 8, MAT.OPTIC_GLASS, { tx: -0.38, ty: -0.71, tz: -0.08, sy: 0.25 });
+    b.addBox(0.36, 0.28, 0.34, MAT.WHITE_THERM, { tx: -0.38, ty: -0.49, tz: -0.08 });
+    b.addCylinder(0.10, 0.12, 0.12, hi ? 16 : 8, MAT.DARK_ANOD, { tx: -0.38, ty: -0.65, tz: -0.08 });
+    b.addSphere(0.085, hi ? 8 : 5, hi ? 12 : 8, MAT.OPTIC_GLASS, { tx: -0.38, ty: -0.69, tz: -0.08, sy: 0.25 });
     if (hi) {
-      // Passive IR detector cooler plate angled to cold space
-      b.addBox(0.22, 0.18, 0.03, MAT.SILVER_MLI, { tx: -0.38, ty: -0.52, tz: -0.28, rx: 0.35 });
+      // Passive IR detector cooler plate bolted flush to IKFS-2 housing
+      b.addBox(0.22, 0.18, 0.045, MAT.SILVER_MLI, { tx: -0.38, ty: -0.50, tz: -0.24, rx: 0.26 });
     }
 
     // Part 4: Iconic Side-Looking X-Band SAR Radar "Severyanin-M" («Северянин-М») waveguide plank along +Z flank!
@@ -1649,8 +1682,10 @@
     // Part 7: X/S-Band Radio Complex (LRPT 137 MHz / HRPT 1.7 GHz / X-band 8.2 GHz) + COSPAS-SARSAT
     b.setPart(7);
     // Nadir shaped-beam X-band & HRPT cone
-    b.addCylinder(0.09, 0.14, 0.16, hi ? 14 : 8, MAT.WHITE_THERM, { tx: -0.72, ty: -0.48, tz: 0.16 });
-    // LRPT 137 MHz quadrifilar helix + COSPAS-SARSAT 406 MHz helix
+    b.addCylinder(0.09, 0.14, 0.16, hi ? 14 : 8, MAT.WHITE_THERM, { tx: -0.72, ty: -0.44, tz: 0.16 });
+    // LRPT 137 MHz quadrifilar helix + COSPAS-SARSAT 406 MHz helix mounted on solid cylindrical bases
+    b.addCylinder(0.06, 0.06, 0.12, hi ? 12 : 6, MAT.TITANIUM, { tx: -0.70, ty: -0.42, tz: -0.20 });
+    b.addCylinder(0.065, 0.065, 0.12, hi ? 12 : 6, MAT.GOLD_MLI, { tx: 0.24, ty: -0.42, tz: 0.22 });
     if (hi) {
       b.addHelix(3.5, 0.036, 0.28, 0.0065, 22, MAT.COPPER, { tx: -0.70, ty: -0.74, tz: -0.20 });
       b.addHelix(4.5, 0.044, 0.34, 0.007, 26, MAT.GOLD_MLI, { tx: 0.24, ty: -0.74, tz: 0.22 });
@@ -1659,12 +1694,13 @@
       b.addCylinder(0.040, 0.040, 0.34, 6, MAT.GOLD_MLI, { tx: 0.24, ty: -0.57, tz: 0.22 });
     }
 
-    // Part 8: GGAK-M Space-Weather Complex + Star Trackers + RCS Orientation
+    // Part 8: GGAK-M Space-Weather Complex + Star Trackers (on bolted optical bench) + RCS Orientation
     b.setPart(8);
-    b.addBox(0.32, 0.20, 0.34, MAT.GOLD_MLI, { tx: 0.52, ty: 0.48, tz: 0.0 });
+    b.addBox(0.32, 0.20, 0.34, MAT.GOLD_MLI, { tx: 0.52, ty: 0.46, tz: 0.0 });
+    b.addBox(0.18, 0.06, 0.38, MAT.TITANIUM, { tx: 0.16, ty: 0.41, tz: 0.0 });
     for (const sz of [-0.14, 0.14]) {
-      b.addCylinder(0.034, 0.056, 0.15, hi ? 12 : 6, MAT.DARK_ANOD, { tx: 0.16, ty: 0.50, tz: sz, rx: sz > 0 ? 0.34 : -0.34 });
-      b.addSphere(0.030, 6, 8, MAT.OPTIC_GLASS, { tx: 0.16, ty: 0.48, tz: sz });
+      b.addCylinder(0.034, 0.056, 0.15, hi ? 12 : 6, MAT.DARK_ANOD, { tx: 0.16, ty: 0.48, tz: sz, rx: sz > 0 ? 0.34 : -0.34 });
+      b.addSphere(0.030, 6, 8, MAT.OPTIC_GLASS, { tx: 0.16, ty: 0.46, tz: sz });
     }
     if (hi) {
       b.addRcsQuadPods(-0.70, 0.34, 0.38, 0.85);
@@ -1734,12 +1770,12 @@
       });
     }
 
-    // Part 5: Xenon Hall-Effect Thruster (SPT-50 / BHT-350) + Cathode + Xenon Plume (-X aft)
+    // Part 5: Xenon Hall-Effect Thruster (SPT-50 / BHT-350) bolted flush into aft trapezoidal wall
     b.setPart(5);
-    b.addCylinder(0.088, 0.105, 0.12, hi ? 18 : 8, MAT.DARK_ANOD, { tx: -0.44, ty: -0.02, rz: Math.PI / 2 });
+    b.addCylinder(0.092, 0.108, 0.24, hi ? 18 : 8, MAT.DARK_ANOD, { tx: -0.38, ty: -0.02, rz: Math.PI / 2 });
     if (hi) {
       b.addTorus(0.072, 0.012, 16, 6, MAT.ION_PLASMA, { tx: -0.50, ty: -0.02, rz: Math.PI / 2 });
-      b.addTube([-0.42, 0.07, 0], [-0.51, 0.06, 0], 0.009, 6, MAT.COPPER);
+      b.addTube([-0.40, 0.07, 0], [-0.51, 0.06, 0], 0.009, 6, MAT.COPPER);
     }
     b.addCylinder(0.018, 0.082, 0.44, hi ? 14 : 6, MAT.ION_PLASMA, {
       tx: -0.73, ty: -0.02, rz: -Math.PI / 2, capBot: false, capTop: false, tag: 2.0
@@ -1895,10 +1931,13 @@
     }
     // Authentic beveled/slanted forward sun-hood extension (+X lip longer on dorsal side)
     b.addCylinder(0.432, 0.432, 0.16, segs, MAT.SILVER_MLI, { tx: 1.18, ty: 0.02, rz: Math.PI / 2, capTop: false, capBot: false });
-    // FLAT hinged circular aperture door opened cleanly to ~105° on dorsal hinge (NOT a thick cylinder!)
-    b.addBox(0.06, 0.05, 0.24, MAT.TITANIUM, { tx: 1.24, ty: 0.44, tz: 0.0 }); // hinge knuckle
-    b.addCylinder(0.42, 0.42, 0.028, hi ? 24 : 12, MAT.SILVER_MLI, { tx: 1.48, ty: 0.78, rz: -0.62 });
-    b.addCylinder(0.39, 0.39, 0.014, hi ? 24 : 12, MAT.GOLD_MLI,   { tx: 1.495, ty: 0.768, rz: -0.62 });
+    // FLAT hinged circular aperture door bolted via twin hinge arms directly onto dorsal lip!
+    b.addBox(0.08, 0.06, 0.28, MAT.TITANIUM, { tx: 1.22, ty: 0.43, tz: 0.0 });
+    for (const hz of [-0.10, 0.10]) {
+      b.addTube([1.22, 0.43, hz], [1.38, 0.72, hz], 0.014, 6, MAT.TITANIUM);
+    }
+    b.addCylinder(0.42, 0.42, 0.028, hi ? 24 : 12, MAT.SILVER_MLI, { tx: 1.44, ty: 0.77, rz: -0.58 });
+    b.addCylinder(0.39, 0.39, 0.014, hi ? 24 : 12, MAT.GOLD_MLI,   { tx: 1.454, ty: 0.758, rz: -0.58 });
 
     // Part 2: Ritchey-Chrétien Optical Assembly (Ø 2.4m Primary Mirror w/ Central Hole + Ø 0.3m Secondary & 4-Vane Spider)
     b.setPart(2);
@@ -1943,12 +1982,12 @@
       if (hi) b.addSphere(0.042, 6, 8, MAT.OPTIC_GLASS, { tx: -0.02, ty: fy * 0.94, tz: fz * 0.94 });
     }
 
-    // Part 8: Twin High-Gain Antenna (HGA) TDRSS Masts (+Y and -Y)
+    // Part 8: Twin High-Gain Antenna (HGA) TDRSS Masts (+Y and -Y) bolted cleanly into forward tube
     b.setPart(8);
     for (const sy of [-1, 1]) {
-      b.addTube([0.08, sy * 0.43, 0], [0.08, sy * 1.12, 0], 0.020, hi ? 8 : 5, MAT.TITANIUM);
+      b.addTube([0.08, sy * 0.38, 0], [0.08, sy * 1.12, 0], 0.022, hi ? 8 : 5, MAT.TITANIUM);
       b.addDish(0.23, 0.062, MAT.WHITE_THERM, MAT.GOLD_MLI, {
-        tx: 0.08, ty: sy * 1.15, tz: 0, rx: sy > 0 ? 0 : Math.PI, hi
+        tx: 0.08, ty: sy * 1.14, tz: 0, rx: sy > 0 ? 0 : Math.PI, hi
       });
     }
 
@@ -2012,14 +2051,14 @@
 
     // Part 6: Dual Robotic Manipulators — 10m Tianhe Main Arm + 5m Wentian Small Precision Arm!
     b.setPart(6);
-    // 10m Chinarm along Tianhe dorsal handrail
-    b.addTube([0.48, 0.22, 0.08], [0.02, 0.36, 0.15], 0.022, hi ? 8 : 5, MAT.WHITE_THERM);
-    b.addSphere(0.036, 8, 10, MAT.GOLD_MLI, { tx: 0.02, ty: 0.36, tz: 0.15 });
-    b.addTube([0.02, 0.36, 0.15], [-0.46, 0.28, 0.12], 0.022, hi ? 8 : 5, MAT.WHITE_THERM);
-    // 5m Wentian small precision robotic arm mounted on Wentian (+Z) exterior
-    b.addTube([0.64, 0.20, 0.62], [0.58, 0.32, 0.94], 0.015, hi ? 7 : 4, MAT.WHITE_THERM);
-    b.addSphere(0.024, 6, 8, MAT.GOLD_MLI, { tx: 0.58, ty: 0.32, tz: 0.94 });
-    b.addTube([0.58, 0.32, 0.94], [0.64, 0.22, 1.24], 0.015, hi ? 7 : 4, MAT.WHITE_THERM);
+    // 10m Chinarm anchored flush along Tianhe dorsal handrail
+    b.addTube([0.48, 0.19, 0.06], [0.02, 0.35, 0.14], 0.022, hi ? 8 : 5, MAT.WHITE_THERM);
+    b.addSphere(0.036, 8, 10, MAT.GOLD_MLI, { tx: 0.02, ty: 0.35, tz: 0.14 });
+    b.addTube([0.02, 0.35, 0.14], [-0.46, 0.24, 0.10], 0.022, hi ? 8 : 5, MAT.WHITE_THERM);
+    // 5m Wentian small precision robotic arm anchored flush on Wentian (+Z) exterior
+    b.addTube([0.66, 0.17, 0.62], [0.58, 0.31, 0.94], 0.015, hi ? 7 : 4, MAT.WHITE_THERM);
+    b.addSphere(0.024, 6, 8, MAT.GOLD_MLI, { tx: 0.58, ty: 0.31, tz: 0.94 });
+    b.addTube([0.58, 0.31, 0.94], [0.66, 0.17, 1.24], 0.015, hi ? 7 : 4, MAT.WHITE_THERM);
 
     // Part 2 (Wentian +Z) & Part 3 (Mengtian -Z) Lab Modules + Part 4 (Giant 55m Flexible Solar Wings)
     for (const zDir of [1, -1]) {
@@ -2041,7 +2080,8 @@
         b.addTorus(0.256, 0.013, 18, 6, MAT.TITANIUM, { tx: 0.76, tz: zDir * 0.56, rx: Math.PI / 2 });
         b.addTorus(0.256, 0.013, 18, 6, MAT.TITANIUM, { tx: 0.76, tz: zDir * 1.06, rx: Math.PI / 2 });
       }
-      b.addSphere(0.026, 6, 8, zDir > 0 ? MAT.BEACON_GREEN : MAT.BEACON_RED, { tx: 0.76, ty: 0.22, tz: zDir * 1.80, tag: 3.0 });
+      b.addTube([0.76, 0.12, zDir * 1.78], [0.76, 0.21, zDir * 1.78], 0.010, 6, MAT.TITANIUM);
+      b.addSphere(0.024, 6, 8, zDir > 0 ? MAT.BEACON_GREEN : MAT.BEACON_RED, { tx: 0.76, ty: 0.22, tz: zDir * 1.78, tag: 3.0 });
 
       // Part 4: Giant Twin 55m-span Flexible Triple-Junction Solar Wings extending ±X from lab tips!
       b.setPart(4);
@@ -2103,9 +2143,9 @@
 
     // Part 3: Top White Louvered Thermal Radiator Plate / Regenerative Prometheus ASIC (1 Tbps DBF)
     b.setPart(3);
-    b.addBox(1.04, 0.048, 0.74, MAT.RADIATOR, { ty: 0.130, uvScale: [2.5, 2.0] });
+    b.addBox(1.04, 0.064, 0.74, MAT.RADIATOR, { ty: 0.118, uvScale: [2.5, 2.0] });
     if (hi) {
-      b.addBox(0.38, 0.022, 0.34, MAT.TITANIUM, { tx: -0.10, ty: 0.158, tz: 0.0 });
+      b.addBox(0.38, 0.028, 0.34, MAT.TITANIUM, { tx: -0.10, ty: 0.150, tz: 0.0 });
     }
 
     // Part 1: Large nadir (-Y) dual-band Ka-band Active Phased-Array (AFAR) matrix
@@ -2120,12 +2160,12 @@
     b.addDish(0.20, 0.065, MAT.WHITE_THERM, MAT.TITANIUM, { tx:  0.56, ty: -0.19, tz:  0.16, rx: Math.PI, hi });
     b.addDish(0.20, 0.065, MAT.WHITE_THERM, MAT.TITANIUM, { tx: -0.56, ty: -0.19, tz: -0.16, rx: Math.PI, hi });
 
-    // Part 2: Twin 100 Gbps Optical Inter-Satellite Laser Link (OISL) Turrets
+    // Part 2: Twin 100 Gbps Optical Inter-Satellite Laser Link (OISL) Turrets seated flush on deck
     b.setPart(2);
     for (const sx of [-1, 1]) {
-      b.addCylinder(0.068, 0.062, 0.10, hi ? 14 : 8, MAT.TITANIUM, { tx: sx * 0.44, ty: 0.175, tz: sx * 0.24 });
-      b.addSphere(0.056, hi ? 10 : 6, hi ? 12 : 8, MAT.DARK_ANOD, { tx: sx * 0.44, ty: 0.235, tz: sx * 0.24 });
-      b.addCylinder(0.034, 0.034, 0.04, 10, MAT.LASER_LENS, { tx: sx * 0.49, ty: 0.235, tz: sx * 0.24, rz: -sx * Math.PI / 2 });
+      b.addCylinder(0.068, 0.062, 0.14, hi ? 14 : 8, MAT.TITANIUM, { tx: sx * 0.44, ty: 0.155, tz: sx * 0.24 });
+      b.addSphere(0.056, hi ? 10 : 6, hi ? 12 : 8, MAT.DARK_ANOD, { tx: sx * 0.44, ty: 0.230, tz: sx * 0.24 });
+      b.addCylinder(0.034, 0.034, 0.04, 10, MAT.LASER_LENS, { tx: sx * 0.49, ty: 0.230, tz: sx * 0.24, rz: -sx * Math.PI / 2 });
     }
 
     // Part 5: Rear Krypton Hall-Effect Thruster + Cyan Plume
@@ -2200,6 +2240,9 @@
       if (hi) {
         b.addBox(0.04, 0.028, 0.09, MAT.GOLD_MLI, { tx: -0.26, tz: sgn * 0.20, tag: 1.0 });
         b.addBox(0.04, 0.028, 0.09, MAT.GOLD_MLI, { tx:  0.26, tz: sgn * 0.20, tag: 1.0 });
+        // Inter-panel hinges connecting inner and outer Dove wing sections (zero floating gap!)
+        b.addBox(0.04, 0.026, 0.09, MAT.GOLD_MLI, { tx: -0.24, tz: sgn * 0.875, tag: 1.0 });
+        b.addBox(0.04, 0.026, 0.09, MAT.GOLD_MLI, { tx:  0.24, tz: sgn * 0.875, tag: 1.0 });
       }
     }
 
@@ -2318,13 +2361,15 @@
     b.setPart(10);
     b.addCylinder(0.56, 0.56, 0.90, 8, MAT.GOLD_MLI, { smooth: false, angleOffset: Math.PI / 8, uvScale: [3, 2] });
     b.addCylinder(0.52, 0.58, 0.14, 8, MAT.ALUM_WHIPPLE, { ty: 0.51, smooth: false, angleOffset: Math.PI / 8 });
-    b.addBox(0.76, 0.055, 0.58, MAT.RADIATOR, { ty: 0.60, uvScale: [2.2, 2] });
-    // Aft bi-propellant lunar orbit-insertion engine bell (-X)
-    b.addThrusterBell(0.065, 0.185, 0.30, segs, MAT.TITANIUM, { tx: -0.60, ty: -0.06, rz: -Math.PI / 2 });
+    b.addBox(0.76, 0.065, 0.58, MAT.RADIATOR, { ty: 0.59, uvScale: [2.2, 2] });
+    // Aft bi-propellant lunar orbit-insertion engine bell (-X) bolted flush into bus
+    b.addCylinder(0.11, 0.11, 0.14, segs, MAT.DARK_ANOD, { tx: -0.52, ty: -0.06, rz: Math.PI / 2 });
+    b.addThrusterBell(0.065, 0.185, 0.30, segs, MAT.TITANIUM, { tx: -0.56, ty: -0.06, rz: -Math.PI / 2 });
     if (hi) {
-      b.addRcsQuadPods(0.46, -0.26, 0.42, 0.85);
+      b.addRcsQuadPods(0.34, -0.26, 0.34, 0.85);
     }
-    b.addSphere(0.026, 6, 8, MAT.BEACON_WHITE, { tx: 0.44, ty: 0.62, tz: 0.25, tag: 3.0 });
+    b.addTube([0.34, 0.59, 0.24], [0.34, 0.65, 0.24], 0.009, 6, MAT.TITANIUM);
+    b.addSphere(0.024, 6, 8, MAT.BEACON_WHITE, { tx: 0.34, ty: 0.66, tz: 0.24, tag: 3.0 });
 
     // Part 1: LROC (Lunar Reconnaissance Orbiter Camera) — Twin long NAC barrels + compact WAC box!
     b.setPart(1);
@@ -2334,8 +2379,8 @@
       if (hi) b.addTorus(0.095, 0.010, 14, 5, MAT.GOLD_MLI, { tx: 0.34, ty: -0.82, tz: sz });
     }
     // Wide Angle Camera (WAC) compact nadir cube between NACs
-    b.addBox(0.14, 0.14, 0.12, MAT.TITANIUM, { tx: 0.48, ty: -0.46, tz: 0.0 });
-    b.addSphere(0.042, 6, 8, MAT.OPTIC_GLASS, { tx: 0.48, ty: -0.53, tz: 0.0 });
+    b.addBox(0.14, 0.14, 0.12, MAT.TITANIUM, { tx: 0.44, ty: -0.46, tz: 0.0 });
+    b.addSphere(0.042, 6, 8, MAT.OPTIC_GLASS, { tx: 0.44, ty: -0.53, tz: 0.0 });
 
     // Part 2: LOLA (Lunar Orbiter Laser Altimeter — 5-beam 1064 nm laser + 5-fiber receiver telescope)
     b.setPart(2);
@@ -2343,8 +2388,11 @@
     b.addCylinder(0.092, 0.105, 0.24, segs, MAT.DARK_ANOD, { tx: -0.02, ty: -0.68, tz: 0.24 });
     b.addCylinder(0.072, 0.072, 0.04, segs, MAT.LASER_LENS, { tx: -0.02, ty: -0.80, tz: 0.24 });
 
-    // Part 3: Mini-RF Synthetic Aperture Radar (S/X-band flat rectangular SAR panel bolted flush on -Z anti-sun flank!)
+    // Part 3: Mini-RF Synthetic Aperture Radar (S/X-band flat rectangular SAR panel bolted flush via brackets on -Z flank!)
     b.setPart(3);
+    for (const bx of [-0.26, 0.28]) {
+      b.addTube([bx, -0.06, -0.48], [bx, -0.06, -0.58], 0.020, 6, MAT.TITANIUM);
+    }
     b.addBox(0.76, 0.46, 0.048, MAT.DARK_ANOD,    { tx: 0.02, ty: -0.06, tz: -0.58 });
     b.addBox(0.70, 0.40, 0.024, MAT.PHASED_ARRAY, { tx: 0.02, ty: -0.06, tz: -0.608, uvScale: [3, 2] });
     if (hi) b.addBox(0.74, 0.024, 0.056, MAT.COPPER, { tx: 0.02, ty: 0.16, tz: -0.58 });
@@ -2373,14 +2421,14 @@
     b.addCylinder(0.085, 0.085, 0.28, hi ? 14 : 6, MAT.TITANIUM, { tx: -0.24, ty: 0.72, tz: 0.18 });
     b.addTorus(0.088, 0.012, 14, 5, MAT.GOLD_MLI, { tx: -0.24, ty: 0.84, tz: 0.18 });
 
-    // Part 8: Large High-Gain Parabolic Dish (HGA — Ka/S-band Earth Comms) on articulated 2-axis boom
+    // Part 8: Large High-Gain Parabolic Dish (HGA — Ka/S-band Earth Comms) rooted cleanly into upper deck
     b.setPart(8);
-    b.addTube([0.22, 0.48, -0.24], [0.56, 0.94, -0.66], 0.032, hi ? 8 : 5, MAT.TITANIUM);
+    b.addTube([0.16, 0.42, -0.18], [0.56, 0.94, -0.66], 0.032, hi ? 8 : 5, MAT.TITANIUM);
     b.addDish(0.56, 0.16, MAT.WHITE_THERM, MAT.GOLD_MLI, { tx: 0.60, ty: 0.98, tz: -0.70, rx: -0.55, rz: -0.35, hi });
 
     // Part 9: Iconic Asymmetric Single 3-Panel Solar Array Wing along +Z (rotates via tag=1.0!)
     b.setPart(9);
-    b.addTube([0, 0.05, 0.52], [0, 0.05, 0.74], 0.034, hi ? 8 : 5, MAT.TITANIUM, 1.0);
+    b.addTube([0, 0.05, 0.48], [0, 0.05, 0.80], 0.034, hi ? 8 : 5, MAT.TITANIUM, 1.0);
     const nPan = hi ? 3 : 1;
     const pLen = hi ? 0.64 : 1.96;
     for (let p = 0; p < nPan; p++) {
@@ -2389,6 +2437,10 @@
       b.addBox(0.82, 0.028, pLen - 0.05, MAT.SOLAR_CELL, { ty: 0.056, tz: cz, tag: 1.0, uvScale: [1.8, 1.6] });
       if (hi) {
         b.addBox(0.90, 0.032, 0.028, MAT.GOLD_MLI, { ty: 0.05, tz: cz - pLen * 0.5, tag: 1.0 });
+        if (p < nPan - 1) {
+          const hz = 0.78 + (p + 1) * pLen + (p + 0.5) * 0.03;
+          for (const hx of [-0.28, 0.28]) b.addBox(0.036, 0.028, 0.065, MAT.GOLD_MLI, { tx: hx, ty: 0.05, tz: hz, tag: 1.0 });
+        }
       }
     }
     return b.toFloat32Array();
@@ -2404,25 +2456,31 @@
   function buildQueqiaoRelay(hi = true) {
     const b = new MeshBuilder();
 
-    // Part 7: CAST2000 Cubic Gold-MLI Bus + Side Radiators + Twin 3-Panel GaAs Solar Wings
+    // Part 7: CAST2000 Cubic Gold-MLI Bus + Side Radiators + Twin 3-Panel GaAs Solar Wings (with hinges!)
     b.setPart(7);
     b.addCrinkledBox(0.78, 0.72, 0.76, MAT.GOLD_MLI, { amp: hi ? 0.018 : 0.008, segs: hi ? 5 : 2 });
     b.addBox(0.82, 0.54, 0.52, MAT.RADIATOR, { uvScale: [2, 2] });
     for (const sgn of [-1, 1]) {
-      b.addTube([0, -0.04, sgn * 0.39], [0, -0.04, sgn * 0.64], 0.030, hi ? 8 : 5, MAT.TITANIUM, 1.0);
+      b.addTube([0, -0.04, sgn * 0.36], [0, -0.04, sgn * 0.72], 0.030, hi ? 8 : 5, MAT.TITANIUM, 1.0);
       const nPan = hi ? 3 : 1;
       const pLen = hi ? 0.56 : 1.72;
       for (let p = 0; p < nPan; p++) {
         const cz = sgn * (0.68 + (p + 0.5) * pLen + p * 0.025);
         b.addBox(0.58, 0.022, pLen, MAT.DARK_ANOD, { ty: -0.04, tz: cz, tag: 1.0 });
         b.addBox(0.52, 0.026, pLen - 0.05, MAT.SOLAR_CELL, { ty: -0.034, tz: cz, tag: 1.0, uvScale: [1.5, 1.5] });
+        if (hi && p < nPan - 1) {
+          const hz = sgn * (0.68 + (p + 1) * pLen + (p + 0.5) * 0.025);
+          for (const hx of [-0.20, 0.20]) {
+            b.addBox(0.032, 0.028, 0.06, MAT.GOLD_MLI, { tx: hx, ty: -0.04, tz: hz, tag: 1.0 });
+          }
+        }
       }
     }
-    b.addSphere(0.026, 6, 8, MAT.BEACON_WHITE, { tx: -0.40, ty: 0.36, tz: 0.36, tag: 3.0 });
+    b.addSphere(0.026, 6, 8, MAT.BEACON_WHITE, { tx: -0.38, ty: 0.36, tz: 0.36, tag: 3.0 });
 
     // Part 1: ICONIC 4.2-Meter Golden Molybdenum-Mesh Deployable Umbrella Parabolic Dish (+Y)
     b.setPart(1);
-    b.addCylinder(0.095, 0.12, 0.34, hi ? 14 : 8, MAT.TITANIUM, { ty: 0.52 });
+    b.addCylinder(0.095, 0.12, 0.38, hi ? 14 : 8, MAT.TITANIUM, { ty: 0.52 });
     b.addDish(1.28, 0.36, MAT.GOLD_MLI, MAT.TITANIUM, { ty: 0.70, hi, noFeed: true });
     if (hi) {
       for (let r = 0; r < 12; r++) {
@@ -2433,7 +2491,7 @@
     }
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2;
-      b.addTube([Math.cos(a) * 0.52, 0.78, Math.sin(a) * 0.52], [0, 1.38, 0], 0.014, hi ? 6 : 4, MAT.TITANIUM);
+      b.addTube([Math.cos(a) * 0.52, 0.76, Math.sin(a) * 0.52], [0, 1.36, 0], 0.016, hi ? 6 : 4, MAT.TITANIUM);
     }
     b.addCylinder(0.082, 0.115, 0.19, hi ? 14 : 8, MAT.COPPER, { ty: 1.38 });
 

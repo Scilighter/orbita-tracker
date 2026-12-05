@@ -1206,25 +1206,24 @@
     color = (color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14);
     color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.15));
 
-    // Interactive 3D Hangar Anatomy Highlight (crisp Fresnel rim glow & focus dimming — zero cost on Globe!)
-    if (uIsHangar == 1 && (uHoverPartId > 0.5 || uSelectedPartId > 0.5)) {
-      bool isHover = (uHoverPartId > 0.5 && abs(vPartId - uHoverPartId) < 0.25);
-      bool isSel   = (uSelectedPartId > 0.5 && abs(vPartId - uSelectedPartId) < 0.25);
-      float rim = pow(clamp(1.0 - ndv, 0.0, 1.0), 1.85);
-      float edgeLine = smoothstep(0.46, 0.88, 1.0 - ndv);
-      if (isSel) {
-        float pulse = 0.86 + 0.14 * sin(uTimeSec * 3.4);
-        vec3 selCol = isHover ? vec3(0.42, 0.96, 1.0) : vec3(1.0, 0.84, 0.34);
-        color = color * 1.12 + selCol * (0.07 + rim * 1.15 * pulse + edgeLine * 0.42);
-      } else if (isHover) {
-        vec3 hovCol = vec3(0.24, 0.92, 1.0);
-        color = color * 1.14 + hovCol * (0.08 + rim * 1.25 + edgeLine * 0.48);
-      } else if (uSelectedPartId > 0.5) {
-        color *= 0.72;
+    // Keep PBR materials 100% authentic on hover/selection — crisp contour outline is rendered in screen space!
+    if (uIsHangar == 1 && uSelectedPartId > 0.5) {
+      bool isSel = abs(vPartId - uSelectedPartId) < 0.25;
+      bool isHov = (uHoverPartId > 0.5 && abs(vPartId - uHoverPartId) < 0.25);
+      if (!isSel && !isHov) {
+        color *= 0.82;
       }
     }
 
     float alpha = emissive > 1.8 ? 0.78 : 1.0;
+    // matKind == 8: True transparent optical glass (Cupola 7-window observation dome, portholes)
+    if (abs(vMatKind - 8.0) < 0.35) {
+      float fresGlass = pow(clamp(1.0 - ndv, 0.0, 1.0), 2.5);
+      float specGlint = pow(max(dot(N, H), 0.0), 96.0);
+      vec3 glassCol = mix(vec3(0.08, 0.24, 0.38), vec3(0.76, 0.93, 1.0), fresGlass) + vec3(1.0) * specGlint * 1.4;
+      color = glassCol;
+      alpha = clamp(0.24 + fresGlass * 0.56 + specGlint * 0.45, 0.22, 0.90);
+    }
     fragColor = vec4(color, alpha);
   }`;
 
@@ -1262,6 +1261,85 @@
   void main() {
     float pid = clamp(floor(vPartId + 0.5), 0.0, 255.0) / 255.0;
     fragColor = vec4(pid, 0.0, 0.0, 1.0);
+  }`;
+
+  // Crisp 2D screen-space silhouette contour outline pass for 3D Hangar (0 interior fill!)
+  const OUTLINE_VS = `#version 300 es
+  out vec2 vUv;
+  void main() {
+    vec2 pos = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
+    vUv = pos * 0.5 + 0.5;
+    gl_Position = vec4(pos, 0.0, 1.0);
+  }`;
+
+  const OUTLINE_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  uniform sampler2D uPickTex;
+  uniform vec2 uTexelSize;
+  uniform float uHoverPartId;
+  uniform float uSelectedPartId;
+  uniform float uTimeSec;
+  out vec4 fragColor;
+
+  float sampleId(vec2 uv) {
+    return floor(texture(uPickTex, clamp(uv, vec2(0.0), vec2(1.0))).r * 255.0 + 0.5);
+  }
+
+  vec2 evalContour(float targetId, float cId) {
+    if (targetId < 0.5) return vec2(0.0);
+    bool inside = abs(cId - targetId) < 0.25;
+
+    // 8-direction crisp core contour (1.4 px) + soft outer halo (3.2 px)
+    const vec2 dirs[8] = vec2[8](
+      vec2( 1.0,  0.0), vec2(-1.0,  0.0), vec2( 0.0,  1.0), vec2( 0.0, -1.0),
+      vec2( 0.707,  0.707), vec2(-0.707,  0.707), vec2( 0.707, -0.707), vec2(-0.707, -0.707)
+    );
+
+    float coreHit = 0.0;
+    float haloHit = 0.0;
+    if (!inside) {
+      for (int i = 0; i < 8; i++) {
+        float n1 = sampleId(vUv + dirs[i] * uTexelSize * 1.45);
+        if (abs(n1 - targetId) < 0.25) coreHit = 1.0;
+        float n2 = sampleId(vUv + dirs[i] * uTexelSize * 3.1);
+        if (abs(n2 - targetId) < 0.25) haloHit += 0.14;
+      }
+    } else {
+      // Razor-thin 1px inner border so recessed parts inside a hull still get a crisp closed contour
+      for (int i = 0; i < 4; i++) {
+        float n0 = sampleId(vUv + dirs[i] * uTexelSize * 1.05);
+        if (abs(n0 - targetId) > 0.25) coreHit = 0.78;
+      }
+    }
+    return vec2(coreHit, clamp(haloHit, 0.0, 0.55));
+  }
+
+  void main() {
+    float cId = sampleId(vUv);
+    vec2 sel = evalContour(uSelectedPartId, cId);
+    vec2 hov = evalContour(uHoverPartId, cId);
+
+    vec3 outCol = vec3(0.0);
+    float outA = 0.0;
+
+    if (sel.x > 0.01 || sel.y > 0.01) {
+      float pulse = 0.88 + 0.12 * sin(uTimeSec * 3.2);
+      vec3 gold = vec3(1.0, 0.80, 0.24);
+      float a = clamp(sel.x * 0.96 * pulse + sel.y * 0.60 * pulse, 0.0, 0.98);
+      outCol = mix(gold * 0.9, vec3(1.0, 0.94, 0.68), sel.x);
+      outA = a;
+    }
+    if (hov.x > 0.01 || hov.y > 0.01) {
+      vec3 cyan = vec3(0.22, 0.92, 1.0);
+      float a = clamp(hov.x * 0.98 + hov.y * 0.65, 0.0, 0.98);
+      vec3 c = mix(cyan, vec3(0.84, 0.99, 1.0), hov.x * 0.65);
+      outCol = mix(outCol, c, clamp(a * 1.15, 0.0, 1.0));
+      outA = max(outA, a);
+    }
+
+    if (outA < 0.01) discard;
+    fragColor = vec4(outCol, outA);
   }`;
 
   const TRAIL_VS = `#version 300 es
@@ -1448,7 +1526,8 @@
       TRAIL_VS, TRAIL_FS,
       LINE_VS, LINE_FS,
       PBR_VS, PBR_FS,
-      PICK_VS, PICK_FS
+      PICK_VS, PICK_FS,
+      OUTLINE_VS, OUTLINE_FS
     }
   };
 })();

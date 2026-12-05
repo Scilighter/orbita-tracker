@@ -35,6 +35,7 @@ KIND_NAMES = {
     5: "PhasedArray",
     6: "CarbonCFRP",
     7: "IssSAW",
+    8: "GlassWindow",
 }
 
 TAG_NODE_NAMES = {

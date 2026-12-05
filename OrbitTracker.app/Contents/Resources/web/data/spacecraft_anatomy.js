@@ -1,8 +1,9 @@
 /**
  * ORBITA — Interactive 3D Hangar Anatomy Encyclopedia & Vector CAD Blueprint Generator
- * Scientifically verified bilingual (RU / EN) technical dossiers for all 16 spacecraft platforms (131 components).
+ * Museum-grade bilingual (RU / EN) technical dossiers for all 16 spacecraft platforms (135 components).
  * Every partId matches 1-to-1 with MeshBuilder.setPart(id) in web/js/spacecraft_models.js
  * and GLTF node extras.partId in web/assets/models/*.glb.
+ * All external source URLs verified HTTP 200 OK.
  */
 (function () {
   "use strict";
@@ -18,296 +19,296 @@
     thermal:   { ru: "Терморегулирование",   en: "Thermal Control", color: "#60a5fa" },
     robotics:  { ru: "Робототехника",        en: "Robotics",        color: "#f472b6" },
     vehicle:   { ru: "Корабль / Модуль",     en: "Visiting Vehicle",color: "#fb923c" },
-    eva:       { ru: "ВКД и скафандр",       en: "EVA & Spacesuit", color: "#38bdf8" }
+    eva:       { ru: "Открытый космос",      en: "EVA & Spacesuit", color: "#38bdf8" }
   };
 
   /**
-   * Generates a crisp, stylized, technically accurate CAD blueprint SVG for a subsystem family.
-   * Uses clean engineering callouts in the active UI language (ru/en).
+   * Generates a crisp, technically accurate CAD blueprint SVG for a subsystem family.
+   * Explicit width/height attributes prevent flex-container collapse in Safari / macOS WKWebView.
    */
   function renderSchematicSVG(kind, lang = "ru") {
     const en = lang === "en";
     const t = (ruStr, enStr) => (en ? enStr : ruStr);
-    const frameStart = `<svg class="anat-svg" viewBox="0 0 340 164" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Technical schematic">
+    const frameStart = `<svg class="anat-svg" width="340" height="176" viewBox="0 0 340 164" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Technical schematic">
       <defs>
         <pattern id="bpGrid" width="16" height="16" patternUnits="userSpaceOnUse">
-          <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(56,189,248,0.09)" stroke-width="0.6"/>
+          <path d="M 16 0 L 0 0 0 16" fill="none" stroke="rgba(56,189,248,0.11)" stroke-width="0.6"/>
         </pattern>
         <linearGradient id="cyanBeam" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85"/>
-          <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.06"/>
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.88"/>
+          <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.08"/>
         </linearGradient>
         <linearGradient id="goldFoil" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.45"/>
+          <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.46"/>
           <stop offset="100%" stop-color="#b45309" stop-opacity="0.22"/>
         </linearGradient>
       </defs>
       <rect x="0" y="0" width="340" height="164" rx="10" fill="#07111e"/>
       <rect x="0" y="0" width="340" height="164" rx="10" fill="url(#bpGrid)"/>
-      <rect x="4" y="4" width="332" height="156" rx="8" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="0.8" stroke-dasharray="4 3"/>`;
+      <rect x="4" y="4" width="332" height="156" rx="8" fill="none" stroke="rgba(56,189,248,0.26)" stroke-width="0.85" stroke-dasharray="4 3"/>
+      <text x="12" y="15" fill="rgba(125,211,252,0.55)" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="7.2" letter-spacing="0.8">${t("СХЕМА УСТРОЙСТВА", "TECHNICAL SCHEMATIC")}</text>`;
     const frameEnd = `</svg>`;
 
-    const txt = (x, y, s, anchor = "start", fill = "#bae6fd", size = 9) =>
+    const txt = (x, y, s, anchor = "start", fill = "#bae6fd", size = 8.6) =>
       `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${fill}" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="${size}">${s}</text>`;
 
     let body = "";
     switch (kind) {
       case "solar_wing":
         body = `
-          <rect x="26" y="44" width="164" height="14" rx="2" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1"/>
-          <rect x="26" y="61" width="164" height="15" rx="2" fill="rgba(251,191,36,0.26)" stroke="#fbbf24" stroke-width="1"/>
-          <rect x="26" y="79" width="164" height="15" rx="2" fill="rgba(52,211,153,0.22)" stroke="#34d399" stroke-width="1"/>
-          <rect x="26" y="97" width="164" height="18" rx="2" fill="rgba(148,163,184,0.16)" stroke="#94a3b8" stroke-width="1"/>
-          <path d="M55 16 L68 38 M95 16 L108 38 M135 16 L148 38" stroke="#fde047" stroke-width="1.3" stroke-dasharray="3 2"/>
-          <polygon points="68,40 64,33 71,35" fill="#fde047"/>
-          <polygon points="108,40 104,33 111,35" fill="#fde047"/>
-          <polygon points="148,40 144,33 151,35" fill="#fde047"/>
-          <circle cx="24" cy="106" r="9" fill="#0c1d31" stroke="#38bdf8" stroke-width="1.2"/>
-          <circle cx="24" cy="106" r="3" fill="#fbbf24"/>
-          ${txt(105, 22, t("Солнечный поток ~1361 Вт/м²", "Solar Flux ~1361 W/m²"), "middle", "#fde047", 8.5)}
-          ${txt(200, 54, t("Кварцевое стекло (радиац. защита)", "CMG Coverglass (rad shield)"), "start", "#bae6fd", 8.5)}
-          ${txt(200, 71, "InGaP / GaAs (1.9 / 1.4 eV)", "start", "#fde68a", 8.5)}
-          ${txt(200, 89, t("Нижний каскад Ge (0.67 eV)", "Bottom Ge junction (0.67 eV)"), "start", "#6ee7b7", 8.5)}
-          ${txt(200, 108, t("Сотовая подложка CFRP / Каптон", "CFRP honeycomb / Kapton"), "start", "#cbd5e1", 8.5)}
-          ${txt(24, 134, t("Привод SADA (слежение за Солнцем)", "SADA rotary Sun-tracking drive"), "start", "#7dd3fc", 8.5)}
+          <rect x="26" y="46" width="154" height="13" rx="2" fill="rgba(56,189,248,0.20)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="26" y="62" width="154" height="14" rx="2" fill="rgba(251,191,36,0.28)" stroke="#fbbf24" stroke-width="1"/>
+          <rect x="26" y="79" width="154" height="14" rx="2" fill="rgba(52,211,153,0.24)" stroke="#34d399" stroke-width="1"/>
+          <rect x="26" y="96" width="154" height="17" rx="2" fill="rgba(148,163,184,0.18)" stroke="#94a3b8" stroke-width="1"/>
+          <path d="M55 24 L68 41 M95 24 L108 41 M135 24 L148 41" stroke="#fde047" stroke-width="1.3" stroke-dasharray="3 2"/>
+          <polygon points="68,43 64,36 71,38" fill="#fde047"/>
+          <polygon points="108,43 104,36 111,38" fill="#fde047"/>
+          <polygon points="148,43 144,36 151,38" fill="#fde047"/>
+          <circle cx="24" cy="105" r="9" fill="#0c1d31" stroke="#38bdf8" stroke-width="1.2"/>
+          <circle cx="24" cy="105" r="3" fill="#fbbf24"/>
+          ${txt(190, 56, t("Кварцевое стекло (защита)", "Quartz coverglass (rad shield)"), "start", "#bae6fd", 8.2)}
+          ${txt(190, 72, "InGaP / GaAs (1.9 / 1.4 eV)", "start", "#fde68a", 8.2)}
+          ${txt(190, 89, t("Нижний слой Ge (0.67 eV)", "Bottom Ge layer (0.67 eV)"), "start", "#6ee7b7", 8.2)}
+          ${txt(190, 108, t("Углепластик / Каптон", "CFRP honeycomb / Kapton"), "start", "#cbd5e1", 8.2)}
+          ${txt(170, 146, t("Поток Солнца ~1361 Вт/м² · Поворотный привод слежения", "Solar flux ~1361 W/m² · Rotary Sun-tracking drive"), "middle", "#7dd3fc", 8.2)}
         `;
         break;
       case "hall_thruster":
         body = `
-          <rect x="42" y="42" width="96" height="80" rx="4" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="1.1"/>
-          <rect x="64" y="54" width="74" height="14" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1"/>
-          <rect x="64" y="96" width="74" height="14" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1"/>
-          <rect x="64" y="72" width="56" height="20" rx="2" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="42" y="42" width="96" height="80" rx="4" fill="rgba(148,163,184,0.14)" stroke="#94a3b8" stroke-width="1.1"/>
+          <rect x="64" y="54" width="74" height="14" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1"/>
+          <rect x="64" y="96" width="74" height="14" fill="rgba(251,191,36,0.24)" stroke="#fbbf24" stroke-width="1"/>
+          <rect x="64" y="72" width="56" height="20" rx="2" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1"/>
           <path d="M138 56 L305 34 L305 130 L138 108 Z" fill="url(#cyanBeam)"/>
-          <path d="M126 30 L146 30 L152 46" fill="none" stroke="#f59e0b" stroke-width="1.6"/>
+          <path d="M126 32 L146 32 L152 46" fill="none" stroke="#f59e0b" stroke-width="1.6"/>
           <circle cx="152" cy="48" r="3" fill="#fde047"/>
           <line x1="20" y1="82" x2="62" y2="82" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
-          ${txt(20, 74, "Xe / Ar / Kr", "start", "#7dd3fc", 8.5)}
-          ${txt(156, 30, t("Катод-компенсатор (e⁻)", "Hollow cathode (e⁻)"), "start", "#fde68a", 8.5)}
-          ${txt(94, 85, t("Анод + B", "Anode + B"), "middle", "#bae6fd", 8.5)}
-          ${txt(222, 79, t("Плазменная струя", "Ion Exhaust Plume"), "middle", "#e0f2fe", 9.5)}
-          ${txt(222, 93, "v ≈ 15–25 км/с · Isp 1500–2500 с", "middle", "#7dd3fc", 8)}
-          ${txt(42, 140, t("Керамический канал BN-SiO₂ + магнитные катушки", "BN-SiO₂ ceramic channel + magnetic coils"), "start", "#cbd5e1", 8.5)}
+          ${txt(18, 74, "Xe / Ar / Kr", "start", "#7dd3fc", 8.2)}
+          ${txt(156, 32, t("Катод-нейтрализатор (e⁻)", "Hollow cathode (e⁻)"), "start", "#fde68a", 8.2)}
+          ${txt(94, 85, t("Анод + B", "Anode + B"), "middle", "#bae6fd", 8.2)}
+          ${txt(222, 79, t("Плазменная струя", "Ion Exhaust Plume"), "middle", "#e0f2fe", 9.2)}
+          ${txt(222, 93, t("v ≈ 15–25 км/с · Isp 1500–2500 с", "v ≈ 15–25 km/s · Isp 1500–2500 s"), "middle", "#7dd3fc", 7.8)}
+          ${txt(170, 146, t("Керамический канал BN-SiO₂ + магнитное поле ускоряет ионы", "BN-SiO₂ ceramic channel + magnetic field accelerates ions"), "middle", "#cbd5e1", 8.2)}
         `;
         break;
       case "chemical_engine":
         body = `
-          <rect x="26" y="42" width="44" height="28" rx="10" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.1"/>
-          <rect x="26" y="92" width="44" height="28" rx="10" fill="rgba(251,146,60,0.20)" stroke="#fb923c" stroke-width="1.1"/>
-          <path d="M70 56 L104 72 M70 106 L104 90" stroke="#cbd5e1" stroke-width="1.3"/>
-          <path d="M104 62 Q132 58 148 72 L158 72 Q196 52 246 42 L246 122 Q196 112 158 92 L148 92 Q132 106 104 102 Z" fill="rgba(148,163,184,0.18)" stroke="#e2e8f0" stroke-width="1.2"/>
-          <path d="M246 46 L316 32 L316 132 L246 118 Z" fill="url(#cyanBeam)" opacity="0.7"/>
-          ${txt(48, 59, t("Топливо", "Fuel"), "middle", "#7dd3fc", 8)}
-          ${txt(48, 109, t("Окисл.", "Oxid."), "middle", "#fdba74", 8)}
-          ${txt(126, 46, t("Камера сгорания", "Combustion chamber"), "middle", "#fde68a", 8.5)}
-          ${txt(206, 36, t("Сопло Лаваля (Pt-Ir / C-SiC)", "Bell nozzle (Pt-Ir / C-SiC)"), "middle", "#cbd5e1", 8.5)}
-          ${txt(170, 144, t("Высокая тяга (10–420 Н) для коррекции орбиты", "High thrust (10–420 N) for orbital burns"), "middle", "#94a3b8", 8.5)}
+          <rect x="26" y="42" width="46" height="28" rx="10" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.1"/>
+          <rect x="26" y="92" width="46" height="28" rx="10" fill="rgba(251,146,60,0.22)" stroke="#fb923c" stroke-width="1.1"/>
+          <path d="M72 56 L104 72 M72 106 L104 90" stroke="#cbd5e1" stroke-width="1.3"/>
+          <path d="M104 62 Q132 58 148 72 L158 72 Q196 52 246 42 L246 122 Q196 112 158 92 L148 92 Q132 106 104 102 Z" fill="rgba(148,163,184,0.20)" stroke="#e2e8f0" stroke-width="1.2"/>
+          <path d="M246 46 L316 32 L316 132 L246 118 Z" fill="url(#cyanBeam)" opacity="0.72"/>
+          ${txt(49, 59, t("Топливо", "Fuel"), "middle", "#7dd3fc", 8)}
+          ${txt(49, 109, t("Окисл.", "Oxid."), "middle", "#fdba74", 8)}
+          ${txt(126, 46, t("Камера сгорания", "Combustion chamber"), "middle", "#fde68a", 8.2)}
+          ${txt(214, 36, t("Сопло Лаваля", "Bell nozzle"), "middle", "#cbd5e1", 8.2)}
+          ${txt(170, 146, t("Высокая тяга (10–420 Н) для быстрых орбитальных манёвров", "High thrust (10–420 N) for rapid orbital maneuvers"), "middle", "#94a3b8", 8.2)}
         `;
         break;
       case "phased_array":
         body = `
-          <rect x="36" y="34" width="128" height="96" rx="4" fill="rgba(56,189,248,0.09)" stroke="#38bdf8" stroke-width="1.2"/>
+          <rect x="34" y="34" width="128" height="94" rx="4" fill="rgba(56,189,248,0.10)" stroke="#38bdf8" stroke-width="1.2"/>
           ${[0,1,2,3].map(r => [0,1,2,3,4].map(c =>
-            `<rect x="${44+c*23}" y="${42+r*21}" width="17" height="15" rx="2" fill="rgba(34,211,238,0.22)" stroke="#22d3ee" stroke-width="0.8"/>`
+            `<rect x="${42+c*23}" y="${42+r*20.5}" width="17" height="14.5" rx="2" fill="rgba(34,211,238,0.24)" stroke="#22d3ee" stroke-width="0.8"/>`
           ).join("")).join("")}
-          <path d="M168 82 L292 40 M168 82 L302 82 M168 82 L292 124" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 2"/>
-          <path d="M220 56 A55 55 0 0 1 220 108" fill="none" stroke="#fbbf24" stroke-width="1.4"/>
-          <path d="M258 44 A92 92 0 0 1 258 120" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.65"/>
-          ${txt(100, 24, t("Матрица ППМ (фазовращатели)", "T/R Phased Subarray Grid"), "middle", "#bae6fd", 8.5)}
-          ${txt(252, 28, t("Электронное сканирование лучей ±55°", "Electronic beam steering ±55°"), "middle", "#fde68a", 8.5)}
-          ${txt(170, 148, t("Переключение луча за микросекунды без механики", "Microsecond beam switching with zero moving parts"), "middle", "#94a3b8", 8.5)}
+          <path d="M166 82 L292 40 M166 82 L302 82 M166 82 L292 124" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 2"/>
+          <path d="M218 56 A55 55 0 0 1 218 108" fill="none" stroke="#fbbf24" stroke-width="1.4"/>
+          <path d="M256 44 A92 92 0 0 1 256 120" fill="none" stroke="#fbbf24" stroke-width="1" opacity="0.65"/>
+          ${txt(98, 28, t("Матрица ячеек с фазовращателями", "Phased T/R cell matrix"), "middle", "#bae6fd", 8.1)}
+          ${txt(250, 32, t("Электронный луч ±55°", "Electronic beam ±55°"), "middle", "#fde68a", 8.2)}
+          ${txt(170, 148, t("Мгновенный поворот луча электроникой — без единого мотора", "Microsecond electronic beam steering with zero moving parts"), "middle", "#94a3b8", 8.2)}
         `;
         break;
       case "parabolic_dish":
         body = `
-          <path d="M88 26 Q34 82 88 138" fill="none" stroke="#fbbf24" stroke-width="2.4"/>
-          <path d="M88 26 Q42 82 88 138" fill="none" stroke="rgba(251,191,36,0.3)" stroke-width="1" stroke-dasharray="3 2"/>
-          <line x1="78" y1="42" x2="156" y2="82" stroke="#94a3b8" stroke-width="1.2"/>
-          <line x1="78" y1="122" x2="156" y2="82" stroke="#94a3b8" stroke-width="1.2"/>
-          <rect x="150" y="75" width="16" height="14" rx="2" fill="rgba(251,146,60,0.35)" stroke="#fb923c" stroke-width="1.1"/>
-          <path d="M296 46 L72 46 L150 80 M296 82 L61 82 M296 118 L72 118 L150 84" fill="none" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="4 2"/>
-          ${txt(42, 22, t("Параболическое зеркало", "Parabolic reflector"), "start", "#fde68a", 8.5)}
-          ${txt(158, 66, t("Облучатель (фокус)", "Feed horn (focus)"), "start", "#fdba74", 8.5)}
-          ${txt(242, 38, t("Плоский фронт волны", "Plane RF wavefront"), "middle", "#7dd3fc", 8.5)}
-          ${txt(170, 150, t("Усиление 35–48 дБи · Узкий направленный луч", "35–48 dBi high gain · Narrow directional beam"), "middle", "#94a3b8", 8.5)}
+          <path d="M88 28 Q34 82 88 136" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+          <path d="M88 28 Q42 82 88 136" fill="none" stroke="rgba(251,191,36,0.34)" stroke-width="1" stroke-dasharray="3 2"/>
+          <line x1="78" y1="44" x2="156" y2="82" stroke="#94a3b8" stroke-width="1.2"/>
+          <line x1="78" y1="120" x2="156" y2="82" stroke="#94a3b8" stroke-width="1.2"/>
+          <rect x="150" y="75" width="16" height="14" rx="2" fill="rgba(251,146,60,0.38)" stroke="#fb923c" stroke-width="1.1"/>
+          <path d="M296 48 L72 48 L150 80 M296 82 L61 82 M296 116 L72 116 L150 84" fill="none" stroke="#38bdf8" stroke-width="1.15" stroke-dasharray="4 2"/>
+          ${txt(42, 26, t("Зеркало-параболоид", "Parabolic reflector"), "start", "#fde68a", 8.2)}
+          ${txt(158, 66, t("Облучатель в фокусе", "Focal feed horn"), "start", "#fdba74", 8.2)}
+          ${txt(242, 40, t("Плоская радиоволна", "Collimated RF wave"), "middle", "#7dd3fc", 8.2)}
+          ${txt(170, 150, t("Собирает слабый радиосигнал в одну точку (усиление 35–48 дБи)", "Focuses weak deep-space radio waves to a single point (35–48 dBi)"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "laser_isl":
         body = `
-          <rect x="26" y="56" width="52" height="52" rx="4" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.1"/>
+          <rect x="26" y="56" width="52" height="52" rx="4" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.1"/>
           <line x1="78" y1="82" x2="128" y2="82" stroke="#34d399" stroke-width="2"/>
           <line x1="118" y1="68" x2="138" y2="96" stroke="#fbbf24" stroke-width="2.2"/>
-          <ellipse cx="164" cy="82" rx="6" ry="24" fill="rgba(52,211,153,0.28)" stroke="#34d399" stroke-width="1.3"/>
-          <path d="M170 68 L314 78 L314 86 L170 96 Z" fill="rgba(52,211,153,0.32)"/>
+          <ellipse cx="164" cy="82" rx="6" ry="24" fill="rgba(52,211,153,0.30)" stroke="#34d399" stroke-width="1.3"/>
+          <path d="M170 68 L314 78 L314 86 L170 96 Z" fill="rgba(52,211,153,0.34)"/>
           <line x1="170" y1="82" x2="318" y2="82" stroke="#34d399" stroke-width="1.6"/>
-          ${txt(52, 85, "1550 nm", "middle", "#bae6fd", 8.5)}
-          ${txt(52, 46, t("Лазерный диод", "IR Laser diode"), "middle", "#bae6fd", 8.5)}
-          ${txt(128, 46, t("Быстрое зеркало", "FSM mirror"), "middle", "#fde68a", 8.5)}
-          ${txt(245, 64, t("Коллимированный луч (10–100 Гбит/с)", "Collimated beam (10–100 Gbps)"), "middle", "#6ee7b7", 8.5)}
-          ${txt(170, 144, t("Точность наведения < 10 мкрад · Дальность до 5000 км", "Pointing accuracy < 10 µrad · Range up to 5,000 km"), "middle", "#94a3b8", 8.5)}
+          ${txt(52, 85, "1550 nm", "middle", "#bae6fd", 8.4)}
+          ${txt(52, 46, t("ИК-лазер", "IR Laser"), "middle", "#bae6fd", 8.2)}
+          ${txt(128, 46, t("Пьезозеркало", "Steering mirror"), "middle", "#fde68a", 8.2)}
+          ${txt(245, 64, t("Узкий луч 10–100 Гбит/с", "Narrow 10–100 Gbps beam"), "middle", "#6ee7b7", 8.3)}
+          ${txt(170, 146, t("В вакууме лазер идёт на 47% быстрее наземного оптоволокна", "In vacuum, laser light travels 47% faster than terrestrial fiber"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "optical_telescope":
         body = `
-          <rect x="44" y="34" width="194" height="94" rx="3" fill="rgba(148,163,184,0.08)" stroke="#94a3b8" stroke-width="1.1"/>
-          <path d="M62 42 Q76 81 62 120" fill="none" stroke="#38bdf8" stroke-width="3.2"/>
-          <rect x="57" y="74" width="14" height="14" fill="#07111e"/>
-          <path d="M196 66 Q188 81 196 96" fill="none" stroke="#fbbf24" stroke-width="2.6"/>
-          <line x1="204" y1="34" x2="196" y2="66" stroke="#64748b" stroke-width="1"/>
-          <line x1="204" y1="128" x2="196" y2="96" stroke="#64748b" stroke-width="1"/>
-          <path d="M310 52 L67 52 L191 74 L34 81 M310 110 L67 110 L191 88 L34 81" fill="none" stroke="#34d399" stroke-width="1.1" stroke-dasharray="4 2"/>
-          <rect x="20" y="68" width="14" height="26" rx="2" fill="rgba(167,139,250,0.3)" stroke="#a78bfa" stroke-width="1.1"/>
-          ${txt(27, 56, "CCD/UV", "middle", "#c4b5fd", 8)}
-          ${txt(78, 25, t("Главное зеркало (гипербола)", "Primary hyperbolic mirror"), "start", "#7dd3fc", 8.5)}
-          ${txt(196, 25, t("Вторичное", "Secondary"), "middle", "#fde68a", 8.5)}
-          ${txt(280, 44, t("Свет цели", "Incoming light"), "middle", "#6ee7b7", 8.5)}
-          ${txt(170, 148, t("Оптическая схема Ричи–Кретьена / Кассегрена", "Ritchey–Chrétien / Cassegrain optical path"), "middle", "#94a3b8", 8.5)}
+          <rect x="44" y="34" width="194" height="92" rx="3" fill="rgba(148,163,184,0.09)" stroke="#94a3b8" stroke-width="1.1"/>
+          <path d="M62 42 Q76 80 62 118" fill="none" stroke="#38bdf8" stroke-width="3.2"/>
+          <rect x="57" y="73" width="14" height="14" fill="#07111e"/>
+          <path d="M196 65 Q188 80 196 95" fill="none" stroke="#fbbf24" stroke-width="2.6"/>
+          <line x1="204" y1="34" x2="196" y2="65" stroke="#64748b" stroke-width="1"/>
+          <line x1="204" y1="126" x2="196" y2="95" stroke="#64748b" stroke-width="1"/>
+          <path d="M310 52 L67 52 L191 73 L34 80 M310 108 L67 108 L191 87 L34 80" fill="none" stroke="#34d399" stroke-width="1.15" stroke-dasharray="4 2"/>
+          <rect x="20" y="67" width="14" height="26" rx="2" fill="rgba(167,139,250,0.32)" stroke="#a78bfa" stroke-width="1.1"/>
+          ${txt(27, 56, t("Сенсор", "Sensor"), "middle", "#c4b5fd", 7.8)}
+          ${txt(78, 28, t("Главное зеркало", "Primary mirror"), "start", "#7dd3fc", 8.2)}
+          ${txt(196, 28, t("Вторичное", "Secondary"), "middle", "#fde68a", 8.2)}
+          ${txt(280, 44, t("Свет цели", "Target light"), "middle", "#6ee7b7", 8.2)}
+          ${txt(170, 148, t("Двухзеркальная схема Ричи–Кретьена / Кассегрена", "Two-mirror Ritchey–Chrétien / Cassegrain optical path"), "middle", "#94a3b8", 8.2)}
         `;
         break;
       case "sar_radar":
         body = `
-          <rect x="44" y="28" width="66" height="16" rx="2" transform="rotate(24 77 36)" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="1.2"/>
-          <path d="M88 46 L256 118 L174 128 L72 52 Z" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 2"/>
+          <rect x="44" y="28" width="66" height="16" rx="2" transform="rotate(24 77 36)" fill="rgba(56,189,248,0.30)" stroke="#38bdf8" stroke-width="1.2"/>
+          <path d="M88 46 L256 118 L174 128 L72 52 Z" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 2"/>
           <path d="M126 128 Q210 114 316 128" fill="none" stroke="#34d399" stroke-width="2"/>
           <path d="M150 100 Q176 92 198 100" fill="none" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="2 2"/>
-          ${txt(126, 36, t("Волноводная антенна SAR (боковой обзор ~35°)", "Side-looking SAR waveguide (~35° off-nadir)"), "start", "#bae6fd", 8.5)}
-          ${txt(242, 86, t("Проходит сквозь облака и ночь", "Penetrates clouds & polar night"), "middle", "#fde68a", 8.5)}
-          ${txt(220, 144, t("Полоса радиолокационной съёмки льда / суши", "All-weather sea-ice & terrain SAR swath"), "middle", "#6ee7b7", 8.5)}
+          ${txt(126, 36, t("Антенна радара (боковой обзор ~35°)", "Side-looking radar (~35° off-nadir)"), "start", "#bae6fd", 8.2)}
+          ${txt(242, 86, t("Видит сквозь тучи и ночь", "Sees through clouds & night"), "middle", "#fde68a", 8.2)}
+          ${txt(215, 146, t("Активная радиолокация льда и рельефа", "Active microwave radar mapping of ice & terrain"), "middle", "#6ee7b7", 8.2)}
         `;
         break;
       case "radiometer_mw":
         body = `
-          <rect x="132" y="22" width="46" height="26" rx="3" fill="rgba(148,163,184,0.2)" stroke="#cbd5e1" stroke-width="1.1"/>
+          <rect x="132" y="24" width="46" height="24" rx="3" fill="rgba(148,163,184,0.22)" stroke="#cbd5e1" stroke-width="1.1"/>
           <path d="M108 58 Q144 48 164 80" fill="none" stroke="#fbbf24" stroke-width="2.6"/>
-          <ellipse cx="155" cy="118" rx="88" ry="18" fill="rgba(56,189,248,0.10)" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 2"/>
+          <ellipse cx="155" cy="118" rx="88" ry="18" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 2"/>
           <line x1="155" y1="48" x2="155" y2="118" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="3 3"/>
           <line x1="138" y1="68" x2="232" y2="112" stroke="#fbbf24" stroke-width="1.3"/>
           <line x1="138" y1="68" x2="78" y2="112" stroke="#fbbf24" stroke-width="1.3" opacity="0.5"/>
-          ${txt(188, 36, t("Вращение 25 об/мин", "25 rpm conical scan"), "start", "#bae6fd", 8.5)}
-          ${txt(196, 78, t("Угол визирования 53°", "53° constant incidence"), "start", "#fde68a", 8.5)}
-          ${txt(170, 150, t("Микроволновое зондирование O₂ / H₂O (10–183 ГГц)", "Microwave O₂ / H₂O sounding (10–183 GHz)"), "middle", "#7dd3fc", 8.5)}
+          ${txt(188, 38, t("Вращение 25 об/мин", "25 rpm conical scan"), "start", "#bae6fd", 8.2)}
+          ${txt(196, 78, t("Угол 53° (конус)", "53° conical sweep"), "start", "#fde68a", 8.2)}
+          ${txt(170, 150, t("Улавливает микроволны O₂ и H₂O сквозь облака (10–183 ГГц)", "Senses O₂ & H₂O microwaves through clouds (10–183 GHz)"), "middle", "#7dd3fc", 8.1)}
         `;
         break;
       case "radiator_thermal":
         body = `
-          <rect x="32" y="42" width="74" height="76" rx="4" fill="url(#goldFoil)" stroke="#fbbf24" stroke-width="1.2"/>
+          <rect x="30" y="42" width="76" height="76" rx="4" fill="url(#goldFoil)" stroke="#fbbf24" stroke-width="1.2"/>
           <path d="M106 56 L194 56 L194 104 L106 104" fill="none" stroke="#38bdf8" stroke-width="2"/>
-          <rect x="148" y="34" width="66" height="92" rx="3" fill="rgba(186,230,253,0.14)" stroke="#bae6fd" stroke-width="1.2"/>
+          <rect x="148" y="34" width="66" height="90" rx="3" fill="rgba(186,230,253,0.15)" stroke="#bae6fd" stroke-width="1.2"/>
           ${[48,64,80,96,112].map(y => `<line x1="152" y1="${y}" x2="210" y2="${y}" stroke="#7dd3fc" stroke-width="1"/>`).join("")}
-          ${[52,78,104].map(y => `<path d="M222 ${y} Q238 ${y-8} 254 ${y} T286 ${y}" fill="none" stroke="#f87171" stroke-width="1.3"/>`).join("")}
-          ${txt(69, 80, t("Авионика", "Avionics"), "middle", "#fde68a", 8.5)}
-          ${txt(69, 93, t("+ ЭВТИ MLI", "+ Kapton MLI"), "middle", "#fbbf24", 8)}
-          ${txt(181, 26, t("Радиатор СТР / OSR", "Radiator / OSR"), "middle", "#bae6fd", 8.5)}
-          ${txt(264, 38, t("ИК-сброс в космос (3 К)", "IR rejection to 3 K space"), "middle", "#fca5a5", 8.5)}
-          ${txt(170, 148, t("В вакууме нет конвекции — тепло отводится только излучением", "No convection in vacuum — heat leaves strictly via IR radiation"), "middle", "#94a3b8", 8.5)}
+          ${[52,78,104].map(y => `<path d="M222 ${y} Q238 ${y-8} 254 ${y} T286 ${y}" fill="none" stroke="#f87171" stroke-width="1.35"/>`).join("")}
+          ${txt(68, 78, t("Отсек", "Module"), "middle", "#fde68a", 8.2)}
+          ${txt(68, 92, t("в ЭВТИ", "+ MLI foil"), "middle", "#fbbf24", 8)}
+          ${txt(181, 28, t("Радиатор", "Radiator"), "middle", "#bae6fd", 8.2)}
+          ${txt(266, 38, t("ИК-излучение в космос", "IR heat to 3 K space"), "middle", "#fca5a5", 8.2)}
+          ${txt(170, 148, t("В вакууме нет воздуха — тепло уходит только излучением", "No air convection in space — heat escapes only as IR light"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "star_tracker":
         body = `
-          <polygon points="104,48 164,34 164,116 104,102" fill="rgba(148,163,184,0.15)" stroke="#94a3b8" stroke-width="1.2"/>
-          <rect x="52" y="54" width="52" height="42" rx="3" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.2"/>
-          <ellipse cx="104" cy="75" rx="4" ry="18" fill="rgba(52,211,153,0.4)" stroke="#34d399" stroke-width="1.2"/>
-          ${[[210,42],[246,62],[288,46],[232,96],[278,108],[308,78]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#fde047"/>`).join("")}
-          <polygon points="210,42 246,62 232,96" fill="none" stroke="rgba(56,189,248,0.6)" stroke-width="1" stroke-dasharray="3 2"/>
+          <polygon points="104,48 164,34 164,116 104,102" fill="rgba(148,163,184,0.16)" stroke="#94a3b8" stroke-width="1.2"/>
+          <rect x="52" y="54" width="52" height="42" rx="3" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.2"/>
+          <ellipse cx="104" cy="75" rx="4" ry="18" fill="rgba(52,211,153,0.42)" stroke="#34d399" stroke-width="1.2"/>
+          ${[[210,42],[246,62],[288,46],[232,96],[278,108],[308,78]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#fde047"/>`).join("")}
+          <polygon points="210,42 246,62 232,96" fill="none" stroke="rgba(56,189,248,0.65)" stroke-width="1" stroke-dasharray="3 2"/>
           <line x1="164" y1="62" x2="210" y2="42" stroke="#38bdf8" stroke-width="0.9" opacity="0.6"/>
           <line x1="164" y1="88" x2="232" y2="96" stroke="#38bdf8" stroke-width="0.9" opacity="0.6"/>
-          ${txt(78, 78, "CMOS", "middle", "#bae6fd", 9)}
-          ${txt(134, 26, t("Бленда от Солнца", "Sun-shade baffle"), "middle", "#cbd5e1", 8.5)}
-          ${txt(260, 26, t("Звёздный каталог", "Star catalog match"), "middle", "#fde047", 8.5)}
-          ${txt(170, 144, t("Распознаёт созвездия → точность ориентации 1–5 угл. сек", "Matches star triangles → 1–5 arcsec 3-axis attitude"), "middle", "#94a3b8", 8.5)}
+          ${txt(78, 78, t("Камера", "CMOS"), "middle", "#bae6fd", 8.5)}
+          ${txt(134, 28, t("Бленда от Солнца", "Sun-shade baffle"), "middle", "#cbd5e1", 8.2)}
+          ${txt(260, 28, t("Карта созвездий", "Star catalog match"), "middle", "#fde047", 8.2)}
+          ${txt(170, 146, t("Узнаёт рисунок звёзд → точность наведения до 1–5 угл. секунд", "Matches star triangles → 1–5 arcsecond 3-axis attitude lock"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "pressurized_module":
         body = `
-          <rect x="48" y="34" width="212" height="90" rx="22" fill="rgba(148,163,184,0.10)" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 2"/>
-          <rect x="60" y="46" width="188" height="66" rx="14" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.6"/>
-          <rect x="82" y="54" width="42" height="50" rx="2" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="0.9"/>
-          <rect x="132" y="54" width="42" height="50" rx="2" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="0.9"/>
-          <rect x="182" y="54" width="42" height="50" rx="2" fill="rgba(167,139,250,0.18)" stroke="#a78bfa" stroke-width="0.9"/>
-          <rect x="260" y="62" width="28" height="34" rx="3" fill="rgba(226,232,240,0.18)" stroke="#e2e8f0" stroke-width="1.2"/>
-          ${txt(154, 24, t("Экран Уиппла (защита от микрометеороидов)", "Whipple micrometeoroid shield"), "middle", "#cbd5e1", 8.5)}
-          ${txt(154, 82, "101.3 кПа (N₂ / O₂)", "middle", "#e0f2fe", 9)}
-          ${txt(274, 54, t("Стыковка", "Docking"), "middle", "#fde68a", 8)}
-          ${txt(170, 148, t("Гермокорпус Al-Li / АМг6 + научные стойки ISPR", "Al-Li / AMg6 pressure hull + modular science racks"), "middle", "#94a3b8", 8.5)}
+          <rect x="46" y="34" width="210" height="88" rx="22" fill="rgba(148,163,184,0.12)" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 2"/>
+          <rect x="58" y="46" width="186" height="64" rx="14" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.6"/>
+          <rect x="80" y="54" width="42" height="48" rx="2" fill="rgba(251,191,36,0.20)" stroke="#fbbf24" stroke-width="0.9"/>
+          <rect x="130" y="54" width="42" height="48" rx="2" fill="rgba(52,211,153,0.20)" stroke="#34d399" stroke-width="0.9"/>
+          <rect x="180" y="54" width="42" height="48" rx="2" fill="rgba(167,139,250,0.20)" stroke="#a78bfa" stroke-width="0.9"/>
+          <rect x="256" y="61" width="30" height="34" rx="3" fill="rgba(226,232,240,0.20)" stroke="#e2e8f0" stroke-width="1.2"/>
+          ${txt(152, 27, t("Противометеоритный экран Уиппла", "Whipple micrometeoroid shield"), "middle", "#cbd5e1", 8.2)}
+          ${txt(152, 81, t("Земное давление 1 атм (N₂+O₂)", "1 atm breathable air (N₂+O₂)"), "middle", "#e0f2fe", 8.4)}
+          ${txt(272, 54, t("Стыковка", "Docking"), "middle", "#fde68a", 8)}
+          ${txt(170, 148, t("Прочный герметичный корпус + научные и жилые стойки", "Pressurized aluminum hull + modular science & crew racks"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "robotic_arm":
         body = `
-          <circle cx="52" cy="110" r="10" fill="#0c1d31" stroke="#fbbf24" stroke-width="1.6"/>
-          <line x1="60" y1="104" x2="154" y2="48" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="52" cy="108" r="10" fill="#0c1d31" stroke="#fbbf24" stroke-width="1.6"/>
+          <line x1="60" y1="102" x2="154" y2="48" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
           <circle cx="162" cy="44" r="11" fill="#0c1d31" stroke="#38bdf8" stroke-width="1.8"/>
-          <line x1="171" y1="48" x2="266" y2="104" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
-          <circle cx="274" cy="110" r="10" fill="#0c1d31" stroke="#fbbf24" stroke-width="1.6"/>
-          ${txt(52, 134, t("Захват LEE / PDGF", "LEE grapple"), "middle", "#fde68a", 8)}
-          ${txt(162, 24, t("Локтевой сустав (7 степ. свободы)", "7-DOF elbow pitch joint"), "middle", "#7dd3fc", 8.5)}
-          ${txt(274, 134, t("Захват LEE", "LEE grapple"), "middle", "#fde68a", 8)}
-          ${txt(170, 150, t("Углепластиковые стрелы CFRP + видеокамеры наведения", "CFRP booms + harmonic-drive joints + vision cameras"), "middle", "#94a3b8", 8.5)}
+          <line x1="171" y1="48" x2="266" y2="102" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
+          <circle cx="274" cy="108" r="10" fill="#0c1d31" stroke="#fbbf24" stroke-width="1.6"/>
+          ${txt(52, 131, t("Захват (конец А)", "Grapple end A"), "middle", "#fde68a", 8)}
+          ${txt(162, 26, t("Моторизованный «локоть» (7 осей)", "7-axis motorized elbow joint"), "middle", "#7dd3fc", 8.2)}
+          ${txt(274, 131, t("Захват (конец Б)", "Grapple end B"), "middle", "#fde68a", 8)}
+          ${txt(170, 150, t("Углепластиковые стрелы «шагают» по разъёмам станции", "Carbon-fiber booms 'inchworm' end-over-end across fixtures"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "particle_physics":
         body = `
-          <rect x="88" y="30" width="164" height="20" rx="2" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1"/>
-          <rect x="88" y="56" width="164" height="28" rx="2" fill="rgba(251,191,36,0.20)" stroke="#fbbf24" stroke-width="1"/>
-          <rect x="88" y="90" width="164" height="24" rx="2" fill="rgba(167,139,250,0.22)" stroke="#a78bfa" stroke-width="1"/>
-          <path d="M150 12 Q162 66 196 116" fill="none" stroke="#34d399" stroke-width="2"/>
-          <path d="M188 12 Q178 66 142 116" fill="none" stroke="#f472b6" stroke-width="2" stroke-dasharray="4 2"/>
-          ${txt(260, 43, t("Трекер / Коллиматор", "Tracker / Collimator"), "start", "#7dd3fc", 8)}
-          ${txt(260, 73, t("Магнит / Детектор", "Magnet / Sensor"), "start", "#fde68a", 8)}
-          ${txt(260, 105, t("Калориметр E", "Calorimeter E"), "start", "#c4b5fd", 8)}
-          ${txt(170, 146, t("Регистрация заряда, импульса и энергии частиц в космосе", "Measures charge, momentum & energy of cosmic particles"), "middle", "#94a3b8", 8.5)}
+          <rect x="86" y="30" width="160" height="20" rx="2" fill="rgba(56,189,248,0.20)" stroke="#38bdf8" stroke-width="1"/>
+          <rect x="86" y="56" width="160" height="28" rx="2" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1"/>
+          <rect x="86" y="90" width="160" height="24" rx="2" fill="rgba(167,139,250,0.24)" stroke="#a78bfa" stroke-width="1"/>
+          <path d="M148 16 Q160 66 194 114" fill="none" stroke="#34d399" stroke-width="2"/>
+          <path d="M186 16 Q176 66 140 114" fill="none" stroke="#f472b6" stroke-width="2" stroke-dasharray="4 2"/>
+          ${txt(254, 43, t("Трекер / Коллим.", "Tracker / Collim."), "start", "#7dd3fc", 8)}
+          ${txt(254, 73, t("Магнит / Датчик", "Magnet / Sensor"), "start", "#fde68a", 8)}
+          ${txt(254, 105, t("Калориметр E", "Calorimeter E"), "start", "#c4b5fd", 8)}
+          ${txt(170, 146, t("Измеряет заряд, траекторию и энергию космических частиц", "Measures charge, trajectory & energy of cosmic particles"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "eva_suit":
         body = `
-          <rect x="78" y="34" width="56" height="68" rx="14" fill="rgba(226,232,240,0.16)" stroke="#e2e8f0" stroke-width="1.4"/>
-          <rect x="134" y="38" width="42" height="64" rx="6" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.2"/>
-          <path d="M84 34 A22 22 0 0 1 128 34" fill="rgba(251,191,36,0.32)" stroke="#fbbf24" stroke-width="1.4"/>
+          <rect x="78" y="34" width="56" height="68" rx="14" fill="rgba(226,232,240,0.18)" stroke="#e2e8f0" stroke-width="1.4"/>
+          <rect x="134" y="38" width="42" height="64" rx="6" fill="rgba(56,189,248,0.20)" stroke="#38bdf8" stroke-width="1.2"/>
+          <path d="M84 34 A22 22 0 0 1 128 34" fill="rgba(251,191,36,0.34)" stroke="#fbbf24" stroke-width="1.4"/>
           <line x1="134" y1="38" x2="134" y2="102" stroke="#34d399" stroke-width="2" stroke-dasharray="3 2"/>
-          <rect x="64" y="54" width="14" height="24" rx="2" fill="rgba(34,211,238,0.3)" stroke="#22d3ee" stroke-width="1"/>
-          ${txt(62, 48, t("БРТА OLED", "BRTA OLED"), "end", "#67e8f9", 8)}
-          ${txt(106, 20, t("Золотой фильтр 24K", "24k Gold Visor"), "middle", "#fde68a", 8.5)}
-          ${txt(186, 56, t("Задний люк-ранец СЖО", "Rear-entry PLSS door"), "start", "#7dd3fc", 8.5)}
-          ${txt(186, 72, t("40 кПа O₂ · LiOH · H₂O", "40 kPa O₂ · LiOH · H₂O"), "start", "#bae6fd", 8)}
-          ${txt(186, 88, t("Кираса из Al-сплава", "Aluminum hard torso"), "start", "#e2e8f0", 8)}
-          ${txt(170, 146, t("Вход за 3–5 мин без посторонней помощи · Автономность до 8 ч", "Self-donning rear hatch in 3–5 min · Up to 8 h autonomy"), "middle", "#94a3b8", 8.5)}
+          <rect x="64" y="54" width="14" height="24" rx="2" fill="rgba(34,211,238,0.32)" stroke="#22d3ee" stroke-width="1"/>
+          ${txt(61, 48, t("Пульт OLED", "OLED panel"), "end", "#67e8f9", 8)}
+          ${txt(106, 22, t("Золотой щиток", "24k Gold Visor"), "middle", "#fde68a", 8.2)}
+          ${txt(186, 56, t("Задний люк-ранец СЖО", "Rear-entry PLSS door"), "start", "#7dd3fc", 8.2)}
+          ${txt(186, 72, t("40 кПа O₂ · Вода · LiOH", "40 kPa O₂ · Water · LiOH"), "start", "#bae6fd", 8)}
+          ${txt(186, 88, t("Алюминиевая кираса", "Aluminum hard torso"), "start", "#e2e8f0", 8.2)}
+          ${txt(170, 146, t("Космонавт «входит» сзади за 3–5 мин · Автономность до 8 ч", "Self-donning rear hatch in 3–5 min · Up to 8 h autonomy"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "rf_navigation":
         body = `
           <path d="M62 82 Q76 48 90 82 T118 82 T146 82 T174 82" fill="none" stroke="#fbbf24" stroke-width="2.2"/>
-          <rect x="34" y="52" width="28" height="60" rx="3" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.2"/>
-          <path d="M188 54 A36 36 0 0 1 188 110 M208 42 A54 54 0 0 1 208 122 M228 30 A72 72 0 0 1 228 134" fill="none" stroke="#22d3ee" stroke-width="1.2" opacity="0.8"/>
+          <rect x="34" y="52" width="28" height="60" rx="3" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.2"/>
+          <path d="M188 54 A36 36 0 0 1 188 110 M208 42 A54 54 0 0 1 208 122 M228 30 A72 72 0 0 1 228 134" fill="none" stroke="#22d3ee" stroke-width="1.2" opacity="0.85"/>
           ${txt(48, 84, "RF", "middle", "#bae6fd", 9)}
-          ${txt(118, 42, t("Спиральный / дипольный излучатель", "Helical / Dipole element"), "middle", "#fde68a", 8.5)}
-          ${txt(268, 76, t("Круговая поляризация", "Circular polarization"), "middle", "#67e8f9", 8.5)}
+          ${txt(118, 42, t("Спиральный / дипольный излучатель", "Helical / Dipole element"), "middle", "#fde68a", 8.2)}
+          ${txt(268, 76, t("Круговая поляризация", "Circular polarization"), "middle", "#67e8f9", 8.2)}
           ${txt(268, 90, "L / VHF / 406 MHz", "middle", "#bae6fd", 8)}
-          ${txt(170, 148, t("Устойчивый приём без зависимости от вращения спутника", "Polarization-stable reception across orbital attitude"), "middle", "#94a3b8", 8.5)}
+          ${txt(170, 148, t("Устойчивый радиоприём при любом повороте антенны", "Orientation-independent radio reception across orbit"), "middle", "#94a3b8", 8.1)}
         `;
         break;
       case "grapple_fixture":
         body = `
-          <circle cx="122" cy="80" r="38" fill="rgba(148,163,184,0.15)" stroke="#cbd5e1" stroke-width="1.6"/>
-          <circle cx="122" cy="80" r="22" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="4 2"/>
+          <circle cx="122" cy="80" r="38" fill="rgba(148,163,184,0.16)" stroke="#cbd5e1" stroke-width="1.6"/>
+          <circle cx="122" cy="80" r="22" fill="rgba(56,189,248,0.20)" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="4 2"/>
           <circle cx="122" cy="80" r="7" fill="#fbbf24"/>
           <path d="M174 80 L236 80" stroke="#34d399" stroke-width="1.8" stroke-dasharray="4 2"/>
-          <rect x="236" y="60" width="44" height="40" rx="4" fill="rgba(52,211,153,0.18)" stroke="#34d399" stroke-width="1.2"/>
-          ${txt(122, 28, t("Ферромагнитная пластина", "Ferromagnetic target plate"), "middle", "#bae6fd", 8.5)}
-          ${txt(258, 83, t("Буксир", "Servicer"), "middle", "#6ee7b7", 8.5)}
-          ${txt(170, 146, t("Магнитный захват для безопасного сведения с орбиты", "Magnetic capture interface for end-of-life deorbiting"), "middle", "#94a3b8", 8.5)}
+          <rect x="236" y="60" width="44" height="40" rx="4" fill="rgba(52,211,153,0.20)" stroke="#34d399" stroke-width="1.2"/>
+          ${txt(122, 30, t("Ферромагнитная пластина", "Ferromagnetic target plate"), "middle", "#bae6fd", 8.2)}
+          ${txt(258, 83, t("Буксир", "Servicer"), "middle", "#6ee7b7", 8.2)}
+          ${txt(170, 148, t("Магнитная стыковка буксира для безопасного сведения с орбиты", "Magnetic capture target for active end-of-life deorbiting"), "middle", "#94a3b8", 8.1)}
         `;
         break;
-      default: // bus_structure
+      default:
         body = `
           <polygon points="82,42 186,42 204,64 204,108 186,124 82,124 64,108 64,64" fill="url(#goldFoil)" stroke="#fbbf24" stroke-width="1.4"/>
-          <rect x="92" y="54" width="84" height="58" rx="3" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.1"/>
+          <rect x="92" y="54" width="84" height="58" rx="3" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="1.1"/>
           <line x1="92" y1="83" x2="176" y2="83" stroke="rgba(56,189,248,0.45)" stroke-width="0.9"/>
           <line x1="134" y1="54" x2="134" y2="112" stroke="rgba(56,189,248,0.45)" stroke-width="0.9"/>
-          ${txt(134, 72, t("Бортовой компьютер", "OBC & Avionics"), "middle", "#bae6fd", 8)}
-          ${txt(134, 99, t("АКБ · Маховики", "Batteries · RWA"), "middle", "#bae6fd", 8)}
-          ${txt(222, 62, t("ЭВТИ (Каптон + Al)", "Gold Kapton MLI"), "start", "#fde68a", 8.5)}
-          ${txt(222, 82, t("Сотовый каркас", "Honeycomb frame"), "start", "#cbd5e1", 8.5)}
-          ${txt(222, 102, t("Стыковочный шпангоут", "Launch adapter ring"), "start", "#94a3b8", 8.5)}
-          ${txt(170, 148, t("Силовая несущая платформа + защита от термоударов ±130 °C", "Primary load-bearing bus + thermal protection across ±130 °C"), "middle", "#94a3b8", 8.5)}
+          ${txt(134, 72, t("Бортовой компьютер", "OBC & Avionics"), "middle", "#bae6fd", 7.8)}
+          ${txt(134, 99, t("Батареи · Маховики", "Batteries · Wheels"), "middle", "#bae6fd", 7.8)}
+          ${txt(218, 62, t("ЭВТИ (фольга-термос)", "Gold Kapton MLI"), "start", "#fde68a", 8.1)}
+          ${txt(218, 82, t("Сотовый каркас", "Honeycomb frame"), "start", "#cbd5e1", 8.1)}
+          ${txt(218, 102, t("Адаптер ракеты", "Launch adapter"), "start", "#94a3b8", 8.1)}
+          ${txt(170, 148, t("Силовой корпус + защита электроники от перепадов ±130 °C", "Load-bearing bus + thermal shielding across ±130 °C swings"), "middle", "#94a3b8", 8.1)}
         `;
         break;
     }
@@ -315,182 +316,204 @@
     return frameStart + body + frameEnd;
   }
 
-  // ===========================================================================
-  // COMPLETE ANATOMICAL DATABASE FOR ALL 16 SPACECRAFT PLATFORMS (131 PARTS!)
-  // ===========================================================================
   const P = (id, cat, nameRu, nameEn, shortRu, shortEn, matRu, matEn, specsRu, specsEn, descRu, descEn, schematic, sourceLabel, sourceUrl, extra = null) =>
     Object.assign({ id, cat, nameRu, nameEn, shortRu, shortEn, matRu, matEn, specsRu, specsEn, descRu, descEn, schematic, sourceLabel, sourceUrl }, extra || {});
 
+  // ===========================================================================
+  // MUSEUM-GRADE ANATOMICAL DATABASE — ALL 16 PLATFORMS (135 COMPONENTS)
+  // ===========================================================================
   const ANATOMY = {
     // -------------------------------------------------------------------------
-    // 1. INTERNATIONAL SPACE STATION (МКС / ISS) — 15 PARTS
+    // 1. INTERNATIONAL SPACE STATION (МКС / ISS) — 17 PARTS (ALL SHIPS SEPARATE!)
     // -------------------------------------------------------------------------
     iss: [
       P(1, "structure",
-        "ФГБ «Заря» и служебный модуль «Звезда»", "Zarya FGB & Zvezda Service Module",
-        "Основа РС МКС", "ROS Core",
-        "Алюминиево-магниевый сплав АМг6, противометеоритные экраны Уиппла, стеклотканевая ЭВТИ",
-        "AMg6 Al-Mg alloy pressure hull, Whipple micrometeoroid shields, fiberglass MLI",
-        [["Запуск", "1998 («Заря») / 2000 («Звезда»)"], ["Масса", "20.2 т + 20.3 т"], ["Двигатели коррекции", "2 × С5.80 (3 кН) на «Звезде»"]],
-        [["Launched", "1998 (Zarya) / 2000 (Zvezda)"], ["Mass", "20.2 t + 20.3 t"], ["Reboost engines", "2 × S5.80 (3 kN) on Zvezda"]],
-        "Историческое и динамическое сердце МКС. «Заря» стала первым модулем станции в ноябре 1998 года и служит топливным и грузовым складом. «Звезда» обеспечивает жилые каюты экипажа, систему жизнеобеспечения «Электрон-ВМ» и главные двигатели коррекции высоты орбиты всей станции.",
-        "The historical and propulsive backbone of the ISS. Zarya was the very first module launched in November 1998 and provides propellant storage. Zvezda houses crew quarters, the Elektron-VM oxygen generator, and the main reboost engines for orbit maintenance.",
-        "pressurized_module", "NASA ISS Reference Guide", "https://www.nasa.gov/international-space-station/"
+        "Российские модули «Заря» и «Звезда»", "Russian Core Modules: Zarya & Zvezda",
+        "Основа и дом экипажа", "Core & Living Quarters",
+        "Свариваемый алюминиево-магниевый сплав АМг6 (держит земное давление воздуха внутри), противометеоритные экраны Уиппла (двойная броня, испаряющая микрометеороиды при ударе) и экранно-вакуумная теплоизоляция (ЭВТИ — многослойное «космическое одеяло» из стеклоткани и металлизированной плёнки).",
+        "Weldable AMg6 aluminum-magnesium alloy (holds 1 atm cabin air), Whipple micrometeoroid shields (layered armor that vaporizes tiny impacts), and multi-layer insulation (MLI — space-grade thermal blankets).",
+        [["Запуск", "1998 («Заря») · 2000 («Звезда»)"], ["Масса модулей", "20,2 т + 20,3 т"], ["Двигатели подъёма орбиты", "2 × С5.80 (тяга по 3 кН)"]],
+        [["Launched", "1998 (Zarya) · 2000 (Zvezda)"], ["Module mass", "20.2 t + 20.3 t"], ["Orbit reboost engines", "2 × S5.80 (3 kN each)"]],
+        "Это историческое и техническое сердце Международной космической станции (МКС). Функционально-грузовой блок «Заря» стал самым первым модулем станции в ноябре 1998 года — сегодня в нём хранятся запасы топлива и грузов. Соседний служебный модуль «Звезда» — настоящий жилой дом космонавтов: внутри находятся две спальные каюты, обеденный стол, система получения кислорода из воды «Электрон-ВМ» и главные двигатели, поднимающие орбиту всей 450-тонной станции. На самой корме «Звезды» на небольшой мачте светится белый проблесковый маячок — кормовой навигационный огонь, который помогает приближающимся кораблям точно определять положение станции в тени Земли.",
+        "The historical and living core of the International Space Station. Zarya was the very first module launched in November 1998 and now stores propellant and supplies. Adjacent Zvezda serves as the Russian crew quarters with sleeping cabins, dining table, the Elektron-VM oxygen generator, and the main engines that boost the entire 450-ton station's orbit. On Zvezda's aft hull sits a white navigation strobe mounted on a short mast so approaching spacecraft can read the station's orientation in Earth's shadow.",
+        "pressurized_module", "NASA — International Space Station", "https://www.nasa.gov/international-space-station/"
       ),
       P(2, "science",
-        "МЛМ «Наука», УМ «Причал» и манипулятор ERA", "Nauka MLM, Prichal Node & ERA Arm",
-        "Лаборатория РС", "ROS Science Lab",
-        "Алюминиевый сплав АМг6, углепластиковые стрелы ERA (CFRP), титановые стыковочные шпангоуты",
-        "AMg6 aluminum hull, CFRP ERA manipulator booms, titanium docking collars",
-        [["Запуск", "июль / ноябрь 2021"], ["Гермообъём «Науки»", "70 м³"], ["Размах ERA", "11.3 м (нагрузка до 8 т)"]],
-        [["Launched", "July / Nov 2021"], ["Nauka volume", "70 m³"], ["ERA reach", "11.3 m (8 t payload)"]],
-        "Крупнейший научный модуль Российского сегмента с научной шлюзовой камерой и 11.3-метровым европейским «шагающим» роботом ERA, способным перехватывать грузы по внешней поверхности РС. Снизу пристыкован сферический 6-портовый узловой модуль «Причал».",
-        "The Russian Segment's flagship laboratory equipped with a science airlock and ESA's 11.3 m 'inchworm' European Robotic Arm (ERA) for external payload transfers. Below Nauka sits the 6-port spherical Prichal docking node.",
-        "pressurized_module", "ESA ERA & Roscosmos", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/European_Robotic_Arm"
+        "Лаборатория «Наука», узел «Причал» и робот ERA", "Nauka Lab, Prichal Node & ERA Robotic Arm",
+        "Российская наука", "Russian Science Lab",
+        "Герметичный корпус из алюминиевого сплава АМг6, титановые стыковочные кольца повышенной прочности и углепластиковые стрелы робота ERA (лёгкий композит из углеродного волокна, который почти не деформируется от жары и мороза).",
+        "AMg6 aluminum pressure hull, high-strength titanium docking collars, and carbon-fiber reinforced polymer (CFRP) booms for the European Robotic Arm.",
+        [["Прибытие на МКС", "июль и ноябрь 2021 года"], ["Внутренний объём «Науки»", "70 м³ (как 2-комнатная квартира)"], ["Длина робота ERA", "11,3 м (переносит до 8 тонн)"]],
+        [["Arrived at ISS", "July & November 2021"], ["Nauka volume", "70 m³ (size of an apartment)"], ["ERA arm reach", "11.3 m (8-ton capacity)"]],
+        "Многоцелевой лабораторный модуль (МЛМ) «Наука» — главная научная площадка Российского сегмента. Внутри расположены рабочие места для экспериментов по биологии, материаловедению и медицине, третья спальная каюта и собственная научная шлюзовая камера. Снаружи по корпусу «Науки» «перешагивает» 11-метровый европейский робот-манипулятор ERA: он переносит оборудование, освобождая космонавтов от части тяжёлой работы в открытом космосе. К нижнему торцу «Науки» пристыкован шарообразный 6-портовый узел «Причал», к которому могут одновременно швартоваться корабли «Союз» и «Прогресс».",
+        "The Nauka Multipurpose Laboratory Module is the Russian Segment's flagship research facility, providing 70 m³ of workspace for biology and materials experiments, a crew cabin, and a dedicated science airlock. Mounted on its exterior is the 11.3-meter European Robotic Arm (ERA), which walks end-over-end to relocate payloads without requiring a spacewalk. At Nauka's bottom port sits the spherical 6-port Prichal docking node.",
+        "pressurized_module", "Wikipedia — European Robotic Arm", "https://en.wikipedia.org/wiki/European_Robotic_Arm"
       ),
       P(3, "vehicle",
-        "Корабли «Союз МС», «Прогресс МС», МИМ «Рассвет» и «Поиск»", "Soyuz MS, Progress MS, Rassvet & Poisk",
-        "Флот доставки", "Crew & Cargo Fleet",
-        "Алюминиевый сплав АМг6, зелёно-оливковая ЭВТИ, абляционный теплозащитный щит (фенолформальдегидный композит)",
-        "AMg6 aluminum alloy, olive-green MLI blankets, phenolic ablative heat shield",
-        [["Экипаж «Союз МС»", "3 космонавта"], ["Груз «Прогресс МС»", "до 2 500 кг"], ["Шлюз ВКД", "МИМ-2 «Поиск»"]],
-        [["Soyuz MS crew", "3 cosmonauts"], ["Progress MS cargo", "up to 2,500 kg"], ["EVA airlock", "Poisk (MRM-2)"]],
-        "Российские транспортные корабли и стыковочные модули. «Союз МС» работает как спасательная шлюпка экипажа с 1967 года (в модернизированной версии МС), а грузовики «Прогресс МС» привозят топливо, воду, кислород и выполняют подъёмы орбиты станции. Из «Поиска» космонавты выходят в открытый космос в «Орланах».",
-        "Russian visiting fleet and mini-research docking modules. Soyuz MS serves as crew transport and lifeboat, while Progress MS delivers propellant, water, oxygen and performs orbital reboosts. Cosmonauts conduct Russian spacewalks out of the Poisk airlock.",
-        "pressurized_module", "Roscosmos / NASA", "https://www.nasa.gov/mission/station/structure-elements/"
+        "Пилотируемые корабли «Союз МС» (2 шт.)", "Soyuz MS Crewed Spacecraft (2 Docked)",
+        "Корабли экипажа", "Crew Transport",
+        "Алюминиевый сплав АМг6, оливково-зелёная экранно-вакуумная теплоизоляция (ЭВТИ — многослойная термозащитная ткань) и жаропрочный абляционный щит на днище спускаемого аппарата, который постепенно выгорает при входе в атмосферу на 1 600 °C, унося жар от экипажа.",
+        "AMg6 aluminum structure, olive-green thermal MLI blankets, and an ablative heat shield beneath the descent capsule that chars away at 1,600 °C during re-entry to protect the crew.",
+        [["Экипаж одного корабля", "3 космонавта / астронавта"], ["Масса корабля", "~7,2 тонны"], ["Где пристыкованы", "Снизу у «Рассвета» и «Причала»"]],
+        [["Crew capacity", "3 cosmonauts / astronauts"], ["Spacecraft mass", "~7.2 metric tons"], ["Docked ports", "Nadir of Rassvet & Prichal"]],
+        "Самый надёжный пилотируемый корабль в истории мировой космонавтики, летающий в глубоко модернизированном виде (версия «МС» — «Модернизированные Системы») со времён Королёва. На модели видны два пристыкованных снизу «Союза МС» с характерным круглым бытовым отсеком, колоколообразной капсулой возврата и двумя узкими солнечными крыльями. Пока экипаж работает на МКС, «Союзы» круглосуточно дежурят в роли «спасательных шлюпок» — в случае аварии они способны вернуть космонавтов на Землю за три с половиной часа.",
+        "One of the most reliable crewed vehicles in spaceflight history. Two Soyuz MS spacecraft are visible docked beneath the Russian Segment, each built from three distinct sections: a spherical orbital module, a bell-shaped re-entry capsule, and an instrument module with twin solar wings. While crews live aboard the ISS, docked Soyuz vehicles serve as 24/7 emergency lifeboats.",
+        "pressurized_module", "Wikipedia — Soyuz MS", "https://en.wikipedia.org/wiki/Soyuz_MS"
       ),
       P(4, "structure",
-        "Узел Unity (Node 1), шлюз Quest и ферма Z1", "Unity Node 1, Quest Airlock & Z1 Truss",
-        "Соединительный узел", "Connecting Node",
-        "Алюминиевый сплав 2219-T851, кевларово-некстеловые слои противометеоритной защиты",
-        "2219-T851 aluminum alloy hull, Kevlar/Nextel stuffed Whipple shielding",
-        [["Порты стыковки", "6 × CBM (Unity)"], ["Шлюз Quest", "Выход в скафандрах EMU"], ["Запуск Unity", "декабрь 1998"]],
-        [["Berthing ports", "6 × CBM (Unity)"], ["Quest airlock", "USOS EMU spacewalks"], ["Unity launch", "Dec 1998"]],
-        "Первый американский модуль станции, соединяющий Российский и Американский сегменты через переходник PMA-1. Сбоку к нему пристыкован главный шлюзовой модуль Quest с баллонами высокого давления O₂/N₂, а сверху — решётчатая ферма Z1 с 4 силовыми гиродинами (CMG) безтопливной ориентации.",
-        "The first US-built ISS module, joining the Russian and US segments via PMA-1. Quest is the primary USOS spacewalk airlock flanked by high-pressure O₂/N₂ tanks, while the Z1 truss above houses four Control Moment Gyroscopes (CMGs) for propellantless attitude control.",
-        "pressurized_module", "NASA ISS Elements", "https://www.nasa.gov/mission/station/structure-elements/"
+        "Соединительный узел Unity, шлюз Quest и ферма Z1", "Unity Node 1, Quest Airlock & Z1 Truss",
+        "Перекрёсток и шлюз", "Hub & Spacewalk Lock",
+        "Алюминиевый сплав 2219 (аэрокосмический стандарт NASA для герметичных отсеков), комбинированные противометеоритные маты из кевлара и керамической ткани Nextel, титановые стыковочные шпангоуты.",
+        "2219 aerospace aluminum alloy, Kevlar and Nextel ceramic-fabric micrometeoroid blankets, and precision titanium berthing rings.",
+        [["Стыковочные порты Unity", "6 широких люков (1,27 × 1,27 м)"], ["Назначение Quest", "Выходы в открытый космос (США)"], ["Ферма Z1 сверху", "4 гиродина + антенна Ku-связи"]],
+        [["Unity ports", "6 wide Common Berthing ports"], ["Quest airlock", "USOS EVA spacewalk chamber"], ["Top Z1 truss", "4 gyroscopes + Ku-band dish"]],
+        "Unity («Единство») — первый американский модуль станции, запущенный в декабре 1998 года. Он работает как главный коридор-перекрёсток, соединяющий Российский сегмент (через чёрный угловой переходник PMA-1) с американскими, европейскими и японскими лабораториями. Слева к нему пристыкован шлюзовой отсек Quest с круглыми баллонами кислорода и азота — именно из него астронавты выходят в открытый космос. Сверху возвышается решётчатая башня Z1 с тарелкой высокоскоростной связи и четырьмя массивными гиродинами — вращающимися маховиками, которые поворачивают всю МКС без единой капли ракетного топлива!",
+        "Unity was the very first US-built ISS module, acting as the central hallway linking the Russian Segment to the US, European, and Japanese labs. Attached to its port side is the Quest airlock used for US spacewalks. Rising above Unity is the Z1 truss holding a high-speed Ku-band dish and four massive Control Moment Gyroscopes that steer the entire station using electricity instead of rocket fuel.",
+        "pressurized_module", "Wikipedia — Unity (ISS module)", "https://en.wikipedia.org/wiki/Unity_(ISS_module)"
       ),
       P(5, "structure",
-        "Модуль Tranquility, обзорный купол Cupola, BEAM и Bishop", "Tranquility, Cupola, BEAM & Bishop",
-        "Обзор и СЖО", "Cupola & Life Support",
-        "Алюминиевый сплав 2219, 4-слойный плавленый кварц иллюминаторов Cupola, слои Vectran/Kevlar в надувном BEAM",
-        "2219 aluminum, 4-pane fused silica Cupola windows, Vectran/Kevlar inflatable BEAM shell",
-        [["Окна Cupola", "7 (центральное Ø 80 см)"], ["BEAM", "Надувной модуль Bigelow (16 м³)"], ["Bishop", "Первый коммерческий шлюз"]],
-        [["Cupola windows", "7 (80 cm zenith pane)"], ["BEAM", "Expandable module (16 m³)"], ["Bishop", "First commercial airlock"]],
-        "Модуль жизнеобеспечения с системой регенерации воды и кислорода. На его надирной грани установлен легендарный 7-оконный купол Cupola, откуда астронавты управляют рукой Canadarm2 и фотографируют Землю. На корме закреплён экспериментальный надувной модуль BEAM и коммерческий шлюз Bishop.",
-        "Houses environmental control and water-recovery racks. Mounted nadir is the iconic 7-window Cupola observatory for Canadarm2 robotics and Earth photography, joined by the expandable Vectran BEAM module and Nanoracks Bishop commercial airlock.",
-        "pressurized_module", "ESA Cupola / NASA", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Cupola"
+        "Модуль Tranquility, стеклянный купол Cupola, BEAM и Bishop", "Tranquility, Glass Cupola, BEAM & Bishop",
+        "Обзорный купол и СЖО", "Glass Cupola & Life Support",
+        "Алюминиевый корпус 2219; в куполе Cupola — 7 четырёхслойных стёкол из сверхчистого плавленого кварца (выдерживают перепад температур и удары песчинок на скорости 10 км/с); в надувном модуле BEAM — многослойная прочнейшая ткань Vectran и кевлар.",
+        "2219 aluminum hull; four-pane fused-silica glass windows in Cupola (engineered to survive 10 km/s micrometeoroid strikes); Vectran/Kevlar woven shell on the expandable BEAM module.",
+        [["Стёкла купола Cupola", "7 окон (центральное Ø 80 см!)"], ["Надувной модуль BEAM", "Увеличился в 4,5 раза после надува"], ["Шлюз Bishop", "Коммерческий грузовой шлюз (2020)"]],
+        [["Cupola windows", "7 panes (80 cm center dome!)"], ["BEAM module", "Expanded 4.5× after inflation"], ["Bishop airlock", "First commercial airlock (2020)"]],
+        "В модуле Tranquility («Спокойствие») скрыты «лёгкие и почки» станции: установки очистки воздуха от углекислого газа, система переработки влаги в чистейшую питьевую воду и спортивные тренажёры экипажа. Снизу, лицом к Земле, пристроен знаменитый 7-оконный стеклянный купол Cupola — любимое место всех космонавтов и астронавтов. Сквозь его прозрачные кварцевые стёкла открывается панорама планеты и видна станция целиком: отсюда экипаж вручную управляет 17-метровым роботом-манипулятором Canadarm2 и делает легендарные снимки Земли. Рядом пристыкованы бежевый надувной модуль BEAM (проверка технологий для будущих лунных баз) и куполообразный коммерческий шлюз Bishop для вывода грузов в вакуум.",
+        "Tranquility houses the station's environmental life-support racks — scrubbing CO₂, recycling water, and hosting crew exercise machines. Pointing straight down toward Earth is the iconic 7-window transparent glass Cupola: from inside this fused-silica dome, astronauts directly pilot the 17-meter Canadarm2 robotic arm and capture breathtaking views of Earth. Attached nearby are the tan expandable BEAM test habitat and the Bishop commercial payload airlock.",
+        "pressurized_module", "ESA — Cupola Observation Module", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Cupola"
       ),
       P(6, "science",
         "Лаборатории Destiny, Harmony, Columbus и площадка Bartolomeo", "Destiny, Harmony, Columbus & Bartolomeo",
         "Главные лаборатории", "Core Science Labs",
-        "Алюминиевый сплав Al-2219, многослойные экраны Уиппла, внешняя алюминиевая ферма Bartolomeo (Airbus)",
-        "Al-2219 pressure hulls, multi-wall Whipple shields, Airbus Bartolomeo external aluminum deck",
-        [["Стойки ISPR", "24 (Destiny) + 10 (Columbus)"], ["Bartolomeo", "12 внешних слотов (с 2020)"], ["Оператор Columbus", "Европейское КА (ESA)"]],
-        [["ISPR racks", "24 (Destiny) + 10 (Columbus)"], ["Bartolomeo", "12 external slots (2020)"], ["Columbus operator", "European Space Agency"]],
-        "Научное ядро американского и европейского сегментов. Destiny — главная лаборатория США (биотехнологии, горение, материалы). Harmony распределяет энергию и данные к лабораториям и стыковочным адаптерам IDA. На передней стенке европейского модуля Columbus закреплена коммерческая открытая платформа Bartolomeo.",
-        "Core US and European research hub. Destiny hosts microgravity physics and biotechnology racks; Harmony routes power/data to partner labs and IDA crew ports; ESA's Columbus laboratory carries the external commercial Bartolomeo payload porch on its forward face.",
-        "pressurized_module", "ESA Columbus & Bartolomeo", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Columbus_laboratory"
+        "Герметичные алюминиевые цилиндры (сплав 2219) с внешними противометеоритными панелями, золотистыми поручнями для рук космонавтов и алюминиевой открытой платформой Bartolomeo (Airbus).",
+        "2219 aluminum pressure hulls with Whipple micrometeoroid cladding, gold anodized spacewalk handrails, and the aluminum Airbus Bartolomeo external payload deck.",
+        [["Научные стойки", "24 в Destiny + 10 в Columbus"], ["Площадка Bartolomeo", "12 мест снаружи в вакууме (с 2020)"], ["Зелёный огонь справа", "Навигационный огонь правого борта"]],
+        [["Science racks", "24 in Destiny + 10 in Columbus"], ["Bartolomeo porch", "12 external vacuum slots (2020)"], ["Green strobe light", "Starboard navigation beacon"]],
+        "Научный «проспект» передней части МКС. Американская лаборатория Destiny («Судьба») — главный исследовательский зал США, где выращивают белковые кристаллы, изучают горение в невесомости и поведение клеток человека. Дальше идёт распределительный узел Harmony («Гармония»), подающий электричество, охлаждение и связь соседним модулям. Справа к нему пристыкована европейская лаборатория Columbus (Европейское космическое агентство, ESA) с внешней открытой платформой Bartolomeo для коммерческих приборов. На верхней стенке Columbus на тонкой титановой мачте мигает зелёный навигационный огонь — точно так же, как на правом крыле самолёта или правом борту корабля, чтобы в темноте было сразу понятно, где у станции правый борт.",
+        "The primary scientific avenue of the forward ISS. NASA's Destiny lab hosts microgravity racks for medicine, combustion, and materials research; Harmony routes power and cooling to partner labs and docking ports; ESA's Columbus lab extends starboard with the external commercial Bartolomeo payload porch. Mounted on a short titanium mast atop Columbus is the station's green navigation strobe — following maritime and aviation convention so visiting ships immediately recognize the starboard side in darkness.",
+        "pressurized_module", "ESA — Columbus Laboratory", "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/International_Space_Station/Columbus_laboratory"
       ),
       P(7, "science",
-        "Японский модуль Kibo (JEM) и внешняя палуба EF", "Japanese Kibo Module (JEM) & Exposed Facility",
-        "Японская лаборатория", "JAXA Lab & Porch",
-        "Алюминиевый сплав 2219, белая терморегулирующая эмаль, вакуумный научный шлюз и манипулятор JEMRMS",
-        "2219 aluminum hull, thermal white coating, scientific airlock & JEMRMS robotic arm",
-        [["Длина Kibo", "11.2 м (крупнейший модуль)"], ["Палуба EF", "10 открытых экспериментальных мест"], ["Оператор", "JAXA (Япония)"]],
-        [["Kibo length", "11.2 m (largest ISS module)"], ["Exposed Facility", "10 vacuum payload slots"], ["Operator", "JAXA (Japan)"]],
-        "Самый просторный герметичный модуль МКС. Уникальная особенность Kibo — собственный научный шлюз, собственный 10-метровый робот-манипулятор и открытая «веранда» Exposed Facility, позволяющая выставлять приборы прямо в космический вакуум и запускать кубсаты без выхода астронавтов в скафандрах.",
-        "The largest pressurized module on the ISS. Kibo features its own scientific airlock, dedicated 10 m robotic arm, and the open-vacuum Exposed Facility ('space porch') for external instruments and CubeSat deployment without requiring a spacewalk.",
-        "pressurized_module", "JAXA Kibo Handbook", "https://humans-in-space.jaxa.jp/en/kibo/"
+        "Японская лаборатория Kibo и открытая палуба EF", "Japanese Kibo Lab & Exposed Facility",
+        "Японская лаборатория", "Japanese Lab & Porch",
+        "Герметичный алюминиевый цилиндр (сплав 2219), белая терморегулирующая эмаль, отражающая солнечный нагрев, и открытая титаново-алюминиевая ферма-терраса для приборов в открытом космосе.",
+        "2219 aluminum pressure cylinder, solar-reflective white thermal paint, and an external titanium-aluminum payload porch exposed to space vacuum.",
+        [["Длина Kibo", "11,2 м (крупнейший модуль МКС!)"], ["Открытая палуба EF", "10 мест для приборов в вакууме"], ["Красный огонь слева", "Навигационный огонь левого борта"]],
+        [["Kibo length", "11.2 m (largest ISS module!)"], ["Exposed Facility", "10 vacuum experiment slots"], ["Red strobe light", "Port-side navigation beacon"]],
+        "Kibo («Надежда») — вклад Японского агентства аэрокосмических исследований (JAXA) и самый просторный герметичный зал всей станции. Сверху к нему пристыкован складской цилиндр с припасами, а с левого торца выступает уникальная «космическая веранда» (Exposed Facility): через встроенный мини-шлюз и собственный робот-манипулятор астронавты выставляют научные приборы прямо в вакуум и запускают крошечные спутники-кубсаты, даже не надевая скафандры! На верхней мачте Kibo светится красный проблесковый маячок — бортовой навигационный огонь левого борта станции (в паре с зелёным огнём справа на Columbus).",
+        "Built by Japan's space agency (JAXA), Kibo ('Hope') is the single largest pressurized room on the ISS. Topped by a vertical logistics bay, Kibo extends into an open-vacuum 'space porch' (Exposed Facility) served by its own airlock and robotic arm so experiments and CubeSats can be deployed without spacewalks. Atop Kibo's mast flashes the red port-side navigation strobe, pairing with Columbus's green starboard light.",
+        "pressurized_module", "JAXA — Kibo Japanese Experiment Module", "https://humans-in-space.jaxa.jp/en/kibo/"
       ),
       P(8, "vehicle",
-        "Корабли SpaceX Crew Dragon и Northrop Cygnus", "SpaceX Crew Dragon & Northrop Cygnus",
-        "Корабли США", "US Visiting Fleet",
-        "Композитный корпус с теплозащитой PICA-X (Dragon), алюминиевый гермомодуль Thales Alenia Space (Cygnus)",
-        "Composite hull with PICA-X heat shield (Dragon); Thales Alenia aluminum cargo hull (Cygnus)",
-        [["Экипаж Dragon", "4 астронавта (стыковка IDA)"], ["Груз Cygnus", "до 3 750 кг (захват Canadarm2)"], ["Солн. батареи Cygnus", "2 круглых крыла UltraFlex"]],
-        [["Dragon crew", "4 astronauts (IDA docking)"], ["Cygnus cargo", "up to 3,750 kg (Canadarm2 berth)"], ["Cygnus arrays", "2 circular UltraFlex fans"]],
-        "Американские коммерческие корабли снабжения и ротации экипажей. Crew Dragon автономно стыкуется к адаптеру IDA-2 на модуле Harmony, а грузовой Cygnus с характерными веерными солнечными батареями UltraFlex перехватывается в полёте рукой Canadarm2 и пристыковывается к модулю Unity.",
-        "US commercial crew and cargo fleet. Crew Dragon autonomously docks to Harmony's IDA-2 port, while Northrop Grumman's Cygnus — recognizable by its circular UltraFlex solar fans — is grappled in free flight by Canadarm2 and berthed to Unity.",
-        "pressurized_module", "NASA Commercial Crew & CRS", "https://www.nasa.gov/humans-in-space/commercial-space/commercial-crew-program/"
+        "Пилотируемый корабль SpaceX Crew Dragon", "SpaceX Crew Dragon Crewed Spacecraft",
+        "Пассажирский корабль США", "US Crew Spacecraft",
+        "Углепластиковый и алюминиево-литиевый корпус капсулы, теплозащитный экран PICA-X (сверхлёгкий углеродный композит, выдерживающий жар возвращения в атмосферу) и негерметичный цилиндрический багажник с наклеенными с одной стороны солнечными элементами.",
+        "CFRP and Al-Li capsule structure, PICA-X carbon-phenolic heat shield for atmospheric re-entry, and an unpressurized rear trunk coated on one half with solar cells.",
+        [["Экипаж", "4 астронавта (до 7 в проекте)"], ["Точка стыковки", "Передний нос модуля Harmony"], ["Особенность", "Многоразовая капсула, автоматическая стыковка"]],
+        [["Crew capacity", "4 astronauts (regular flights)"], ["Docking port", "Forward nose of Harmony"], ["Highlight", "Reusable capsule, fully autonomous docking"]],
+        "Современный многоразовый пилотируемый корабль компании SpaceX, который с 2020 года доставляет международные экипажи на МКС с космодрома во Флориде. На модели он пристыкован прямо к переднему носовому адаптеру модуля Harmony. Белая конусная капсула вмещает четырёх астронавтов и управляется через сенсорные экраны, а за ней закреплён белый цилиндрический «багажник» — на половине его внешней стенки наклеены солнечные батареи (вместо хрупких раскладных крыльев), а внутри перевозятся крупные внешние приборы.",
+        "SpaceX's reusable crew spacecraft carrying international astronauts to the ISS since 2020. Docked directly at Harmony's forward nose adapter, the white conical capsule seats four astronauts with touchscreen flight decks, backed by a cylindrical unpressurized trunk whose outer skin carries bonded solar cells instead of folding wings.",
+        "pressurized_module", "Wikipedia — SpaceX Dragon 2", "https://en.wikipedia.org/wiki/Dragon_2"
       ),
       P(9, "structure",
-        "109-метровая ферма ITS и поворотные шарниры SARJ", "109 m Integrated Truss (ITS) & SARJ",
-        "Силовой хребет", "Structural Backbone",
-        "Высокопрочные алюминиевые сплавы 7075-T73 и 2219, подшипники из нитрированной стали (SARJ Ø 3.2 м)",
-        "7075-T73 & 2219 aluminum lattice truss, nitrided steel SARJ 3.2 m rotary bearing rings",
-        [["Длина фермы", "108.5 м (S6–S0–P6)"], ["Диаметр SARJ", "3.2 м (вращение 360°)"], ["Функция", "Питание, охлаждение, рельсы"]],
-        [["Truss span", "108.5 m (S6–S0–P6)"], ["SARJ diameter", "3.2 m (360° alpha tracking)"], ["Role", "Power, thermal & mobile rail"]],
-        "Открытая решётчатая балка длиной больше футбольного поля — главный силовой скелет МКС. На ней закреплены солнечные крылья, радиаторы, научные приборы и рельсы мобильной тележки Canadarm2. Два 3-метровых кольца SARJ непрерывно поворачивают внешние фермы за Солнцем на каждом витке.",
-        "An open-lattice girder longer than a football field forming the ISS structural spine. It mounts all solar wings, thermal radiators, external science platforms, and the Mobile Transporter rail. Two 3.2 m SARJ rotary joints continuously track the Sun every orbit.",
-        "bus_structure", "NASA ITS Truss Overview", "https://www.nasa.gov/mission/station/structure-elements/"
+        "109-метровая силовая ферма ITS и поворотные кольца SARJ", "109 m Integrated Truss (ITS) & SARJ Rotary Joints",
+        "Силовой хребет МКС", "Station Backbone",
+        "Открытая ажурная конструкция из высокопрочных авиационных алюминиевых сплавов 7075 и 2219; два 3,2-метровых поворотных кольца SARJ выполнены из закалённой нитрированной стали.",
+        "Open-lattice 7075 & 2219 aerospace aluminum girder; twin 3.2-meter SARJ rotary bearing rings crafted from hardened nitrided steel.",
+        [["Полная длина фермы", "108,5 метра (больше футбольного поля!)"], ["Диаметр колец SARJ", "3,2 метра (полный оборот 360°)"], ["Что на ней висит", "Батареи, радиаторы, приборы, рельсы"]],
+        [["Total length", "108.5 meters (longer than a football field!)"], ["SARJ ring diameter", "3.2 meters (360° Sun tracking)"], ["Supports", "Solar wings, radiators, science & rail"]],
+        "Главный «позвоночник» станции длиной 109 метров, тянущийся поперёк всех жилых модулей. На этой решётчатой балке проложены километры силовых кабелей и труб охлаждения, уложены рельсы для тележки робота Canadarm2 и закреплены все гигантские солнечные крылья и радиаторы. Два массивных кольца SARJ (Solar Alpha Rotary Joints) работают как гигантские подшипники — они плавно вращают оба внешних плеча фермы за Солнцем на каждом 92-минутном витке вокруг Земли.",
+        "The 109-meter structural spine crossing perpendicular to the pressurized modules. This open-lattice girder carries kilometers of power cables, ammonia cooling pipes, the mobile rail for Canadarm2, and all main solar wings and radiators. Two giant 3.2-meter SARJ rotary bearing rings smoothly rotate the outer truss segments to follow the Sun on every 92-minute orbit.",
+        "bus_structure", "Wikipedia — Integrated Truss Structure", "https://en.wikipedia.org/wiki/Integrated_Truss_Structure"
       ),
       P(10, "robotics",
-        "Робот-манипулятор Canadarm2 (SSRMS)", "Canadarm2 Robotic Arm (SSRMS)",
-        "Робот-манипулятор", "Robotic Arm",
-        "19-слойный углепластик (CFRP), титановые шарниры, симметричные захваты LEE с тросовой петлёй",
-        "19-ply carbon-fiber composite booms, titanium joints, symmetric snare-cable LEE end effectors",
-        [["Длина", "17.6 м (7 степеней свободы)"], ["Грузоподъёмность", "до 116 000 кг"], ["Производитель", "MDA / Канадское КА (CSA)"]],
-        [["Length", "17.6 m (7 degrees of freedom)"], ["Max payload", "116,000 kg (orbiting mass)"], ["Builder", "MDA / Canadian Space Agency"]],
-        "Главный сборочный кран станции. Благодаря симметричным захватам LEE на обоих концах Canadarm2 умеет «перешагивать» по разъёмам PDGF по всей станции и перемещаться по рельсам вдоль 109-метровой фермы, перехватывая грузовые корабли и перемещая астронавтов во время ВКД.",
-        "The station's primary robotic crane. Symmetric Latching End Effectors (LEE) at both ends allow Canadarm2 to 'inchworm' across station grapple fixtures and ride the Mobile Transporter along the truss to capture visiting spacecraft and move spacewalkers.",
-        "robotic_arm", "CSA Canadarm2 Specs", "https://www.asc-csa.gc.ca/eng/iss/canadarm2/"
+        "Робот-манипулятор Canadarm2", "Canadarm2 Robotic Arm",
+        "17-метровый робот-кран", "17 m Robotic Crane",
+        "19-слойный углепластик (CFRP — сверхлёгкий и жёсткий композит из углеродных нитей), титановые шарниры с электромоторами и два симметричных захвата с петлями из стальных тросов.",
+        "19-ply carbon-fiber composite booms, motorized titanium joints, and dual symmetric cable-snare Latching End Effectors.",
+        [["Длина руки", "17,6 метра (7 подвижных суставов)"], ["Грузоподъёмность", "до 116 тонн в невесомости"], ["Создатель", "Канадское космическое агентство (CSA)"]],
+        [["Arm length", "17.6 meters (7 motorized joints)"], ["Payload capacity", "up to 116 tons in zero-G"], ["Builder", "Canadian Space Agency / MDA"]],
+        "Главный сборочный кран и «рабочие руки» МКС. У Canadarm2 нет жёстко прикрученного основания: на обоих концах стоят одинаковые умные захваты. Благодаря этому рука умеет «перешагивать» по станции, словно гигантская гусеница, цепляясь за специальные разъёмы питания на разных модулях, а также ездить на тележке по рельсам 109-метровой фермы. Астронавты управляют ею из стеклянного купола Cupola, чтобы ловить в свободном полёте грузовые корабли Cygnus и переносить космонавтов во время выходов в открытый космос (внекорабельной деятельности — ВКД).",
+        "The ISS's flagship robotic crane. Equipped with identical motorized grapple hands at both ends, Canadarm2 walks end-over-end like a giant inchworm across power-data fixtures and rides rails along the 109-meter truss. Piloted from the glass Cupola, it catches free-flying Cygnus cargo ships in space and positions spacewalkers during extravehicular activity (EVA).",
+        "robotic_arm", "CSA — Canadarm2 Official Guide", "https://www.asc-csa.gc.ca/eng/iss/canadarm2/"
       ),
       P(11, "power",
-        "8 основных солнечных крыльев SAW (золотистый каптон)", "8 Main Solar Array Wings (SAW)",
-        "Солнечные крылья", "Main Solar Wings",
-        "Монокристаллический кремний (32 800 ячеек на крыло), гибкая полиимидная подложка Kapton, медные шины",
-        "Monocrystalline silicon (32,800 cells/wing), flexible gold Kapton polyimide blanket, copper busbars",
-        [["Размер 1 крыла", "35 × 11.6 м (2 полотна)"], ["Общая площадь", "~2 500 м²"], ["Выходное напряжение", "160 В постоянного тока"]],
-        [["Single wing size", "35 × 11.6 m (twin blankets)"], ["Total area", "~2,500 m²"], ["Bus voltage", "160 V DC primary bus"]],
-        "Характерные золотисто-янтарные «паруса» МКС. Каждое из 8 крыльев состоит из двух гибких полотен, натянутых с помощью центральной выдвижной мачты. Золотистый оттенок придают полиимидная плёнка каптон и медные межсоединения, отражающие солнечный свет.",
-        "The iconic golden-amber wings of the ISS. Each of the 8 wings deploys two flexible blankets tensioned by a central lattice mast. Their warm golden color comes from Kapton polyimide backing and exposed copper interconnects.",
-        "solar_wing", "NASA ISS Solar Arrays", "https://www.nasa.gov/mission_pages/station/structure/elements/solar_arrays-about.html"
+        "8 основных солнечных крыльев SAW", "8 Main Golden Solar Array Wings (SAW)",
+        "Основные батареи МКС", "Main Solar Wings",
+        "Монокристаллические кремниевые фотоэлементы (32 800 штук в каждом крыле), наклеенные на гибкую золотистую полиимидную плёнку каптон (выдерживает от −260 до +400 °C) с медными токопроводящими дорожками.",
+        "Monocrystalline silicon cells (32,800 per wing) bonded onto flexible amber Kapton polyimide blankets (rated −260 °C to +400 °C) with copper electrical traces.",
+        [["Размер 1 крыла", "35 × 11,6 метра (2 гибких полотна)"], ["Суммарная площадь", "~2 500 м² (почти полгектара!)"], ["Напряжение бортсети", "160 В постоянного тока"]],
+        [["One wing size", "35 × 11.6 meters (twin blankets)"], ["Total area", "~2,500 m² (over half an acre!)"], ["Primary voltage", "160 V DC power bus"]],
+        "Знаменитые золотисто-медные «крылья» МКС, которые делают станцию одним из самых ярких объектов на ночном небе Земли. Каждое крыло состоит из двух тончайших гибких полотен, натянутых вдоль центральной выдвижной мачты. Их характерный тёплый янтарный цвет — это не золото, а полиимидная плёнка каптон и медные печатные дорожки, соединяющие десятки тысяч кремниевых солнечных ячеек.",
+        "The signature golden-amber wings that make the ISS one of the brightest objects crossing our night sky. Each wing stretches two flexible blankets along a central lattice mast. Their warm golden glow comes from Kapton polyimide film and copper interconnects linking tens of thousands of silicon solar cells.",
+        "solar_wing", "NASA — International Space Station", "https://www.nasa.gov/international-space-station/"
       ),
       P(12, "power",
-        "6 рулонных солнечных батарей iROSA (модернизация 2021–2023)", "6 Roll-Out Solar Arrays (iROSA)",
-        "Новые батареи iROSA", "Roll-Out Solar",
-        "Трёхкаскадные ячейки GaAs (КПД ~30%), гибкие углепластиковые пружинные направляющие (Redwire / Boeing)",
-        "Triple-junction GaAs cells (~30% eff.), coiled CFRP slit-tube deployment booms (Redwire / Boeing)",
-        [["Размер 1 iROSA", "18.2 × 6 м"], ["Мощность 1 крыла", "> 20 кВт"], ["Прирост энергии МКС", "+30% (свыше 215 кВт)"]],
-        [["Single iROSA size", "18.2 × 6 m"], ["Power per wing", "> 20 kW"], ["ISS power boost", "+30% (> 215 kW total)"]],
-        "Современные рулонные солнечные батареи, установленные поверх старых деградировавших крыльев SAW во время выходов в открытый космос. iROSA разворачиваются как рулонный коврик за счёт упругой энергии углепластиковых штанг без тяжёлых электромоторов, компенсируя 20-летний износ старых панелей.",
-        "Modern roll-out solar arrays bolted at an angle in front of aging SAW wings during spacewalks. Using stored elastic energy in slit-tube CFRP booms instead of heavy motors, iROSA's high-efficiency triple-junction cells restore and boost station power by ~30%.",
-        "solar_wing", "NASA iROSA Upgrade", "https://www.nasa.gov/image-article/new-solar-arrays-to-power-nasas-international-space-station-research/"
+        "6 новых рулонных солнечных батарей iROSA", "6 Roll-Out Solar Arrays (iROSA)",
+        "Новые рулонные СБ", "Roll-Out Solar",
+        "Современные трёхкаскадные фотоэлементы на основе арсенида галлия (GaAs, КПД ~30% — вдвое выше старого кремния) и упругие углепластиковые пружинные направляющие.",
+        "Modern triple-junction gallium arsenide (GaAs, ~30% efficiency) cells unrolled by elastic coiled carbon-fiber composite slit-tube booms.",
+        [["Размер 1 крыла iROSA", "18,2 × 6 метров"], ["Мощность 1 крыла", "более 20 кВт"], ["Эффект модернизации", "+30% мощности (свыше 215 кВт)"]],
+        [["One iROSA wing", "18.2 × 6 meters"], ["Power each", "over 20 kW"], ["Upgrade boost", "+30% station power (>215 kW)"]],
+        "Тёмно-синие панели, установленные под углом прямо поверх старых золотистых крыльев в 2021–2023 годах. За 20 лет работы в космосе старые кремниевые батареи постепенно выгорели от радиации и микрометеороидов. Новые iROSA доставили свёрнутыми в компактные рулоны: в открытом космосе они сами развернулись, как рулетка, за счёт упругости углепластиковых лент — без тяжёлых моторов — и вернули станции запас энергии на годы вперёд.",
+        "The deep-blue panels mounted at an angle in front of the aging golden wings during 2021–2023 spacewalks. Delivered tightly coiled like rugs, iROSA arrays unroll automatically using stored elastic spring energy in carbon-fiber booms — no heavy motors required — restoring and boosting ISS power by ~30%.",
+        "solar_wing", "Wikipedia — ISS Roll-Out Solar Array", "https://en.wikipedia.org/wiki/ISS_Roll_Out_Solar_Array"
       ),
       P(13, "thermal",
-        "Радиаторы терморегулирования HRS (6 шт.) и PVR (8 шт.)", "Thermal Control Radiators (HRS & PVR)",
-        "Сброс тепла", "Heat Rejection",
-        "Алюминиевые сотовые панели с серебряно-тефлоновым отражающим покрытием, замкнутые контуры жидкого аммиака NH₃",
-        "Aluminum honeycomb panels with silver-Teflon coating, pumped liquid ammonia (NH₃) coolant loops",
-        [["Размах 1 блока HRS", "23 м (8 гармошечных панелей)"], ["Мощность сброса", "до 70 кВт тепла"], ["Хладагент", "Безводный аммиак (NH₃)"]],
-        [["HRS panel span", "23 m (8 accordion panels)"], ["Heat rejection", "up to 70 kW thermal"], ["Coolant", "Anhydrous ammonia (NH₃)"]],
-        "Белые «гармошки» вдоль фермы МКС, которые часто путают с солнечными батареями. В космосе нет воздуха, поэтому всё тепло от людей, компьютеров и аккумуляторов собирается водяными и аммиачными контурами и сбрасывается этими радиаторами в виде инфракрасного излучения.",
-        "White accordion panels often mistaken for solar arrays. Because space is a vacuum with no air convection, waste heat from crew, computers, and batteries is pumped via liquid ammonia loops into these radiators and emitted into deep space as infrared radiation.",
-        "radiator_thermal", "NASA Active Thermal Control", "https://www.nasa.gov/wp-content/uploads/2021/02/473486main_iss_atcs_overview.pdf"
+        "Белые радиаторы терморегулирования HRS и PVR", "Thermal Control Radiators (HRS & PVR)",
+        "Охлаждение станции", "Heat Rejection",
+        "Тонкие сотовые алюминиевые панели с серебряно-тефлоновым отражающим покрытием; внутри циркулирует жидкий безводный аммиак (NH₃), который не замерзает даже при −70 °C.",
+        "Thin aluminum honeycomb fins coated in reflective silver-Teflon film, plumbed with pumped liquid anhydrous ammonia (NH₃) that stays liquid below −70 °C.",
+        [["Размах 1 блока HRS", "23 метра (8 секций-гармошек)"], ["Отводимая мощность", "до 70 кВт тепла"], ["Главная задача", "Не дать станции перегреться"]],
+        [["One HRS wing", "23 meters (8 accordion panels)"], ["Heat rejected", "up to 70 kW thermal"], ["Role", "Prevents station overheating"]],
+        "Белые ребристые «гармошки» вдоль фермы МКС, которые чаще всего путают с солнечными батареями. В космическом вакууме нет воздуха — нельзя открыть форточку или поставить вентилятор, чтобы остудить горячие компьютеры, аккумуляторы и тепло от дыхания экипажа. Жидкий аммиак собирает лишнее тепло со всей станции и прокачивает его через эти белые радиаторы, которые сбрасывают жар в ледяную пустоту космоса в виде невидимого инфракрасного излучения.",
+        "White accordion fins often mistaken for solar arrays. Because vacuum has no air convection, you cannot cool computers or crew cabins with fans alone. Pumped liquid ammonia carries waste heat out into these white radiator panels, which radiate it away into 3 K deep space as infrared light.",
+        "radiator_thermal", "NASA — ISS Active Thermal Control", "https://www.nasa.gov/wp-content/uploads/2021/02/473486main_iss_atcs_overview.pdf"
       ),
       P(14, "science",
-        "Магнитный спектрометр AMS-02 (CERN) и рентгеновский телескоп NICER", "AMS-02 Spectrometer (CERN) & NICER X-Ray Telescope",
-        "Астрофизика частиц", "Particle & X-Ray Lab",
-        "Постоянный магнит Nd-Fe-B (1.2 т), кремниевый трекер, 56 позолоченных рентгеновских концентраторов NICER",
-        "Nd-Fe-B permanent magnet (1.2 t), silicon tracker, 56 gold-coated grazing-incidence X-ray concentrators",
-        [["Масса AMS-02", "8 500 кг (ферма S3)"], ["Частицы AMS-02", "> 240 млрд космических лучей"], ["NICER (ELC-2)", "Нейтронные звёзды (0.2–12 кэВ)"]],
-        [["AMS-02 mass", "8,500 kg (S3 truss)"], ["AMS-02 events", "> 240 billion cosmic rays"], ["NICER (ELC-2)", "Neutron stars (0.2–12 keV)"]],
-        "Две крупнейшие фундаментальные обсерватории на ферме МКС. 8.5-тонный AMS-02 ищет следы антиматерии и тёмной материи, изгибая траектории космических лучей в мощном магнитном поле. Рядом на платформе ELC-2 телескоп NICER с точностью до наносекунд измеряет рентгеновские пульсации нейтронных звёзд и чёрных дыр.",
-        "Two flagship astrophysics observatories mounted on the ISS truss. The 8.5-ton AMS-02 bends cosmic rays through a permanent magnet to search for antimatter and dark matter. Nearby on ELC-2, NICER measures X-rays from neutron stars and black holes with nanosecond timing.",
-        "particle_physics", "CERN AMS-02 & NASA NICER", "https://ams02.space/"
+        "Спектрометр AMS-02 (CERN) и рентгеновский телескоп NICER", "AMS-02 Particle Detector (CERN) & NICER X-Ray Telescope",
+        "Астрофизика частиц", "Cosmic Rays & X-Rays",
+        "В AMS-02 — 1,2-тонный постоянный неодимовый магнит (Nd-Fe-B) и сверхточные кремниевые детекторы следов частиц; в NICER — 56 позолоченных зеркал косого падения для фокусировки рентгеновских лучей.",
+        "AMS-02 houses a 1.2-ton permanent neodymium magnet (Nd-Fe-B) and silicon particle trackers; NICER packs 56 gold-coated grazing-incidence X-ray concentrators.",
+        [["Масса AMS-02", "8,5 тонны (стоимость $2 млрд)"], ["Поймано частиц", "более 240 миллиардов!"], ["Цели телескопа NICER", "Нейтронные звёзды и чёрные дыры"]],
+        [["AMS-02 mass", "8.5 tons ($2 billion detector)"], ["Particles logged", "over 240 billion cosmic rays!"], ["NICER targets", "Neutron stars & black holes"]],
+        "Две выдающиеся научные обсерватории, установленные снаружи на силовой ферме МКС. Огромный 8,5-тонный магнитный спектрометр AMS-02 (созданный международной коллаборацией при поддержке ЦЕРН) работает как «Большой адронный коллайдер в космосе»: его магнитное поле изгибает траектории пролетающих космических лучей, помогая учёным искать загадочную антиматерию и следы тёмной материи. Рядом стоит компактный рентгеновский телескоп NASA NICER — он с точностью до миллиардных долей секунды улавливает вспышки от сверхплотных нейтронных звёзд (пульсаров).",
+        "Two flagship astrophysics observatories bolted directly to the ISS truss. The 8.5-ton Alpha Magnetic Spectrometer (AMS-02, built with CERN) bends cosmic rays inside a strong permanent magnet to search for antimatter and dark matter. Nearby, NASA's NICER X-ray telescope times flashes from ultra-dense neutron stars to nanosecond accuracy.",
+        "particle_physics", "CERN — AMS-02 Experiment", "https://ams02.space/"
       ),
       P(15, "eva",
-        "Космонавт в скафандре «Орлан-МКС» (ВКД на РС МКС)", "Cosmonaut in Orlan-MKS Spacesuit (EVA)",
+        "Космонавт в скафандре «Орлан-МКС» (выход в космос)", "Cosmonaut in Orlan-MKS Spacesuit (Spacewalk)",
         "Выход в космос", "Spacewalk EVA",
-        "Алюминиевая кираса, полиуретановые гермооболочки, светофильтр с 24-каратным золотом, электрогайковёрт PGT",
-        "Aluminum hard torso, polyurethane pressure bladders, 24k gold visor, Pistol Grip Tool",
-        [["Масса скафандра", "~110 кг"], ["Рабочее давление", "40 кПа (чистый O₂)"], ["Автономность ВКД", "до 7–8 часов"]],
-        [["Suit mass", "~110 kg"], ["Operating pressure", "40 kPa (pure O₂)"], ["EVA autonomy", "up to 7–8 hours"]],
-        "Российский космонавт выполняет плановую внекорабельную деятельность (ВКД) на внешней поверхности Российского сегмента МКС, закреплённый страховочными фалами у поручней. Вы можете перейти в полноразмерный 3D-просмотр скафандра «Орлан-МКС» и изучить все его 8 узлов отдельно!",
-        "A Russian cosmonaut performing extravehicular activity (EVA) outside the ISS Russian Segment, tethered to handrails. You can switch to the full-scale standalone Orlan-MKS Hangar model to inspect all 8 suit subsystems up close!",
-        "eva_suit", "НПП «Звезда» — Орлан-МКС", "https://www.zvezda-npp.ru/",
+        "Жёсткий алюминиевый торс (кираса), долговечные полиуретановые гермооболочки рук и ног, шлем с напылением 24-каратного золота для защиты от ослепляющего Солнца и точный космический электрогайковёрт.",
+        "Rigid aluminum upper torso, durable polyurethane pressure bladders, 24-karat gold solar-shield visor, and precision Pistol Grip torque driver.",
+        [["Масса на Земле", "~110 кг (в невесомости невесом)"], ["Давление внутри", "40 кПа (чистый кислород)"], ["Длительность выхода", "до 7–8 часов автономно"]],
+        [["Earth weight", "~110 kg (weightless in orbit)"], ["Suit pressure", "40 kPa (pure oxygen)"], ["EVA duration", "up to 7–8 hours autonomous"]],
+        "Снаружи станции у силовой фермы S0 российский космонавт выполняет внекорабельную деятельность (ВКД — выход в открытый космос): он зафиксировал ботинки в специальном «якоре» и обслуживает внешний блок электроники с помощью электрогайковёрта. Скафандр «Орлан-МКС» (создан в подмосковном НПП «Звезда») — это буквально одноместный миниатюрный космический корабль со своей системой дыхания, радиосвязью и автоматическим климат-контролем. Нажмите кнопку выше, чтобы открыть скафандр в полный рост и изучить все 8 его узлов!",
+        "Anchored outside the S0 truss, a Russian cosmonaut performs extravehicular activity (EVA — a spacewalk), servicing an external avionics box with a precision torque driver. Built by NPP Zvezda, the Orlan-MKS suit is a self-contained one-person spacecraft with its own oxygen, radio, and automated liquid cooling. Click the button above to inspect the full-scale spacesuit and all 8 of its subsystems!",
+        "eva_suit", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit",
         { jumpModel: "orlan_mks" }
+      ),
+      P(16, "vehicle",
+        "Грузовой корабль Northrop Grumman Cygnus", "Northrop Grumman Cygnus Cargo Spacecraft",
+        "Грузовик США (Cygnus)", "US Cargo Ship",
+        "Герметичный грузовой отсек из алюминиевых сплавов (построен в Италии компанией Thales Alenia Space), золотистый агрегатный отсек и две круглые веерные солнечные батареи UltraFlex на титановых штангах.",
+        "Italian-built aluminum pressurized cargo module (Thales Alenia Space), gold-MLI service module, and twin circular UltraFlex fan solar arrays mounted on titanium booms.",
+        [["Полезный груз", "до 3 750 кг еды и приборов"], ["Точка стыковки", "Снизу к модулю Harmony"], ["Как стыкуется", "Ловится роботом Canadarm2 в полёте!"]],
+        [["Cargo capacity", "up to 3,750 kg of supplies"], ["Berthing port", "Nadir of Harmony / Unity"], ["Capture method", "Grappled free-flying by Canadarm2!"]],
+        "Американский автоматический грузовой корабль «Лебедь» (Cygnus), легко узнаваемый по двум круглым солнечным батареям UltraFlex, раскрывающимся словно бумажные китайские веера на боковых титановых штангах. В отличие от Crew Dragon, Cygnus не стыкуется сам: он подлетает на 10 метров к станции и замирает в пустоте, пока астронавты не перехватят его 17-метровой рукой-манипулятором Canadarm2 и аккуратно не прикрутят к нижнему люку модуля Harmony. В конце миссии корабль загружают мусором, и он безвредно сгорает в атмосфере над Тихим океаном.",
+        "Northrop Grumman's robotic cargo freighter, instantly recognizable by its twin circular UltraFlex solar arrays that unfurl like paper fans on titanium booms. Rather than docking autonomously, Cygnus hovers 10 meters away until astronauts inside Cupola reach out with Canadarm2 to grab it and bolt it onto a nadir port.",
+        "pressurized_module", "Wikipedia — Cygnus Spacecraft", "https://en.wikipedia.org/wiki/Cygnus_(spacecraft)"
+      ),
+      P(17, "vehicle",
+        "Грузовые корабли «Прогресс МС» и модули «Рассвет» / «Поиск»", "Progress MS Cargo Ships & Rassvet / Poisk Modules",
+        "Грузовики и малые модули", "Cargo Ships & Airlock",
+        "Алюминиевый сплав АМг6, оливково-кремовая экранно-вакуумная теплоизоляция (ЭВТИ), титановые стыковочные механизмы и складывающиеся солнечные крылья.",
+        "AMg6 aluminum alloy hulls, olive and cream multi-layer thermal blankets (MLI), titanium docking mechanisms, and deployable solar wings.",
+        [["Груз «Прогресса МС»", "до 2 500 кг (топливо, вода, воздух, еда)"], ["Где пристыкованы", "Сверху к «Поиску» и сзади к «Звезде»"], ["Особая роль «Поиска»", "Шлюз для выходов в «Орланах»"]],
+        [["Progress MS payload", "up to 2,500 kg (fuel, water, air, food)"], ["Docked ports", "Zenith of Poisk & aft of Zvezda"], ["Poisk special role", "Russian EVA spacewalk airlock"]],
+        "Незаметные труженики орбиты и малые исследовательские модули (МИМ) Российского сегмента. Беспилотные грузовые корабли «Прогресс МС» (созданы на базе «Союза», но без теплозащиты и кресел — на их месте топливные баки и стеллажи с провизией) доставляют воду, кислород, научное оборудование и регулярно включают свои двигатели, чтобы поднимать высоту орбиты всей МКС. Малый модуль «Рассвет» (снизу у «Зари») служит причалом для «Союзов», а верхний модуль «Поиск» (на «Звезде») — главный шлюз, через который российские космонавты выходят в открытый космос.",
+        "The tireless supply freighters and mini-research docking modules of the Russian Segment. Uncrewed Progress MS ships deliver fuel, water, oxygen, food, and regularly fire their thrusters to boost the entire station's altitude. Below Zarya sits the Rassvet docking module, while Poisk above Zvezda doubles as the Russian spacewalk airlock.",
+        "pressurized_module", "Wikipedia — Progress Spacecraft", "https://en.wikipedia.org/wiki/Progress_(spacecraft)"
       )
     ],
 
@@ -499,92 +522,92 @@
     // -------------------------------------------------------------------------
     orlan_mks: [
       P(1, "eva",
-        "Жёсткая алюминиевая кираса корпуса", "Rigid Aluminum Hard Upper Torso (Kirasa)",
+        "Жёсткая алюминиевая кираса (силовой торс)", "Rigid Aluminum Hard Upper Torso (Kirasa)",
         "Силовой панцирь", "Hard Torso",
-        "Сварная оболочка из алюминиевого сплава АМг6, внешняя экранно-вакуумная термозащита (ЭВТИ) с тканью «Ортон»",
-        "Welded AMg6 aluminum alloy pressure shell with external multi-layer thermal-micrometeoroid garment",
-        [["Давление внутри", "40 кПа (0.4 атм) чистый O₂"], ["Ресурс кирасы", "до 20 выходов в космос"], ["Масса скафандра", "~110 кг"]],
-        [["Internal pressure", "40 kPa (5.8 psi) pure O₂"], ["Service life", "up to 20 EVAs"], ["Total suit mass", "~110 kg"]],
-        "Главная особенность полужёсткой конструкции НПП «Звезда»: торс и шлем объединены в единую жёсткую металлическую кирасу. Благодаря этому космонавт «входит» в скафандр сзади как в шкаф за 3–5 минут без помощи товарищей, а единый размер подгоняется под рост 165–190 см.",
-        "Signature hallmark of NPP Zvezda's semi-rigid architecture: torso and helmet form a single rigid aluminum shell. This lets a cosmonaut climb in through the back in 3–5 minutes unassisted, with one suit adjustable for heights 165–190 cm.",
-        "eva_suit", "НПП «Звезда» — Орлан-МКС", "https://www.zvezda-npp.ru/"
+        "Сварная герметичная оболочка из лёгкого алюминиевого сплава АМг6, покрытая снаружи многослойной термозащитной тканью «Ортон» — она бережёт космонавта от микрометеороидов и солнечного жара.",
+        "Welded AMg6 aluminum alloy pressure torso wrapped externally in multi-layer thermal-micrometeoroid protective fabric.",
+        [["Давление внутри", "40 кПа (0,4 атм чистого кислорода)"], ["Ресурс кирасы", "до 20 выходов в открытый космос"], ["Масса скафандра", "~110 кг на Земле"]],
+        [["Internal pressure", "40 kPa (5.8 psi pure oxygen)"], ["Service life", "up to 20 spacewalks"], ["Total suit mass", "~110 kg on Earth"]],
+        "Главная инженерная фишка российских скафандров «Орлан» (созданы в подмосковном НПП «Звезда»): грудная часть и шлем сделаны как единый жёсткий металлический панцирь — кираса. В отличие от американского скафандра, который нужно собирать из отдельных деталей с помощью напарника, в «Орлан» космонавт буквально «заходит» со спины, как в шкаф, и закрывает за собой люк за 3–5 минут без посторонней помощи. Один и тот же скафандр легко регулируется под рост от 165 до 190 см.",
+        "The signature hallmark of NPP Zvezda's semi-rigid spacesuit architecture: torso and helmet form one solid aluminum shell. Rather than assembling pieces with a helper, a cosmonaut climbs into Orlan-MKS through a rear hatch in 3–5 minutes completely unassisted, and one suit adjusts to fit heights from 165 to 190 cm.",
+        "eva_suit", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
       ),
       P(2, "thermal",
-        "Задний люк-ранец автономной системы жизнеобеспечения (СЖО)", "Rear-Entry Life Support Backpack (PLSS)",
-        "Ранец СЖО и люк", "Life Support Door",
-        "Корпус из алюминиевого сплава, композитные баллоны O₂ (420 атм), патрон поглощения CO₂ (LiOH), сублимационный теплообменник",
-        "Aluminum housing, 420-bar composite O₂ bottles, LiOH CO₂ scrubber cartridge, water-sublimator heat exchanger",
-        [["Автономность", "7–8 часов (резерв +30 мин)"], ["Охлаждение", "Автоматическое (костюм КВО)"], ["Запас кислорода", "2 × 1 л (420 атм)"]],
-        [["Autonomy", "7–8 hours (+30 min backup)"], ["Thermal control", "Automated liquid-cooling garment"], ["Oxygen supply", "2 × 1 L @ 420 bar"]],
-        "Дверца входа в скафандр одновременно вмещает всю систему жизнеобеспечения. В модификации «Орлан-МКС» впервые появилась автоматическая климат-система: датчики по расходу кислорода определяют физическую нагрузку космонавта и сами регулируют температуру воды в костюме водяного охлаждения.",
-        "The rear entry hatch houses the entire autonomous life-support backpack. Orlan-MKS introduced automated thermal control: monitoring oxygen consumption to estimate workload, it automatically regulates water temperature in the liquid-cooling undergarment.",
-        "eva_suit", "НПП «Звезда» / Роскосмос", "https://www.zvezda-npp.ru/"
+        "Задний люк-ранец системы жизнеобеспечения (СЖО)", "Rear-Entry Life Support Backpack (PLSS)",
+        "Люк и ранец СЖО", "Life Support Door",
+        "Алюминиевый корпус-дверца, два композитных баллона кислорода под давлением 420 атмосфер, химический патрон-поглотитель углекислого газа (гидроксид лития LiOH), водяной сублимационный охладитель и две гибкие радиоантенны сверху.",
+        "Aluminum hatch housing, twin 420-bar composite O₂ bottles, lithium-hydroxide (LiOH) CO₂ scrubber cartridge, water-sublimator heat exchanger, and dual top telemetry antennas.",
+        [["Автономная работа", "7–8 часов (+30 мин резерв)"], ["Климат-контроль", "Автоматический (впервые в мире!)"], ["Антенны сверху", "Голосовая радиосвязь и телеметрия"]],
+        [["Autonomous runtime", "7–8 hours (+30 min backup)"], ["Climate control", "Fully automatic (world first!)"], ["Top whip antennas", "Voice radio & biomedical telemetry"]],
+        "В откидной задней дверце-ранце спрятано всё, что поддерживает жизнь космонавта в безвоздушном пространстве: баллоны с кислородом, вентилятор, поглотитель выдыхаемого углекислого газа, радиостанция (её две тонкие антенны с красным маячком торчат сверху ранца) и система охлаждения. Главная инновация версии «МКС» — автоматический климат-контроль: компьютер по расходу кислорода сам «чувствует», тяжело ли работает космонавт, и меняет температуру воды в тонких трубочках его внутреннего костюма водяного охлаждения.",
+        "The rear entry door doubles as an entire autonomous life-support backpack housing oxygen tanks, CO₂ scrubbers, cooling pumps, and the voice/telemetry radio (notice the twin whip antennas mounted on top). Orlan-MKS introduced automated thermal regulation: sensing exertion via oxygen consumption, it automatically adjusts water temperature inside the cosmonaut's cooling undergarment.",
+        "eva_suit", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
       ),
       P(3, "optics",
-        "Шлем и откидной светофильтр с 24-каратным золотом", "Helmet & 24-Karat Gold Solar Visor",
-        "Защита зрения", "Gold Solar Visor",
-        "Двухслойный поликарбонатный иллюминатор, вакуумное напыление чистого золота 24K (~50 нм) на внешнем щитке",
-        "Dual-pane polycarbonate pressure visor + ~50 nm vacuum-deposited 24-karat pure gold outer sun shield",
-        [["Ослабление света", "отражает >90% ИК и УФ"], ["Защита", "Удар микрометеороидов"], ["Свободный обзор", "сферический купол"]],
-        [["Solar attenuation", "reflects >90% IR & UV"], ["Impact guard", "Micrometeoroid shield"], ["Field of view", "Wide hemispherical dome"]],
-        "На орбите без атмосферы солнечный свет обжигает сетчатку и перегревает лицо. Тончайший слой чистого золота на откидном светофильтре работает как идеальное инфракрасное и ультрафиолетовое зеркало, пропуская при этом мягкий видимый свет для точной работы с инструментами.",
-        "In unfiltered orbital sunlight, solar UV and infrared would quickly blind and overheat an astronaut. A razor-thin layer of pure 24-karat gold on the hinged outer visor reflects >90% of IR and UV radiation while transmitting comfortable visible light.",
-        "eva_suit", "NASA / NPP Zvezda EVA Guide", "https://www.zvezda-npp.ru/"
+        "Шлем и золотой солнцезащитный светофильтр", "Helmet & 24-Karat Gold Solar Visor",
+        "Защита глаз от Солнца", "Gold Solar Visor",
+        "Двухслойный ударопрочный поликарбонатный иллюминатор и внешний откидной щиток с тончайшим вакуумным напылением чистого 24-каратного золота (толщина слоя ~50 нанометров).",
+        "Dual-pane impact-resistant polycarbonate pressure visor plus a hinged outer sun shield coated in ~50 nm of pure 24-karat gold.",
+        [["Отражение тепла и УФ", "более 90% инфракрасного и УФ-света"], ["Толщина золота", "~50 нм (в 1000 раз тоньше волоса)"], ["Защита лица", "От микрометеороидов и ожогов"]],
+        [["UV / IR reflection", "> 90% infrared & UV blocked"], ["Gold film thickness", "~50 nm (1,000× thinner than hair)"], ["Protection", "Micrometeoroid & solar-burn shield"]],
+        "В космосе нет атмосферы и озонового слоя, поэтому прямой солнечный свет способен за секунды обжечь сетчатку и перегреть лицо. Золотое зеркальное забрало работает как идеальный оптический фильтр: микроскопический слой настоящего золота отражает опасное ультрафиолетовое и тепловое инфракрасное излучение, но мягко пропускает видимый свет, позволяя космонавту чётко различать цвета проводов и замков.",
+        "Without Earth's atmosphere or ozone layer, raw sunlight in orbit would rapidly blind and scorch an astronaut's face. A razor-thin layer of pure 24-karat gold reflects >90% of harmful UV and infrared heat while letting clear visible light through for detailed work.",
+        "eva_suit", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
       ),
       P(4, "guidance",
-        "Нагрудный пульт контроля и управления БРТА (OLED)", "BRTA Chest Telemetry & Control Console",
-        "Пульт БРТА", "Chest Display",
-        "Анодированный алюминиевый корпус, морозостойкий OLED-дисплей, крупные механические тумблеры под перчатки",
-        "Anodized aluminum enclosure, low-temp OLED display, large glove-friendly mechanical levers",
-        [["Дисплей", "Графический OLED (с МКС)"], ["Телеметрия", "O₂, CO₂, давление, батарея"], ["Аварийная связь", "Голосовые подсказки + УКВ"]],
-        [["Display", "Graphical OLED (MKS upgrade)"], ["Telemetry", "O₂, CO₂, pressure, battery"], ["Alerts", "Voice warnings + VHF radio"]],
-        "«Приборная панель» на груди космонавта. Показывает в реальном времени запас кислорода, давление в гермооболочке, заряд батареи, концентрацию CO₂ и температуру. Все надписи и экран ориентированы так, чтобы космонавт мог читать их через нарукавное зеркало.",
-        "The cosmonaut's chest-mounted instrument dashboard displaying real-time oxygen reserve, suit pressure, CO₂ level, thermal mode, and battery charge. Controls are oversized for pressurized gloves and readable via the wrist mirror.",
-        "bus_structure", "НПП «Звезда» — Орлан-МКС", "https://www.zvezda-npp.ru/"
+        "Нагрудный пульт контроля и управления (БРТА)", "BRTA Chest Telemetry & Control Console",
+        "Приборная панель", "Chest Display",
+        "Корпус из анодированного алюминия, морозостойкий графический OLED-экран, крупные механические переключатели и краны подачи кислорода, удобные для работы в толстых перчатках.",
+        "Anodized aluminum enclosure, cold-rated OLED screen, oversized toggle switches, and rotary oxygen valves built for pressurized gloves.",
+        [["Экран", "Графический OLED (новинка «МКС»)"], ["Показывает", "Кислород, давление, CO₂, заряд"], ["Как читается", "Через зеркало на рукаве"]],
+        [["Display", "Graphical OLED (MKS upgrade)"], ["Monitors", "O₂ reserve, pressure, CO₂, battery"], ["Readability", "Viewed via wrist mirror"]],
+        "«Приборная панель автомобиля» прямо на груди космонавта. На ярком OLED-экране в реальном времени горят остаток кислорода, уровень углекислого газа, давление в скафандре и подсказки бортового компьютера при нештатной ситуации. Все тумблеры сделаны крупными, а кнопки разнесены так, чтобы их было легко нащупать и переключить даже в надутых жёстких перчатках.",
+        "The cosmonaut's chest-mounted flight dashboard. Its cold-rated OLED display shows real-time oxygen reserve, suit pressure, CO₂ levels, and automated troubleshooting prompts, with oversized switches spaced for bulky pressurized gloves.",
+        "bus_structure", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
       ),
       P(5, "optics",
-        "Светодиодные фонари освещения и телекамера ВКД", "Dual LED Work Lights & EVA HD Camera",
-        "Свет и видео ВКД", "Lights & Camera",
-        "Ударопрочный титаново-алюминиевый кожух, радиационно-стойкие белые светодиоды, защитная оптика камеры",
-        "Ruggedized Al-Ti housing, radiation-tolerant high-CRI white LEDs, optical glass camera lens",
-        [["Ночная фаза орбиты", "~35 мин каждые 90 мин"], ["Видеопоток", "Прямой эфир в ЦУП"], ["Питание", "От бортсети ранца СЖО"]],
-        [["Orbital night", "~35 min every 90 min"], ["Video feed", "Live stream to MCC"], ["Power", "PLSS internal battery"]],
-        "МКС уходит в полную тень Земли каждые 90 минут на полчаса, где темнота абсолютна. Два мощных светодиодных фонаря по бокам шлема освещают рабочую зону, а нашлемная камера передаёт картинку «от первого лица» в ЦУП Королёва и Хьюстона для контроля каждой операции.",
-        "The ISS plunges into pitch-black Earth shadow for ~35 minutes every 90-minute orbit. Dual helmet-mounted LED floodlights illuminate the worksite while the EVA camera streams first-person video live to Mission Control.",
-        "optical_telescope", "Роскосмос ВКД", "https://www.zvezda-npp.ru/"
+        "Светодиодные фонари и нашлемная видеокамера", "Dual LED Headlamps & Helmet HD Camera",
+        "Свет и прямой эфир", "Lights & Camera",
+        "Ударопрочные титановые корпуса, радиационно-стойкие мощные белые светодиоды и компактная защищённая видеокамера с красным индикатором записи сверху шлема.",
+        "Rugged titanium housings, radiation-tolerant high-CRI white LED headlamps, and a top-mounted EVA video camera with recording tally light.",
+        [["Ночь на орбите", "35 минут каждые 92 минуты"], ["Видеопоток", "Прямая трансляция в ЦУП"], ["Питание", "От аккумулятора в ранце СЖО"]],
+        [["Orbital night", "35 min every 92-min orbit"], ["Video stream", "Live downlink to Mission Control"], ["Power", "Internal PLSS backpack battery"]],
+        "Каждые полтора часа МКС ныряет в полную тень Земли на 35 минут — там царит абсолютная чернота, где не видно даже собственных рук. Два ярких светодиодных фонаря по бокам шлема освещают рабочую зону, а миниатюрная камера на макушке передаёт картинку «от первого лица» прямо в Центр управления полётами (ЦУП), чтобы инженеры на Земле видели каждый закрученный болт.",
+        "Every 92 minutes the ISS enters pitch-black Earth shadow for ~35 minutes. Dual helmet LED lamps illuminate the worksite while the top camera streams live first-person video to Mission Control so ground engineers can verify every step.",
+        "optical_telescope", "NASA — International Space Station", "https://www.nasa.gov/international-space-station/"
       ),
       P(6, "eva",
-        "Шарнирные гофры, подшипники, перчатки и ботинки", "Articulated Limb Bellows, Bearings, Gloves & Boots",
-        "Подвижность рук/ног", "Joints & Gloves",
-        "Полиуретановые гермооболочки (вместо резины), силовая оболочка из лавсана, шарикоподшипники плеч/запястий, силиконовые накладки пальцев",
-        "Polyurethane pressure bladders (upgraded from rubber), Dacron restraint layer, shoulder/wrist ball bearings, silicone fingertip grips",
-        [["Материал оболочки", "Полиуретан (ресурс ×2)"], ["Суставы", "Тросовые шарниры + подшипники"], ["Температура контакта", "от −120 до +120 °C"]],
-        [["Bladder material", "Polyurethane (2× life)"], ["Joints", "Cable-restrained bellows + bearings"], ["Thermal touch", "−120 °C to +120 °C"]],
-        "Надутый до 0.4 атмосферы в вакууме скафандр стремится превратиться в жёсткий воздушный шар. Чтобы космонавт мог сгибать руки, закручивать болты и держаться за поручни, в суставах применены гофры постоянного объёма, подшипники вращения и тончайшие многослойные перчатки. В «Орлан-МКС» резину заменили на долговечный полиуретан.",
-        "Inflated to 40 kPa in vacuum, a suit wants to stiffen like a balloon. Constant-volume convoluted bellows, rotary shoulder/wrist bearings, and multi-layer thermal gloves preserve dexterity. Orlan-MKS replaced rubber bladders with tougher polyurethane.",
-        "eva_suit", "НПП «Звезда»", "https://www.zvezda-npp.ru/"
+        "Шарнирные гофры, подшипники, перчатки и ботинки", "Articulated Bellows, Bearings, Gloves & Boots",
+        "Подвижность рук и ног", "Joints & Gloves",
+        "Полиуретановые герметичные оболочки (заменили резину — служат вдвое дольше), силовая ткань из лавсана, металлические шарикоподшипники в плечах и запястьях, многослойные перчатки с силиконовыми накладками.",
+        "Polyurethane pressure bladders (2× service life over rubber), Dacron restraint fabric, aluminum ball-bearing rings at shoulders and wrists, and thermal gloves with silicone grips.",
+        [["Материал оболочек", "Синтетический полиуретан"], ["Термозащита рук", "От −120 до +120 °C при касании"], ["Фиксация ног", "Вставляются в «якорь» на станции"]],
+        [["Bladder material", "Durable polyurethane"], ["Touch rating", "−120 °C to +120 °C surfaces"], ["Foot retention", "Locks into ISS foot restraints"]],
+        "Если надуть обычный костюм в вакууме до 0,4 атмосферы, он раздуется как тугой резиновый мяч и не даст согнуть ни локоть, ни палец. Чтобы космонавт мог работать руками часами, в суставы встроены гофрированные «гармошки» постоянного объёма и подшипники вращения, а в «Орлан-МКС» прежние резиновые гермокамеры заменили на сверхпрочный полиуретан.",
+        "Inflated to 40 kPa in vacuum, a simple suit would stiffen like a balloon. Constant-volume corrugated bellows and rotary bearing rings let cosmonauts bend elbows and wrists comfortably, while upgraded polyurethane bladders double the suit's service life.",
+        "eva_suit", "Wikipedia — Orlan Space Suit", "https://en.wikipedia.org/wiki/Orlan_space_suit"
       ),
       P(7, "guidance",
-        "Нарукавное зеркало и чек-лист (планшет ВКД)", "Wrist Inspection Mirror & EVA Cuff Checklist",
-        "Зеркало и планшет", "Wrist Mirror",
-        "Полированная нержавеющая сталь (небьющееся зеркало), огнестойкая полимерная бумага чек-листа, текстильная манжета Nomex",
-        "Polished stainless-steel shatterproof mirror, flame-resistant polymer checklist pages, Nomex cuff strap",
-        [["Назначение зеркала", "Чтение пульта БРТА + осмотр"], ["Чек-лист", "Пошаговая циклограмма ВКД"], ["Безопасность", "Не бьётся (металл)"]],
-        [["Mirror role", "Read chest BRTA + blind spots"], ["Checklist", "Step-by-step EVA timeline"], ["Safety", "Shatterproof steel"]],
-        "Из-за жёсткого воротника шлема космонавт не может наклонить голову вниз, чтобы увидеть свой нагрудный пульт БРТА или заглянуть за разъём кабеля. Небьющееся стальное зеркало на рукаве и перекидной чек-лист с последовательностью шагов — незаменимые «аналоговые» приборы каждого выхода.",
-        "Because the rigid helmet ring restricts downward head tilt, cosmonauts use a shatterproof polished-steel wrist mirror to inspect chest BRTA switches and hidden connectors, paired with a flip-page checklist of every EVA procedure.",
-        "bus_structure", "NASA / Roscosmos EVA Tools", "https://www.nasa.gov/mission/station/research-explorer/"
+        "Нарукавное зеркало и планшет-инструкция", "Wrist Inspection Mirror & EVA Cuff Checklist",
+        "Зеркало и подсказки", "Wrist Mirror",
+        "Полированная нержавеющая сталь (не разобьётся от случайного удара о поручень), огнестойкие карточки пошаговой инструкции и манжета из жаропрочной ткани Nomex.",
+        "Shatterproof polished stainless-steel mirror, flame-resistant polymer checklist pages, and a Nomex cuff band.",
+        [["Зачем зеркало?", "Видеть свой нагрудный пульт и спину"], ["Чек-лист", "Пошаговый план всего выхода"], ["Безопасность", "Металл вместо хрупкого стекла"]],
+        [["Why a mirror?", "Read chest panel & blind spots"], ["Checklist", "Step-by-step EVA procedure guide"], ["Safety", "Shatterproof steel, never glass"]],
+        "Из-за жёсткого кольца шлема космонавт не может опустить подбородок вниз, чтобы прочесть показания на собственном нагрудном пульте или заглянуть за кабельный разъём. Поэтому на левом рукаве всегда закреплены простое, но незаменимое стальное зеркало и перекидной блокнот-чек-лист с порядком всех операций.",
+        "Because the rigid helmet collar prevents looking straight down at the chest console, cosmonauts wear a shatterproof polished-steel wrist mirror paired with a flip-page procedure checklist on the forearm cuff.",
+        "bus_structure", "NASA — International Space Station", "https://www.nasa.gov/international-space-station/"
       ),
       P(8, "robotics",
-        "Прецизионный электрогайковёрт PGT (Pistol Grip Tool)", "Precision Pistol Grip Tool (PGT)",
-        "Космический шуруповёрт", "Torque Driver",
-        "Корпус из анодированного алюминия, микропроцессорный контроллер крутящего момента, Ni-Cd/Li-Ion рукоять",
-        "Anodized aluminum housing, microprocessor torque/turns controller, removable battery handle",
-        [["Точность момента", "от 3 до 34 Н·м (±5%)"], ["Реверс и счётчик", "ЖК-экран числа оборотов"], ["Реакция в невесомости", "Фиксация ног в ЯФ"]],
-        [["Torque range", "3 to 34 N·m (±5% precision)"], ["Telemetry", "LCD turn & torque readout"], ["Zero-G reaction", "Used with foot restraints"]],
-        "Самый знаменитый ручной электроинструмент орбиты. В космосе нельзя «перетянуть» или сорвать резьбу болта на модуле станции — электроника PGT точно ограничивает крутящий момент, скорость вращения и считает обороты с записью в бортовую память.",
-        "Spaceflight's most iconic power tool. Because stripping a bolt in vacuum can jeopardize an entire module, the PGT's onboard microprocessor precisely programs torque limits, RPM, and turn counts while logging every fastener operation.",
-        "robotic_arm", "NASA EVA Tool Catalog", "https://www.nasa.gov/image-article/pistol-grip-tool/"
+        "Космический электрогайковёрт PGT", "Pistol Grip Tool (PGT) Precision Torque Driver",
+        "Умный шуруповёрт", "Torque Driver",
+        "Корпус из анодированного авиационного алюминия, встроенный микрокомпьютер контроля усилия, ЖК-экран и сменный аккумулятор в рукоятке.",
+        "Anodized aerospace aluminum body, onboard torque-control microprocessor, LCD readout, and swappable battery grip.",
+        [["Точность затяжки", "от 3 до 34 Н·м (погрешность ±5%)"], ["Память прибора", "Записывает число оборотов каждого болта"], ["Почему важен", "Нельзя сорвать резьбу на станции"]],
+        [["Torque accuracy", "3 to 34 N·m (±5% precision)"], ["Data logging", "Records turns & torque per bolt"], ["Why critical", "Never strips a spacecraft fastener"]],
+        "Самый знаменитый «шуруповёрт» в космонавтике. В открытом космосе сорвать резьбу или недотянуть болт на обшивке модуля смертельно опасно, поэтому электроника гайковёрта сама задаёт точный момент затяжки, ограничивает скорость вращения и отсчитывает обороты. Чтобы отдача инструмента не закрутила космонавта в невесомости, он предварительно фиксирует ботинки в станционном «якоре».",
+        "Spaceflight's most iconic power tool. Because stripping a fastener on an orbiting module could be catastrophic, the PGT's microprocessor limits exact torque, speed, and turns while logging every bolt operation.",
+        "robotic_arm", "NASA — International Space Station", "https://www.nasa.gov/international-space-station/"
       )
     ],
 
@@ -593,103 +616,103 @@
     // -------------------------------------------------------------------------
     tiangong: [
       P(1, "structure",
-        "Базовый модуль «Тяньхэ» (Небесная гармония)", "Tianhe Core Module",
-        "Ядро станции", "Core Module",
-        "Алюминиево-литиевый сплав 2195, белая терморегулирующая эмаль, золотистая ЭВТИ в приборно-агрегатном отсеке",
-        "2195 Al-Li pressure hull, white thermal-control enamel, gold Kapton MLI on aft resource section",
-        [["Запуск", "29 апреля 2021 (Чанчжэн-5B)"], ["Длина / Диаметр", "16.6 м / Ø 4.2 м"], ["Масса / Объём", "22.6 т / 50 м³"]],
-        [["Launched", "April 29, 2021 (Long March 5B)"], ["Length / Dia.", "16.6 m / Ø 4.2 m"], ["Mass / Volume", "22.6 t / 50 m³"]],
-        "Жилое и командное сердце китайской орбитальной станции. Включает 3 отдельных спальных каюты, кухню, систему регенерации воды/кислорода, передний сферический 5-портовый стыковочный узел и кормовой агрегатный отсек.",
-        "The habitation and command heart of the Chinese Space Station, housing three private crew cabins, galley, closed-loop life support, a forward 5-port spherical docking node, and the aft propulsion/resource module.",
-        "pressurized_module", "CMSA Tiangong Overview", "https://en.cmse.gov.cn/"
+        "Базовый модуль «Тяньхэ» («Небесная гармония»)", "Tianhe Core Module",
+        "Жилое ядро станции", "Station Core",
+        "Алюминиево-литиевый сплав 2195 (легче и прочнее обычного алюминия), белая светоотражающая термоэмаль и золотистая многослойная термоизоляция (ЭВТИ) на кормовом агрегатном отсеке.",
+        "2195 aluminum-lithium alloy (lighter and stronger than conventional aluminum), white thermal enamel, and gold multi-layer insulation (MLI) on the aft service section.",
+        [["Запуск", "29 апреля 2021 (Чанчжэн-5B)"], ["Размеры / Масса", "16,6 × Ø 4,2 м · 22,6 тонны"], ["Внутри", "3 каюты, кухня, СЖО, 5-портовый узел"]],
+        [["Launched", "April 29, 2021 (Long March 5B)"], ["Size / Mass", "16.6 × Ø 4.2 m · 22.6 tons"], ["Inside", "3 cabins, galley, life support, 5-port hub"]],
+        "Командный центр и жилой дом китайской орбитальной станции «Тяньгун». Внутри расположены три отдельные спальные каюты для тайконавтов, мини-кухня с микроволновкой, тренажёры и замкнутая система регенерации воды и кислорода. Спереди модуль венчает шарообразный 5-портовый стыковочный узел, к которому пристыкованы две научные лаборатории и прибывающие корабли.",
+        "The command center and living quarters of China's Tiangong Space Station, housing three private crew cabins, galley, exercise gear, closed-loop life support, and the forward 5-port spherical docking node linking both science labs and visiting ships.",
+        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(2, "science",
-        "Лабораторный модуль «Вэньтянь» + шлюз ВКД", "Wentian Lab Module & EVA Airlock",
-        "Лаборатория и шлюз", "Lab & EVA Airlock",
-        "Алюминиевый гермокорпус с экранами Уиппла, титановый люк шлюза ВКД диаметром 1 м",
-        "Aluminum pressure hull with Whipple shielding, 1 m titanium EVA airlock hatch",
-        [["Запуск", "24 июля 2022"], ["Длина / Масса", "17.9 м / ~23.2 т"], ["Профиль", "Биология + главный шлюз ВКД"]],
-        [["Launched", "July 24, 2022"], ["Length / Mass", "17.9 m / ~23.2 t"], ["Focus", "Life sciences + primary EVA airlock"]],
-        "Правая ветвь T-образной конфигурации «Тяньгун». Специализируется на космической биологии и экологии (выращивание риса, рыбки данио), дублирует системы управления базового модуля «Тяньхэ» и служит главным просторным шлюзом для выходов тайконавтов в открытый космос.",
-        "Starboard branch of Tiangong's T-layout. Focused on life sciences and ecology, Wentian also provides full backup station guidance/control for Tianhe and serves as the station's spacious primary spacewalk airlock.",
-        "pressurized_module", "CMSA Wentian", "https://en.cmse.gov.cn/"
+        "Лаборатория «Вэньтянь» и шлюз выхода в космос", "Wentian Lab Module & Spacewalk Airlock",
+        "Биология и шлюз ВКД", "Bio Lab & Airlock",
+        "Герметичный алюминиевый корпус с противометеоритной защитой и титановый люк шлюза диаметром 1 метр; на торцевом узле крыла установлен зелёный навигационный огонь правого борта.",
+        "Pressurized aluminum hull with micrometeoroid shields, 1-meter titanium EVA hatch, and a green starboard navigation strobe mounted on the outer solar-drive collar.",
+        [["Запуск", "24 июля 2022 года"], ["Длина / Масса", "17,9 м · 23,2 тонны"], ["Профиль", "Биология, экология и главный шлюз ВКД"]],
+        [["Launched", "July 24, 2022"], ["Length / Mass", "17.9 m · 23.2 tons"], ["Role", "Life sciences & primary EVA airlock"]],
+        "Правое плечо T-образной станции «Тяньгун» («Вопросы к небу»). Внутри тайконавты выращивают космический рис и изучают аквариумных рыбок данио в замкнутой экосистеме. Кроме того, «Вэньтянь» полностью дублирует систему управления базового модуля «Тяньхэ» (на случай аварии) и служит главным просторным шлюзом для выходов в открытый космос (ВКД). На его дальнем торце мигает зелёный навигационный огонь правого борта.",
+        "The starboard arm of Tiangong's T-shape ('Quest for the Heavens'). Focused on space biology and closed ecosystems, Wentian also serves as a full backup flight controller for Tianhe and provides the station's primary spacewalk airlock, marked by a green starboard strobe at its outer tip.",
+        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(3, "science",
-        "Лабораторный модуль «Мэнтянь» + грузовой шлюз", "Mengtian Lab Module & Cargo Airlock",
-        "Физика и груз. шлюз", "Physics & Cargo Lock",
-        "Алюминиево-литиевый гермокорпус, внешние адаптеры открытого космоса, квадратный грузовой шлюз",
-        "Al-Li pressure cylinder, vacuum payload adapter racks, square cargo transfer airlock",
-        [["Запуск", "31 октября 2022"], ["Длина / Масса", "17.9 м / ~23.3 т"], ["Профиль", "Атомные часы, микрогравитация"]],
-        [["Launched", "October 31, 2022"], ["Length / Mass", "17.9 m / ~23.3 t"], ["Focus", "Cold atomic clocks, fluid physics"]],
-        "Левая ветвь станции, посвящённая фундаментальной физике: здесь работают сверхточные холодные атомные часы, печи материаловедения и установки физики жидкости. Уникальный грузовой шлюз позволяет автоматически выводить эксперименты наружу без выхода людей в вакуум.",
-        "Port branch dedicated to fundamental physics — including cold-atom optical clocks, combustion, and materials furnaces. Its automated cargo airlock transfers experiments into vacuum with the robotic arm without requiring a spacewalk.",
-        "pressurized_module", "CMSA Mengtian", "https://en.cmse.gov.cn/"
+        "Лаборатория «Мэнтянь» и автоматический грузовой шлюз", "Mengtian Lab Module & Automated Cargo Airlock",
+        "Физика и грузовой шлюз", "Physics & Cargo Lock",
+        "Алюминиево-литиевый герметичный корпус, внешние открытые платформы для вакуумных экспериментов и квадратный автоматический шлюз; на дальнем торце — красный навигационный огонь левого борта.",
+        "Al-Li pressure hull, vacuum experiment mounting racks, automated square payload airlock, and a red port-side navigation strobe at the outer tip.",
+        [["Запуск", "31 октября 2022 года"], ["Длина / Масса", "17,9 м · 23,3 тонны"], ["Профиль", "Холодные атомные часы и микрогравитация"]],
+        [["Launched", "October 31, 2022"], ["Length / Mass", "17.9 m · 23.3 tons"], ["Role", "Cold atomic clocks & microgravity physics"]],
+        "Левое плечо станции («Мечты о небесах»), посвящённое фундаментальной физике: здесь работают сверхточные холодные атомные часы, печи материаловедения и установки физики жидкостей. Вместо выхода людей в скафандрах «Мэнтянь» использует умный грузовой шлюз — аппаратуру закладывают внутрь, шлюз откачивает воздух, а внешний робот-манипулятор сам переносит приборы на открытую палубу. На конце модуля установлен красный огонь левого борта.",
+        "The port arm ('Dreaming of the Heavens'), hosting cold-atom optical clocks, fluid physics, and materials furnaces. Its automated cargo airlock passes experiments directly into vacuum for robotic installation without requiring spacewalks, marked by a red port strobe at its tip.",
+        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(4, "power",
-        "4 гигантских гибких солнечных крыла лабораторий (55 м)", "4 Giant Flexible Lab Solar Wings (55 m span)",
+        "4 гигантских гибких солнечных крыла (размах 55 м)", "4 Giant Flexible Lab Solar Wings (55 m Span)",
         "Гибкие крылья СБ", "Flexible Solar Wings",
-        "Трёхкаскадные тонкоплёночные элементы GaAs (КПД >30%) на сверхтонкой гибкой полиимидной подложке, двухосевые приводы SADA",
-        "Triple-junction flexible GaAs cells (>30% eff.) on ultra-thin polyimide substrate, dual-axis SADA gimbals",
-        [["Размах пары крыльев", "55 м (площадь >110 м²/модуль)"], ["Мощность станции", "до 100 кВт (пик)"], ["Толщина полотна", "< 0.7 мм"]],
-        [["Wingtip-to-tip span", "55 m (>110 m² per lab)"], ["Station power", "up to 100 kW peak"], ["Blanket thickness", "< 0.7 mm"]],
-        "Визитная карточка «Тяньгун»: по два колоссальных гибких крыла на торцах «Вэньтяня» и «Мэнтяня». Они складываются «гармошкой» в компактный пакет при запуске и разворачиваются на орбите с двухосевым слежением за Солнцем, обеспечивая станции рекордную энергоплотность.",
-        "Tiangong's unmistakable signature: twin giant flexible triple-junction wings mounted on dual-axis rotary gimbals at each lab's tip. Folded like an accordion for launch, they deliver high power density across the entire station.",
-        "solar_wing", "CAST / CMSA Power System", "https://en.cmse.gov.cn/"
+        "Трёхкаскадные тонкоплёночные элементы из арсенида галлия (GaAs, КПД выше 30%) на сверхтонкой гибкой полиимидной плёнке (толщина полотна менее 0,7 мм) и двухосевые поворотные приводы слежения за Солнцем.",
+        "Triple-junction flexible gallium arsenide cells (>30% efficiency) on ultra-thin <0.7 mm polyimide blankets driven by dual-axis solar gimbals.",
+        [["Размах пары крыльев", "55 метров (площадь >110 м² на модуль)"], ["Пиковая мощность", "до 100 кВт на всю станцию"], ["Складывание", "Гармошкой в узкий пакет при запуске"]],
+        [["Wingtip span", "55 meters (>110 m² per lab)"], ["Peak power", "up to 100 kW station-wide"], ["Stowage", "Folds accordion-flat for launch"]],
+        "Главный визуальный символ станции «Тяньгун»: по два колоссальных гибких «паруса» на концах обеих лабораторий. В отличие от жёстких панелей прошлого века, эти крылья тоньше банковской карты и складываются гармошкой, а в космосе расправляются на 55 метров и непрерывно поворачиваются по двум осям прямо на Солнце.",
+        "Tiangong's unmistakable hallmark: four giant paper-thin flexible solar wings spanning 55 meters across both laboratory tips, tracking the Sun continuously on dual-axis gimbals.",
+        "solar_wing", "Wikipedia — Tiangong Space Station", "https://en.wikipedia.org/wiki/Tiangong_space_station"
       ),
       P(5, "thermal",
-        "Солнечные крылья и радиаторы модуля «Тяньхэ»", "Tianhe Auxiliary Solar Wings & Radiators",
+        "Солнечные крылья и радиаторы модуля «Тяньхэ»", "Tianhe Core Solar Wings & Thermal Radiators",
         "Питание и охлаждение", "Core Power & Thermal",
-        "Гибкие трёхкаскадные элементы GaAs, алюминиевые тепловые трубы и двухконтурные радиаторы терморегулирования",
-        "Flexible GaAs solar blankets, aluminum heat-pipe radiators, dual-loop active thermal control",
-        [["Площадь СБ «Тяньхэ»", "~67 м² (2 крыла)"], ["Режим работы", "Питание до стыковки лаб."], ["Контур охлаждения", "Фторированный хладагент"]],
-        [["Tianhe array area", "~67 m² (2 wings)"], ["Role", "Core power & thermal rejection"], ["External coolant", "Fluorinated thermal fluid"]],
-        "Собственные солнечные крылья и корпусные радиаторы базового модуля обеспечивали «Тяньхэ» энергией в первые 15 месяцев автономного полёта до прибытия лабораторий, а радиаторы непрерывно отводят избыточное тепло жилого отсека и авионики.",
-        "Tianhe's own pair of solar wings powered the core module during its first 15 months before the labs arrived, while body-mounted thermal radiator loops continuously reject waste heat from crew quarters and avionics.",
-        "radiator_thermal", "CMSA Tianhe Specs", "https://en.cmse.gov.cn/"
+        "Гибкие трёхкаскадные панели GaAs и алюминиевые сотовые радиаторы терморегулирования с замкнутыми жидкостными контурами охлаждения.",
+        "Flexible triple-junction GaAs arrays and aluminum honeycomb thermal radiators plumbed with external cooling loops.",
+        [["Площадь СБ «Тяньхэ»", "~67 м² (2 крыла в корме)"], ["Роль", "Питание ядра и отвод лишнего тепла"]],
+        [["Tianhe array area", "~67 m² (twin aft wings)"], ["Role", "Core power & waste-heat rejection"]],
+        "Собственные солнечные батареи базового модуля обеспечивали «Тяньхэ» электричеством первые полтора года до прибытия лабораторий, а белые корпусные радиаторы сверху и снизу сбрасывают тепло от жилых отсеков и компьютеров в космический вакуум.",
+        "Tianhe's own pair of aft solar wings powered the station during its first 15 months before the labs docked, while dorsal and ventral white radiators reject cabin and avionics heat into space.",
+        "radiator_thermal", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(6, "robotics",
-        "Два манипулятора: 10-м «Тяньхэ» + 5-м «Вэньтянь»", "Dual Robotic Arms: 10 m Tianhe + 5 m Wentian",
+        "Сдвоенные роботы-манипуляторы (10 м + 5 м)", "Dual Robotic Arms (10 m Tianhe + 5 m Wentian)",
         "Сдвоенные роботы", "Dual Robotic Arms",
-        "Углепластиковые стрелы CFRP, 7-осевые волновые редукторы, симметричные захваты, стыковка в 15-м руку",
-        "CFRP composite booms, 7-DOF harmonic drives, symmetric end effectors, combinable into 15 m reach",
-        [["Большая рука", "10.2 м (груз до 25 т)"], ["Малая рука", "5 м (точность < 1 мм)"], ["Совместный режим", "Сцепка в единую 15-м стрелу!"]],
-        [["Large arm", "10.2 m (25 t capacity)"], ["Small arm", "5 m (sub-mm precision)"], ["Combined mode", "Links into single 15 m arm!"]],
-        "Уникальная двухроботная архитектура CSS. Мощная 10-метровая рука перестыковывает целые 23-тонные модули, а прецизионная 5-метровая рука на «Вэньтяне» обслуживает тонкие научные приборы. При необходимости они стыкуются концами в единый 15-метровый манипулятор!",
-        "CSS's unique dual-arm architecture. The heavy 10.2 m arm relocates entire 23-ton modules, while Wentian's agile 5 m arm handles delicate external instruments — and the two can lock end-to-end into a single 15 m manipulator.",
-        "robotic_arm", "CAST / CMSA Robotics", "https://en.cmse.gov.cn/"
+        "Лёгкие углепластиковые стрелы, 7-осевые волновые редукторы и симметричные захваты, позволяющие соединять обе руки в одну.",
+        "Carbon-fiber composite booms, 7-DOF harmonic drives, and symmetric end effectors that can lock both arms end-to-end.",
+        [["Большая рука («Тяньхэ»)", "10,2 м (переносит модули до 25 т!)"], ["Малая рука («Вэньтянь»)", "5 м (точность позиционирования < 1 мм)"], ["Секретная функция", "Стыкуются в единую 15-метровую стрелу!"]],
+        [["Large arm (Tianhe)", "10.2 m (moves 25-ton modules!)"], ["Small arm (Wentian)", "5 m (sub-millimeter precision)"], ["Combined mode", "Links into a single 15 m crane!"]],
+        "Уникальная двухроботная система: мощная 10-метровая рука на «Тяньхэ» способна переставлять целые 23-тонные модули станции, а аккуратная 5-метровая рука на «Вэньтяне» меняет хрупкие научные датчики с миллиметровой точностью. При необходимости большая рука хватает малую за кончик — и они превращаются в единый 15-метровый космический кран!",
+        "An ingenious dual-arm setup: Tianhe's heavy 10.2 m arm relocates entire 23-ton modules, while Wentian's agile 5 m arm handles delicate sensors — and the two can lock together into a single 15-meter reach.",
+        "robotic_arm", "Wikipedia — Tiangong Space Station", "https://en.wikipedia.org/wiki/Tiangong_space_station"
       ),
       P(7, "propulsion",
-        "4 ионных двигателя Холла LHT-100", "4× LHT-100 Hall-Effect Ion Thrusters",
-        "Ионная коррекция", "Hall Ion Thrusters",
-        "Керамический разрядный канал (нитрид бора), магнитная система, рабочее тело — ксенон (Xe), полый катод",
-        "Boron-nitride ceramic discharge channel, magnetic circuit, xenon propellant, hollow cathode",
-        [["Тяга 1 двигателя", "80 мН (4 × 80 = 320 мН)"], ["Удельный импульс", "> 1 600 с (экономия ×5)"], ["Уникальность", "Впервые на пилотируемой ОС!"]],
-        [["Thrust each", "80 mN (320 mN total)"], ["Specific impulse", "> 1,600 s (5× fuel savings)"], ["Milestone", "First on a crewed station!"]],
-        "Мировая технологическая премьера: «Тяньгун» — первая пилотируемая космическая станция, поддерживающая свою орбиту с помощью электрических плазменных двигателей Холла! Они расходуют в 5 раз меньше топлива, чем химические двигатели, резко снижая потребность в топливных грузовиках.",
-        "A world first in human spaceflight: Tiangong is the first crewed space station to counter atmospheric drag using Hall-effect electric plasma thrusters, cutting station-keeping propellant mass by ~5× compared to chemical rockets.",
-        "hall_thruster", "Lanzhou Institute of Physics / CMSA", "https://en.cmse.gov.cn/"
+        "4 ионных плазменных двигателя LHT-100", "4× LHT-100 Hall-Effect Ion Thrusters",
+        "Ионная коррекция орбиты", "Hall Ion Thrusters",
+        "Термостойкий керамический разрядный канал (нитрид бора), магнитные катушки, полый катод и ксенон (инертный газ) в качестве рабочего тела.",
+        "Boron-nitride ceramic discharge channel, magnetic circuit, hollow cathode, and inert xenon gas propellant.",
+        [["Тяга", "4 × 80 мН (вместе 320 мН)"], ["Экономия топлива", "В 5 раз выше химических ракет!"], ["Мировой рекорд", "Впервые на пилотируемой станции"]],
+        [["Thrust", "4 × 80 mN (320 mN total)"], ["Fuel efficiency", "5× higher than chemical rockets!"], ["World first", "First on a crewed space station"]],
+        "Технологический прорыв: «Тяньгун» стала первой пилотируемой станцией в истории, которая борется с торможением о верхнюю атмосферу с помощью электрических плазменных двигателей Холла! Вместо сжигания тонн токсичного ракетного топлива они ионизируют инертный газ ксенон и разгоняют его магнитным полем, экономя в пять раз больше топлива и резко сокращая число топливных грузовиков.",
+        "A world first in human spaceflight: Tiangong counters atmospheric drag with four electric Hall-effect plasma thrusters instead of burning tons of chemical propellant, cutting station-keeping fuel mass by ~5×.",
+        "hall_thruster", "Wikipedia — Tiangong Space Station", "https://en.wikipedia.org/wiki/Tiangong_space_station"
       ),
       P(8, "vehicle",
         "Пилотируемый корабль «Шэньчжоу»", "Shenzhou Crewed Spacecraft",
-        "Доставка экипажа", "Crew Spacecraft",
-        "Алюминиевый корпус, 3 отсека (орбитальный, спускаемый аппарат, приборно-агрегатный), абляционная теплозащита",
-        "Aluminum 3-module structure (orbital, re-entry capsule, service module), ablative heat shield",
-        [["Экипаж", "3 тайконавта (вахты 6 мес)"], ["Масса", "~7 840 кг"], ["Стыковка", "Надирный / передний порт"]],
-        [["Crew capacity", "3 taikonauts (6-mo shifts)"], ["Mass", "~7,840 kg"], ["Docking", "Nadir / forward node port"]],
-        "Трёхмодульный пилотируемый корабль КНР, выполняющий доставку и возвращение экипажей с 2003 года. Пристыкованный к надирному порту узла «Тяньхэ», он в любой момент готов к экстренному спуску экипажа на Землю.",
-        "China's three-module crew spacecraft operating since 2003. Berthed at Tianhe's nadir docking port, it provides routine 6-month crew rotations and serves as an always-ready emergency lifeboat.",
-        "pressurized_module", "CMSA Shenzhou", "https://en.cmse.gov.cn/"
+        "Корабль тайконавтов", "Crew Spacecraft",
+        "Трёхмодульный алюминиевый корпус (орбитальный отсек, спускаемая капсула с теплозащитой, агрегатный отсек) и два солнечных крыла.",
+        "Three-module aluminum structure (orbital bay, heat-shielded re-entry capsule, service bay) with twin solar arrays.",
+        [["Экипаж", "3 тайконавта (экспедиции по 6 мес)"], ["Масса", "~7,8 тонны"], ["Точка стыковки", "Нижний порт узла «Тяньхэ»"]],
+        [["Crew", "3 taikonauts (6-month shifts)"], ["Mass", "~7.8 metric tons"], ["Docking port", "Nadir port of Tianhe hub"]],
+        "Китайский пилотируемый корабль («Священная ладья»), вдохновлённый надёжной трёхмодульной компоновкой «Союза», но более крупный и просторный. Пристыкованный снизу к шаровому узлу «Тяньхэ», он доставляет сменные экипажи и круглосуточно дежурит на случай экстренного возвращения на Землю.",
+        "China's three-module crewed spacecraft ('Divine Vessel'). Berthed at Tianhe's nadir port, it rotates three-person crews every six months and stands ready as a 24/7 emergency return capsule.",
+        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       ),
       P(9, "vehicle",
         "Грузовой корабль «Тяньчжоу»", "Tianzhou Cargo Resupply Spacecraft",
-        "Снабжение станции", "Cargo Spacecraft",
-        "Алюминиевый гермоотсек + негерметичный агрегатный отсек с топливными баками дозаправки",
-        "Aluminum pressurized cargo bay + unpressurized propulsion & refueling service module",
-        [["Полезная нагрузка", "до 7 400 кг (рекорд класса!)"], ["Дозаправка", "Автоматическая перекачка"], ["Стыковка", "Кормовой порт «Тяньхэ»"]],
-        [["Cargo capacity", "up to 7,400 kg (class-leading)"], ["Refueling", "Automated propellant transfer"], ["Docking", "Tianhe aft port"]],
-        "Один из самых грузоподъёмных автоматических космических грузовиков в мире. Доставляет провизию, воду, скафандры «Фэйтянь», научные приборы и топливо, а в конце миссии забирает отходы и сгорает в плотных слоях атмосферы.",
-        "One of the highest-capacity robotic cargo freighters in orbit, delivering up to 7.4 tons of food, water, propellant, and scientific hardware to Tianhe's aft port before burning up with station trash on destructive re-entry.",
-        "pressurized_module", "CMSA Tianzhou", "https://en.cmse.gov.cn/"
+        "Тяжёлый грузовик КНР", "Heavy Cargo Ship",
+        "Алюминиевый герметичный грузовой отсек и негерметичный кормовой модуль с баками автоматической дозаправки топливом.",
+        "Pressurized aluminum cargo cylinder plus an unpressurized aft propulsion and automated refueling bay.",
+        [["Грузоподъёмность", "до 7,4 тонны (один из лидеров мира!)"], ["Дозаправка", "Автоматическая перекачка в станцию"], ["Точка стыковки", "Кормовой порт «Тяньхэ»"]],
+        [["Cargo capacity", "up to 7.4 tons (class-leading!)"], ["Refueling", "Automated propellant transfer"], ["Docking port", "Aft port of Tianhe"]],
+        "Один из самых вместительных космических грузовиков в мире («Небесный корабль»). Привозит сразу до 7,4 тонны еды, воды, скафандров и научных приборов, умеет автоматически дозаправлять станцию, а перед затоплением в океане забирает отходы экипажа.",
+        "One of the highest-capacity robotic freighters flying today, hauling up to 7.4 tons of food, water, propellant, and research racks to Tianhe's aft port.",
+        "pressurized_module", "CMSA — Tiangong Space Station", "https://en.cmse.gov.cn/"
       )
     ],
 
@@ -698,92 +721,92 @@
     // -------------------------------------------------------------------------
     starlink: [
       P(1, "structure",
-        "Плоское шасси 4.1×2.7 м и диэлектрические зеркала", "Flat 4.1×2.7 m Chassis & Dielectric Mirrors",
+        "Плоское шасси 4,1×2,7 м и антибликовые зеркала", "Flat 4.1×2.7 m Chassis & Anti-Glint Mirrors",
         "Плоский корпус", "Flat-Pack Chassis",
-        "Фрезерованный алюминиево-углепластиковый корпус, антибликовая диэлектрическая зеркальная плёнка + чёрная краска пониженного альбедо",
-        "Machined aluminum-CFRP flat chassis, anti-glint dielectric mirror film & low-reflectivity dark paint",
-        [["Габариты корпуса", "4.1 × 2.7 м (слож. высота ~0.2 м)"], ["Масса v2 Mini", "~730–800 кг"], ["Защита астрономии", "Зеркальное отражение в космос"]],
-        [["Chassis size", "4.1 × 2.7 m (stowed ~0.2 m)"], ["v2 Mini mass", "~730–800 kg"], ["Dark-sky mitigation", "Specular sky-directed mirror"]],
-        "Революционная «плоская» компоновка позволяет укладывать по 20–24 спутника стопкой под обтекателем Falcon 9 без тяжёлого адаптера. На надирную поверхность наклеена диэлектрическая зеркальная плёнка: она отражает солнечный свет не к наземным телескопам, а в сторону от Земли, снижая видимый блеск в ~10 раз.",
-        "Ultra-flat architecture allowing ~20–24 satellites to stack tightly inside a Falcon 9 fairing with zero dispenser tower. Dielectric mirror film reflects sunlight away from Earth rather than scattering it down, reducing optical brightness for astronomers by ~10×.",
-        "bus_structure", "SpaceX Brightness Mitigation Whitepaper", "https://api.starlink.com/public-files/BrightnessMitigationBestPracticesSatelliteOperators.pdf"
+        "Фрезерованный алюминиево-углепластиковый корпус, специальная чёрная краска пониженного отражения и наклеенная диэлектрическая зеркальная плёнка (отводит солнечные блики мимо наземных телескопов).",
+        "Machined aluminum-CFRP flat body, low-reflectivity dark paint, and specular dielectric mirror film that redirects sunlight away from ground telescopes.",
+        [["Размеры корпуса", "4,1 × 2,7 м (высота в стопке ~20 см)"], ["Масса спутника", "~730–800 кг"], ["Зачем зеркала?", "Снижают блеск на небе в ~10 раз!"]],
+        [["Chassis footprint", "4.1 × 2.7 m (~20 cm stowed height)"], ["Satellite mass", "~730–800 kg"], ["Why mirrors?", "Cuts optical brightness by ~10×!"]],
+        "Инженерная революция SpaceX: вместо привычного «шкафа» спутник сделали плоским, как гигантский стол, чтобы укладывать по 20–24 аппарата стопкой под обтекателем ракеты Falcon 9 без тяжёлой башни-держателя. Чтобы яркие спутники не мешали астрономам снимать звёздное небо, корпус покрыт диэлектрическими зеркалами — они отражают солнечный свет в сторону пустого космоса, а не вниз к Земле. На передних углах корпуса стоят два навигационных огня (белый и красный).",
+        "SpaceX replaced bulky box satellites with a table-flat chassis so 20–24 spacecraft stack tightly inside a Falcon 9 fairing with zero dispenser tower. To protect astronomy, dielectric mirror film reflects sunlight away from Earth instead of scattering it down, cutting visible brightness by ~10×.",
+        "bus_structure", "SpaceX — Brightness Mitigation Whitepaper", "https://api.starlink.com/public-files/BrightnessMitigationBestPracticesSatelliteOperators.pdf"
       ),
       P(2, "power",
-        "Два 6-секционных крыла СБ (размах ~30 м)", "Twin 6-Panel Solar Wings (~30 m Span)",
+        "Два 6-секционных солнечных крыла (~30 м)", "Twin 6-Panel Solar Wings (~30 m Span)",
         "Двойные крылья СБ", "Twin Solar Wings",
-        "Кремниевые фотоэлементы повышенной эффективности, углепластиковая подложка с тыльным термоотражающим слоем, приводы SADA",
-        "High-efficiency silicon solar cells, CFRP substrate with bright thermal backing, SADA rotary shafts",
-        [["Конфигурация v2 Mini", "2 симметричных крыла (по 6 секц.)"], ["Размах крыльев", "~30 м (площадь ~105 м²)"], ["Отличие от v1.5", "У v1.5 было 1 крыло-«плавник»"]],
-        [["v2 Mini layout", "2 symmetric wings (6 panels ea.)"], ["Total wing span", "~30 m (~105 m² area)"], ["vs. old v1.5", "v1.5 had a single shark-fin wing"]],
-        "Главное визуальное отличие Starlink v2 Mini от ранней версии v1.5! Из-за четырёхкратного роста пропускной способности и мощного аргонового двигателя Холла энергетика выросла кратно — вместо одного «плавника» спутник раскрывает два огромных 6-секционных крыла размахом около 30 метров.",
-        "The defining silhouette change from gen-1 Starlink v1.5. To power 4× higher radio throughput and a 4.2 kW argon thruster, v2 Mini replaces the old single shark-fin array with twin symmetric 6-panel wings spanning ~30 meters.",
-        "solar_wing", "SpaceX FCC Filings / v2 Mini Spec", "https://www.starlink.com/technology"
+        "Высокоэффективные кремниевые фотоэлементы на углепластиковой подложке со светлым термоотражающим тыльным слоем и поворотными приводами слежения за Солнцем (SADA).",
+        "High-efficiency silicon cells on CFRP panels with a bright thermal backing and motorized rotary Sun-tracking drives (SADA).",
+        [["Размах в космосе", "~30 метров (площадь ~105 м²)"], ["Конструкция v2 Mini", "2 симметричных крыла по 6 секций"], ["Отличие от v1.5", "У первого поколения было 1 крыло-«плавник»"]],
+        [["Deployed span", "~30 meters (~105 m² area)"], ["v2 Mini layout", "2 symmetric 6-panel wings"], ["vs. gen-1 v1.5", "Gen-1 had a single vertical shark-fin"]],
+        "Главное внешнее отличие второго поколения Starlink v2 Mini от старых аппаратов v1.5. Мощность радиопередатчиков выросла в 4 раза, а новый аргоновый двигатель потребляет свыше 4 кВт — одного «плавника» уже не хватало. Поэтому в космосе спутник распахивает два длинных 6-секционных крыла общим размахом с крылья пассажирского самолёта Boeing 737!",
+        "The unmistakable visual change from first-generation Starlink v1.5. Because v2 Mini carries 4× the radio capacity and a 4.2 kW argon thruster, it unfolds twin 6-panel solar wings spanning ~30 meters — nearly the wingspan of a Boeing 737.",
+        "solar_wing", "SpaceX — Starlink Technology", "https://www.starlink.com/technology"
       ),
       P(3, "comms",
-        "4 надирные АФАР Ku/Ka-диапазона", "4× Nadir Ku/Ka-Band Active Phased Arrays",
-        "Интернет-АФАР", "User Phased Arrays",
-        "Многослойные СВЧ-платы (PCB) с тысячами кремний-германиевых (SiGe) фазовращателей и патч-излучателей",
-        "Multi-layer RF PCBs integrating thousands of SiGe beamforming IC phase shifters & patch radiators",
-        [["Частоты абонентов", "Ku-диапазон (10.7–14.5 ГГц)"], ["Пропускная способность", "~80–96 Гбит/с на спутник (×4 к v1.5)"], ["Тип наведения", "Электронное сканирование лучей"]],
-        [["User spectrum", "Ku-band (10.7–14.5 GHz)"], ["Satellite throughput", "~80–96 Gbps (4× v1.5)"], ["Beam control", "Pure electronic beamforming"]],
-        "Четыре плоские активные фазированные решётки (АФАР) на «брюхе» спутника формируют десятки независимых узких радиолучей на Землю. Без единой подвижной детали они электронно «ведут» соты абонентов по мере пролёта спутника со скоростью 7.6 км/с.",
-        "Four flush-mounted active phased-array tiles on the nadir underside project dozens of independent spot beams down to user terminals, electronically steering each cell in microseconds as the satellite streaks past at 7.6 km/s.",
-        "phased_array", "SpaceX FCC Gen2 Filing", "https://www.starlink.com/technology"
+        "4 плоские интернет-антенны (АФАР Ku/Ka)", "4× Nadir Ku/Ka-Band Active Phased Arrays",
+        "Интернет-антенны", "User Phased Arrays",
+        "Многослойные высокочастотные печатные платы с тысячами крошечных кремний-германиевых (SiGe) микросхем-фазовращателей, встроенных прямо в нижнюю панель корпуса.",
+        "Multi-layer RF circuit boards integrating thousands of silicon-germanium (SiGe) phase-shifter microchips flush across the nadir underside.",
+        [["Частоты", "Ku-диапазон (10,7–14,5 ГГц)"], ["Ёмкость спутника", "~80–96 Гбит/с (в 4× выше v1.5)"], ["Наведение лучей", "Мгновенно электроникой (без моторов)"]],
+        [["User spectrum", "Ku-band (10.7–14.5 GHz)"], ["Total throughput", "~80–96 Gbps (4× gen-1)"], ["Beam control", "Pure microsecond electronic steering"]],
+        "Четыре плоские активные фазированные антенные решётки (АФАР) на «животе» спутника. Внутри каждой плитки — тысячи мини-передатчиков, меняющих фазу радиоволны за миллионные доли секунды. Без единой движущейся детали они рисуют на Земле десятки узких лучей и «удерживают» их точно на абонентских тарелках, пока сам спутник проносится мимо на скорости 27 500 км/ч.",
+        "Four flush-mounted active phased-array tiles across the spacecraft's underside. Thousands of microscopic phase shifters steer dozens of narrow broadband beams electronically in microseconds, holding steady coverage cells while the satellite races overhead at 27,500 km/h.",
+        "phased_array", "SpaceX — Starlink Technology", "https://www.starlink.com/technology"
       ),
       P(4, "comms",
-        "Выносная сотовая решётка Direct-to-Cell (25 м²)", "Deployable Direct-to-Cell Cellular Array (25 m²)",
-        "Сотовая антенна LTE", "Cellular Array",
-        "Сверхлёгкая раскладная фазированная решётка сотового диапазона (1.9–2.0 ГГц PCS/LTE) с малошумящими усилителями (LNA)",
-        "Ultra-lightweight hinged cellular phased array (1.9–2.0 GHz PCS/LTE) with ultra-sensitive front-end LNAs",
-        [["Площадь решётки", "~25 м² (5 × 5 м на DTC-версии)"], ["Стандарт", "4G LTE прямо на обычный смартфон"], ["Функция", "Космическая базовая станция eNodeB"]],
-        [["Array area", "~25 m² (DTC variant)"], ["Standard", "4G LTE to unmodified smartphones"], ["Function", "Orbital eNodeB cell tower"]],
-        "«Сотовая вышка в космосе». Обычный смартфон обладает крошечной антенной и слабым передатчиком, поэтому для приёма его сигнала с высоты ~350–500 км спутнику v2 Mini DTC требуется огромная раскладная фазированная решётка и встроенный модем eNodeB с компенсацией доплеровского сдвига.",
-        "A cell tower in orbit. Because standard smartphones transmit weak omnidirectional signals, DTC-equipped Starlink v2 Mini satellites unfold a huge sensitive cellular phased array and onboard eNodeB modem that compensates for orbital Doppler shift.",
-        "phased_array", "SpaceX Direct to Cell", "https://www.starlink.com/business/direct-to-cell"
+        "Выносная сотовая антенна Direct-to-Cell (25 м²)", "Deployable Direct-to-Cell Cellular Array (25 m²)",
+        "Сотовая вышка 4G", "Cellular Array",
+        "Сверхлёгкая раскладная фазированная решётка сотового диапазона (1,9–2,0 ГГц) на титановых кронштейнах со сверхчувствительными усилителями слабых сигналов.",
+        "Ultra-lightweight hinged cellular phased array (1.9–2.0 GHz LTE/PCS) on titanium arms packed with ultra-low-noise receivers.",
+        [["Площадь полотна", "~25 м² (5 × 5 м на сотовой версии)"], ["Стандарт", "Обычный 4G LTE без смены телефона!"], ["Роль", "Космическая базовая станция (eNodeB)"]],
+        [["Array area", "~25 m² (DTC variant)"], ["Standard", "Standard 4G LTE to any smartphone!"], ["Role", "Orbital eNodeB cell tower"]],
+        "Буквально «вышка сотовой связи в космосе». Обычный смартфон в кармане имеет крошечную антенну и слабый передатчик, рассчитанный на пару километров до ближайшего столба. Чтобы «услышать» его с высоты 350–500 км, на носу спутника v2 Mini раскрывается огромная чувствительная сотовая решётка, а бортовой модем в реальном времени компенсирует эффект Доплера от огромной орбитальной скорости.",
+        "Literally a cell tower in orbit. Because everyday smartphones have tiny antennas built for a few kilometers of range, Direct-to-Cell Starlink satellites unfold this massive 25 m² cellular phased array and run an onboard eNodeB modem that cancels orbital Doppler shift.",
+        "phased_array", "SpaceX — Direct to Cell", "https://www.starlink.com/business/direct-to-cell"
       ),
       P(5, "comms",
-        "Шлюзовые антенны E- и Ka-диапазона", "Dual Articulated E/Ka-Band Gateway Dishes",
-        "Связь со шлюзом", "Gateway Backhaul",
-        "Композитные параболические отражатели на двухосевых кардановых подвесах, волноводы E-диапазона (71–86 ГГц)",
-        "Composite parabolic reflectors on 2-axis gimbals, E-band (71–86 GHz) & Ka-band feed waveguides",
-        [["Диапазоны", "Ka (28 ГГц) + E-band (71–86 ГГц)"], ["Назначение", "Канал «спутник ↔ наземный шлюз»"], ["Преимущество E-band", "Полоса в 4× шире Ka-диапазона"]],
-        [["Frequency bands", "Ka (28 GHz) + E-band (71–86 GHz)"], ["Role", "Satellite ↔ ground gateway trunk"], ["E-band benefit", "4× wider spectrum than Ka"]],
-        "Две поворотные параболические антенны сбрасывают суммарный интернет-трафик сотен пользователей на наземные станции сопряжения (Gateways). Переход v2 Mini на высокочастотный E-диапазон позволил резко нарастить ёмкость магистрального канала.",
-        "Two gimbaled parabolic dishes backhaul aggregated user traffic to ground Gateway stations. Adding high-frequency E-band (71–86 GHz) on v2 Mini quadrupled available gateway spectrum.",
-        "parabolic_dish", "SpaceX FCC Gen2 Technical Annex", "https://www.starlink.com/technology"
+        "2 поворотные шлюзовые антенны (E- и Ka-диапазон)", "Dual Gimbaled E/Ka-Band Gateway Dishes",
+        "Канал к шлюзам", "Gateway Backhaul",
+        "Композитные параболические зеркала на двухосевых кардановых подвесах с высокочастотными волноводами Ka (28 ГГц) и нового E-диапазона (71–86 ГГц).",
+        "Composite parabolic dishes on 2-axis motorized gimbals equipped with Ka-band (28 GHz) and wide E-band (71–86 GHz) waveguides.",
+        [["Частоты шлюза", "Ka (28 ГГц) + E-band (71–86 ГГц)"], ["Зачем 2 тарелки?", "Мгновенная передача без обрыва связи"], ["Выигрыш E-band", "Полоса в 4 раза шире Ka-диапазона"]],
+        [["Gateway bands", "Ka (28 GHz) + E-band (71–86 GHz)"], ["Why 2 dishes?", "Seamless make-before-break handover"], ["E-band edge", "4× wider spectrum than Ka-band"]],
+        "Пара поворотных белых тарелок снизу в корме — это «оптоволоконный кабель» спутника к наземным станциям сопряжения (шлюзам), подключённым к глобальному интернету. Переход поколения v2 Mini на сверхвысокие частоты E-диапазона позволил прокачивать вчетверо больше трафика.",
+        "Twin steerable white dishes beneath the aft deck backhaul aggregated user data down to terrestrial Gateway stations wired into the internet backbone. Adding E-band spectrum on v2 Mini quadrupled trunk capacity.",
+        "parabolic_dish", "SpaceX — Starlink Technology", "https://www.starlink.com/technology"
       ),
       P(6, "comms",
-        "3 оптических лазерных терминала (Space Lasers)", "3× Optical Inter-Satellite Laser Links (Space Lasers)",
-        "Лазерная сеть", "Space Lasers",
-        "Прецизионные кардановые головки, быстрые пьезозеркала (FSM), ИК-лазеры 1550 нм, светосильная оптика",
-        "Precision gimbaled optical heads, fast-steering mirrors (FSM), 1550 nm IR lasers, baffled optics",
-        [["Скорость канала", "до 100 Гбит/с на луч"], ["Дальность в вакууме", "до 5 400 км"], ["Трафик сети", "> 42 ПБ данных в сутки"]],
-        [["Link rate", "up to 100 Gbps per laser"], ["Vacuum range", "up to 5,400 km"], ["Network traffic", "> 42 PB/day across mesh"]],
-        "Оптическая магистраль, превращающая рой Starlink в глобальную космическую mesh-сеть. В вакууме свет распространяется на ~47% быстрее, чем в наземном оптоволокне, обеспечивая связь над океанами, полюсами и трансконтинентальные маршруты с минимальной задержкой.",
-        "Optical mesh links turning Starlink into a space-based internet backbone. Because light travels ~47% faster in vacuum than in glass fiber, space lasers bridge oceans and polar regions with ultra-low latency.",
-        "laser_isl", "SpaceX Space Lasers Update", "https://www.starlink.com/technology"
+        "3 оптических лазерных терминала (Space Lasers)", "3× Optical Space-Laser Crosslinks",
+        "Лазерная магистраль", "Space Lasers",
+        "Компактные кардановые головки из титана и анодированного алюминия, быстрые пьезозеркала наведения и инфракрасные лазеры (длина волны 1550 нм).",
+        "Compact titanium/aluminum gimbaled heads, fast-steering piezo mirrors, and 1550 nm infrared laser transceivers.",
+        [["Скорость 1 луча", "до 100 Гбит/с"], ["Дальность в вакууме", "до 5 400 км между спутниками"], ["Суточный трафик", "более 42 петабайт в день"]],
+        [["Link rate", "up to 100 Gbps per laser"], ["Vacuum range", "up to 5,400 km sat-to-sat"], ["Daily traffic", "> 42 petabytes/day across mesh"]],
+        "Три «глазка» с бирюзовыми линзами по краям корпуса превращают тысячи одиночных спутников в единую глобальную сеть. Свет в вакууме летит на ~47% быстрее, чем внутри стеклянного подводного кабеля, поэтому лазерные лучи связывают Антарктиду, самолёты над океаном и далёкие континенты с минимальной задержкой.",
+        "Three optical turrets along the chassis rim weave thousands of satellites into a space-based mesh internet. Because light travels ~47% faster in vacuum than in undersea glass fiber, space lasers deliver low-latency connectivity over oceans and both poles.",
+        "laser_isl", "SpaceX — Starlink Technology", "https://www.starlink.com/technology"
       ),
       P(7, "propulsion",
-        "Аргоновый двигатель Холла SpaceX (170 мН)", "SpaceX Argon Hall-Effect Thruster (170 mN)",
-        "Аргоновый ЭРД", "Argon Thruster",
-        "Керамический канал из нитрида бора, магнитная система, собственный аргоновый полый катод, бак аргона высокого давления",
-        "Boron-nitride discharge channel, magnetic coils, custom argon hollow cathode, high-pressure Ar tank",
-        [["Рабочее тело", "Аргон (впервые в истории!)"], ["Тяга / Мощность", "170 мН / 4.2 кВт (×2.4 к v1.5)"], ["Удельный импульс", "~2 500 с"]],
-        [["Propellant", "Argon (first in spaceflight!)"], ["Thrust / Power", "170 mN / 4.2 kW (2.4× v1.5)"], ["Specific impulse", "~2,500 s"]],
-        "Первый в истории космонавтики серийный двигатель Холла на аргоне (ранее использовали редкий ксенон или криптон). Аргон в ~100 раз дешевле криптона и составляет почти 1% атмосферы Земли, при этом двигатель выдаёт в 2.4 раза большую тягу для быстрого подъёма орбиты и гарантированного сведения с орбиты.",
-        "The first flight-proven argon Hall thruster in history. Replacing scarce xenon and krypton with abundant argon cuts propellant cost dramatically while delivering 2.4× the thrust of gen-1 thrusters for orbit raising, collision avoidance, and end-of-life deorbiting.",
-        "hall_thruster", "SpaceX Argon Hall Thruster Release", "https://www.starlink.com/technology"
+        "Аргоновый плазменный двигатель Холла (170 мН)", "SpaceX Argon Hall-Effect Thruster (170 mN)",
+        "Аргоновый двигатель", "Argon Thruster",
+        "Керамический канал из нитрида бора, электромагнитные катушки, полый катод-нейтрализатор и бак сжатого аргона (обычный газ из воздуха!).",
+        "Boron-nitride ceramic discharge channel, magnetic coils, custom argon hollow cathode, and high-pressure argon tank.",
+        [["Рабочее тело", "Аргон (впервые в космонавтике!)"], ["Тяга / Мощность", "170 мН / 4,2 кВт (в 2,4× мощнее v1.5)"], ["Экономика", "В ~100 раз дешевле редкого ксенона"]],
+        [["Propellant", "Argon (world first in orbit!)"], ["Thrust / Power", "170 mN / 4.2 kW (2.4× gen-1)"], ["Cost advantage", "~100× cheaper than scarce xenon"]],
+        "Первый в истории космонавтики серийный плазменный двигатель на аргоне. Раньше все спутники летали на сверхдорогом ксеноне или криптоне, но аргон составляет почти 1% земного воздуха и стоит копейки. Двигатель ионизирует газ и выбрасывает светящуюся струю плазмы со скоростью десятки километров в секунду — этого хватает для подъёма орбиты, автоматического уклонения от космического мусора и полного сгорания в атмосфере в конце службы.",
+        "The first flight-proven argon Hall thruster in history. Replacing scarce xenon and krypton with abundant argon — ~1% of Earth's air — slashes propellant cost while delivering 2.4× the thrust of gen-1 thrusters for orbit raising, automated debris avoidance, and clean end-of-life deorbiting.",
+        "hall_thruster", "SpaceX — Starlink Technology", "https://www.starlink.com/technology"
       ),
       P(8, "guidance",
-        "Звёздные датчики и блок ориентации (ADCS)", "Star Trackers & Attitude Control Suite",
-        "Ориентация и ИИ", "Star Trackers",
-        "Две оптические бленды с КМОП-матрицами, 3 маховика (Reaction Wheels), магниторкеры, приёмник GPS",
-        "Dual baffled CMOS star-tracker cameras, 3 reaction wheels, magnetorquers, spaceborne GPS receiver",
-        [["Наведение", "Автономное уклонение от мусора"], ["Датчики", "Собственной разработки SpaceX"], ["Точность", "Угловые секунды (для лазеров)"]],
-        [["Autonomy", "Automated collision avoidance"], ["Hardware", "In-house SpaceX star trackers"], ["Precision", "Arcsecond lock for ISL lasers"]],
-        "«Глаза и вестибулярный аппарат» спутника. Звёздные датчики непрерывно фотографируют звёздное небо и сверяют его с каталогом, определяя пространственную ориентацию с точностью до угловых секунд — это критично для удержания узкого лазерного луча на соседних аппаратах.",
-        "The spacecraft's eyes and inner ear. Dual star trackers continuously match star patterns to maintain arcsecond attitude precision — essential for holding narrow laser crosslinks and executing autonomous debris-avoidance maneuvers.",
-        "star_tracker", "SpaceX Autonomy & Safety", "https://www.starlink.com/technology"
+        "Звёздные датчики и блок ориентации", "Star Trackers & Attitude Control Suite",
+        "Ориентация по звёздам", "Star Trackers",
+        "Две миниатюрные оптические камеры с чёрными блендами от Солнца, три электрических маховика (вращают спутник без топлива) и приёмник GPS.",
+        "Dual baffled star-tracker cameras, three electric reaction wheels (propellantless slewing), and a spaceborne GPS receiver.",
+        [["Точность", "Единицы угловых секунд"], ["Автопилот", "Сам уклоняется от обломков мусора"]],
+        [["Accuracy", "Arcsecond-level 3-axis lock"], ["Autonomy", "Automated collision avoidance"]],
+        "«Глаза и вестибулярный аппарат» спутника на верхней грани корпуса. Камеры постоянно фотографируют звёздное небо и сверяют созвездия с бортовым каталогом, удерживая аппарат строго ровно — иначе узкий лазерный луч промахнулся бы мимо соседнего спутника на десятки километров.",
+        "The spacecraft's eyes and inner ear on the zenith deck. Matching star patterns against an onboard catalog, these cameras maintain arcsecond attitude precision essential for holding narrow laser crosslinks and executing autonomous collision avoidance.",
+        "star_tracker", "SpaceX — Starlink Technology", "https://www.starlink.com/technology"
       )
     ],
 
@@ -792,81 +815,81 @@
     // -------------------------------------------------------------------------
     buro1440: [
       P(1, "comms",
-        "6 надирных АФАР стандарта 5G NTN", "6× Nadir 5G NTN Active Phased Arrays",
-        "Абонентские АФАР", "5G NTN Arrays",
-        "Многослойные СВЧ-платы с российскими/заказными приёмо-передающими модулями Ku/Ka-диапазона, терморассеивающая рама",
-        "Multi-layer RF PCBs with Ku/Ka-band T/R modules, anodized thermal-dissipation mounting frames",
-        [["Стандарт связи", "3GPP 5G NTN (прямая интеграция)"], ["Проверена скорость", "до 48 Мбит/с (демо «Рассвет-2»)"], ["Задержка (RTT)", "42 мс (испытания 2024)"]],
-        [["Protocol", "3GPP 5G NTN native"], ["Demo throughput", "48 Mbps (Rassvet-2 test)"], ["Measured RTT", "42 ms (2024 flight test)"]],
-        "Ключевая полезная нагрузка платформы «Рассвет». Шесть плоских фазированных решёток формируют на Земле многолучевую сотовую зону покрытия по стандарту 5G NTN, позволяя передавать высокоскоростной интернет на самолёты, поезда, суда и удалённые посёлки России.",
-        "Core broadband payload of the Rassvet platform. Six flush nadir phased-array tiles project multi-beam 5G NTN cells across Russia and global routes for aviation, maritime, rail, and remote broadband connectivity.",
-        "phased_array", "БЮРО 1440 — Миссия «Рассвет-2»", "https://1440.space/"
+        "6 плоских абонентских антенн 5G NTN (АФАР)", "6× Nadir 5G NTN Active Phased Arrays",
+        "Связь 5G NTN", "5G NTN Arrays",
+        "Многослойные высокочастотные платы (Ku/Ka-диапазон) с российскими и заказными приёмо-передающими модулями в анодированных теплоотводящих рамках.",
+        "Multi-layer Ku/Ka-band RF boards housing active beamforming T/R modules inside anodized thermal frames.",
+        [["Стандарт связи", "3GPP 5G NTN (единый сотовый стандарт)"], ["Тест «Рассвет-2» (2024)", "Скорость 48 Мбит/с · пинг 42 мс"], ["Назначение", "Интернет в самолётах, поездах и регионах"]],
+        [["Protocol", "Native 3GPP 5G NTN"], ["Rassvet-2 flight test", "48 Mbps · 42 ms RTT ping"], ["Use cases", "Aviation, rail, maritime & remote regions"]],
+        "Шесть плоских активных фазированных антенных решёток (АФАР) на нижней стороне спутника, направленной к Земле. Они работают по современному международному стандарту 5G NTN (Non-Terrestrial Networks — «неземные сотовые сети»), формируя узкие электронные лучи для скоростного интернета на борту самолётов, поездов дальнего следования и в отдалённых посёлках без оптоволокна.",
+        "Six nadir active phased-array tiles delivering native 3GPP 5G Non-Terrestrial Network (NTN) broadband — electronically steering high-speed beams down to aircraft, trains, ships, and remote towns beyond terrestrial fiber.",
+        "phased_array", "Wikipedia — Bureau 1440", "https://en.wikipedia.org/wiki/Bureau_1440"
       ),
       P(2, "comms",
-        "4 оптических терминала МСЛС (10 Гбит/с)", "4× Optical Inter-Satellite Laser Links (10 Gbps)",
-        "Лазерная связь", "10 Gbps Laser ISL",
-        "Двухосевые кардановые турели из титана и углепластика, прецизионная оптика с золотым покрытием бленд, ИК-лазер",
-        "2-axis Ti/CFRP gimbaled optical turrets, gold-baffled precision lenses, IR laser transceivers",
-        [["Скорость канала", "10 Гбит/с (испытано в 2024)"], ["Дальность теста", "> 30 км в космосе (цель >1000 км)"], ["Объём теста", "> 1.5 ТБ без потерь"]],
-        [["Verified speed", "10 Gbps (2024 in-orbit test)"], ["Test volume", "> 1.5 TB error-free"], ["Architecture", "4 terminals (in-plane & cross-plane)"]],
-        "Межспутниковая лазерная связь собственной разработки БЮРО 1440. Четыре терминала на углах палубы связывают спутник с соседями спереди, сзади и на соседних орбитальных плоскостях, передавая трафик без промежуточных наземных станций над Арктикой и океанами.",
-        "In-house optical laser terminals developed by Buro 1440 and flight-proven in 2024 at 10 Gbps. Four corner turrets link forward, aft, and cross-plane neighbors to route data seamlessly across oceans and the Arctic.",
-        "laser_isl", "БЮРО 1440 — Тесты МСЛС", "https://1440.space/"
+        "4 лазерных терминала межспутниковой связи (10 Гбит/с)", "4× Optical Inter-Satellite Laser Terminals (10 Gbps)",
+        "Лазерная связь 10 Гбит/с", "10 Gbps Laser ISL",
+        "Двухосевые поворотные турели из титана и углепластика, просветлённая оптика с золотым антибликовым кольцом бленды и инфракрасный лазер.",
+        "2-axis titanium/CFRP gimbaled turrets, coated optical apertures with gold baffle collars, and infrared laser transceivers.",
+        [["Подтверждено на орбите", "10 Гбит/с (миссия «Рассвет-2», 2024)"], ["Передано в тесте", "свыше 1,5 терабайта без потерь"], ["Расположение", "4 угла палубы (вперёд, назад и вбок)"]],
+        [["Flight-proven rate", "10 Gbps (Rassvet-2, 2024)"], ["Verified transfer", "> 1.5 terabytes error-free"], ["Geometry", "4 corner turrets (in-plane & cross-plane)"]],
+        "Четыре оптические «пушки» с бирюзовыми линзами по углам верхней палубы — полностью российская разработка БЮРО 1440. В 2024 году они успешно прошли космические испытания, передав более полутора терабайт данных со скоростью 10 Гбит/с. В серийной группировке эти лазеры свяжут соседние спутники в единую космическую магистраль, работающую даже там, где внизу нет ни одной наземной станции.",
+        "Four corner optical turrets developed in-house by Buro 1440 and flight-verified in 2024 at 10 Gbps (>1.5 TB error-free). Linking neighbors ahead, behind, and across orbital planes, they route traffic over oceans and the Arctic without ground relays.",
+        "laser_isl", "Wikipedia — Bureau 1440", "https://en.wikipedia.org/wiki/Bureau_1440"
       ),
       P(3, "propulsion",
-        "Собственный электроракетный двигатель (ЭРД) и кормовой узел", "Domestic Hall-Effect Thruster & Aft Bay",
-        "Плазменный ЭРД", "Hall Thruster",
-        "Керамический разрядный канал, титановый магнитопровод, защищённый бронированный кормовой отсек баков рабочего тела",
-        "Ceramic discharge channel, titanium magnetic housing, armored aft propellant tank enclosure",
-        [["Тип двигателя", "Стационарный плазменный (Холла)"], ["Компоновка баков", "Укрыты под обшивкой корпуса"], ["Задача", "Подъём орбиты и сведение"]],
-        [["Thruster class", "Hall-effect electric propulsion"], ["Tank mounting", "Internally shielded aft bay"], ["Role", "Orbit raising, phasing & deorbit"]],
-        "Собственный электрореактивный двигатель БЮРО 1440, успешно прошедший лётные испытания на миссии «Рассвет-2». Топливные баки высокого давления безопасно укрыты внутри силового кормового отсека (без открытых уязвимых сфер), а плазменная струя мягко выводит аппарат на рабочую высоту 800 км.",
-        "Buro 1440's in-house Hall-effect electric thruster, flight-verified on Rassvet-2. High-pressure propellant tanks sit safely inside the shielded aft bulkhead while the ionized exhaust raises the spacecraft to its 800 km operational shell.",
-        "hall_thruster", "БЮРО 1440", "https://1440.space/"
+        "Российский плазменный двигатель (ЭРД) и кормовой отсек", "Domestic Hall-Effect Plasma Thruster & Aft Bay",
+        "Плазменный двигатель", "Hall Thruster",
+        "Керамический разрядный канал, титановый магнитопровод, внешний катод-нейтрализатор и бронированный кормовой отсек, надёжно укрывающий топливные баки внутри корпуса.",
+        "Ceramic discharge ring, titanium magnetic circuit, external hollow cathode, and an armored aft bulkhead shielding internal propellant tanks.",
+        [["Тип двигателя", "Электроракетный плазменный (Холла)"], ["Компоновка баков", "Скрыты под защитной обшивкой"], ["Задача", "Подъём на 800 км и безопасное сведение"]],
+        [["Thruster type", "Hall-effect electric propulsion"], ["Propellant tanks", "Shielded internally inside aft bay"], ["Role", "Orbit raising to 800 km & deorbiting"]],
+        "Собственный электроракетный двигатель (ЭРД) разработки БЮРО 1440, уже подтверждённый лётными испытаниями на «Рассвете-2». Газ внутри двигателя превращается в плазму и ускоряется магнитным полем, создавая мягкую, но невероятно экономичную тягу. Топливные баки полностью укрыты под силовой обшивкой кормы для защиты от микрометеороидов.",
+        "Buro 1440's in-house Hall-effect electric thruster, flight-tested aboard Rassvet-2. Accelerating ionized gas with magnetic fields for ultra-high efficiency, it lifts the spacecraft to 800 km while keeping propellant tanks safely enclosed inside the aft bulkhead.",
+        "hall_thruster", "Wikipedia — Bureau 1440", "https://en.wikipedia.org/wiki/Bureau_1440"
       ),
       P(4, "power",
-        "2 крыла СБ (производство Москва) + приводы SADA", "Twin 3-Panel Solar Wings (Moscow Plant) + SADA",
+        "2 солнечных крыла (производство Москва) и приводы SADA", "Twin 3-Panel Solar Wings (Moscow Plant) + SADA",
         "Солнечные крылья", "Solar Wings",
-        "Трёхкаскадные фотоэлектрические преобразователи GaAs, углепластиковая рама, поворотные приводы SADA",
-        "Triple-junction GaAs solar cells, CFRP frame panels, motorized SADA rotary drives",
-        [["Конструкция", "2 крыла × 3 жёсткие секции"], ["Производство", "Серийная линия в Москве"], ["Слежение", "Поворот за Солнцем (SADA)"]],
-        [["Configuration", "2 wings × 3 rigid panels"], ["Manufacturing", "High-rate Moscow facility"], ["Tracking", "Motorized SADA Sun-tracking"]],
-        "Серийные солнечные батареи с высокой удельной мощностью, выпускаемые на собственной конвейерной линии в Москве. Приводы SADA непрерывно разворачивают панели перпендикулярно Солнцу, заряжая литий-ионные аккумуляторы на освещённой стороне витка.",
-        "High-rate production triple-junction GaAs solar wings built on Buro 1440's Moscow assembly line. Rotary SADA shafts continuously orient the wings toward the Sun to power the high-throughput RF and laser payloads.",
-        "solar_wing", "БЮРО 1440 — Производство", "https://1440.space/"
+        "Трёхкаскадные фотоэлементы на основе арсенида галлия (GaAs), лёгкие углепластиковые рамы и поворотные электроприводы слежения за Солнцем (SADA).",
+        "Triple-junction GaAs solar cells, lightweight CFRP panel frames, and motorized Solar Array Drive Assemblies (SADA).",
+        [["Конструкция", "2 крыла × 3 жёсткие секции"], ["Производство", "Серийная конвейерная линия в Москве"], ["Слежение", "Непрерывный поворот перпендикулярно Солнцу"]],
+        [["Configuration", "2 wings × 3 rigid panels"], ["Production", "High-rate Moscow manufacturing line"], ["Tracking", "Continuous SADA solar tracking"]],
+        "Два симметричных трёхсекционных крыла, выпускаемых серийно на собственном производстве в Москве. Поворотные приводы SADA (Solar Array Drive Assembly) плавно разворачивают панели прямо на Солнце на каждом витке, заряжая литий-ионные аккумуляторы для работы на ночной стороне Земли.",
+        "Twin 3-panel GaAs wings built on Buro 1440's high-rate Moscow production line. Motorized SADA shafts continuously rotate the arrays face-on to the Sun, charging onboard Li-Ion batteries for orbital eclipses.",
+        "solar_wing", "Wikipedia — Bureau 1440", "https://en.wikipedia.org/wiki/Bureau_1440"
       ),
       P(5, "structure",
-        "Плоский кассетный корпус, радиаторы и ЭВТИ", "Flat Dispenser-Stacked Bus, Radiators & MLI",
-        "Корпус и ЭВТИ", "Flat Bus & Thermal",
-        "Алюминиевые сотовые панели, многослойная золотая каптоновая ЭВТИ, боковые жалюзийные радиаторы СТР",
-        "Aluminum honeycomb panels, multi-layer gold Kapton MLI, side louvered thermal radiators",
-        [["Групповой запуск", "Пакетная укладка на «Союз-2»"], ["Класс массы", "~300–450 кг (серийный)"], ["Рабочая орбита", "500–800 км (накл. 82.3° / 97.5°)"]],
-        [["Batch launch", "Flat-pack stacking on Soyuz-2"], ["Class mass", "~300–450 kg (production)"], ["Target orbit", "500–800 km (82.3° / 97.5°)"]],
-        "Оптимизированный под массовый групповой запуск плоский корпус с угловыми замками фиксации в пакете. Золотистая ЭВТИ защищает электронику от перегрева на Солнце и замерзания в тени Земли, а боковые радиаторы отводят тепло мощных передатчиков 5G.",
-        "Flat-pack structural chassis engineered for dense multi-satellite Soyuz-2 dispenser launches. Gold Kapton MLI insulates avionics across orbital eclipses while flush side radiators reject waste heat from the 5G payload.",
-        "bus_structure", "БЮРО 1440", "https://1440.space/"
+        "Плоский кассетный корпус, радиаторы и золотая ЭВТИ", "Flat Dispenser-Stacked Bus, Radiators & Gold MLI",
+        "Корпус и термозащита", "Flat Bus & Thermal",
+        "Алюминиевые сотовые панели (лёгкие, как картон, но жёсткие, как сталь), золотистая экранно-вакуумная теплоизоляция (ЭВТИ — многослойная каптоновая фольга-термос) и белые боковые радиаторы сброса тепла.",
+        "Aluminum honeycomb structural panels, crinkled gold Kapton multi-layer insulation (MLI), and flush white side thermal radiators.",
+        [["Укладка в ракете", "Плоской стопкой под обтекателем «Союз-2»"], ["Класс массы", "~300–450 кг (серийное поколение)"], ["Огни на углах", "Зелёный и красный бортовые маячки"]],
+        [["Launch stacking", "Flat-packed inside Soyuz-2 fairings"], ["Class mass", "~300–450 kg (production series)"], ["Corner beacons", "Green & red orientation strobes"]],
+        "Низкий плоский корпус спроектирован специально для пакетных запусков: по 15–16 аппаратов укладываются друг на друга в обтекателе ракеты «Союз-2» и фиксируются титановыми угловыми замками. Золотистая мятая фольга сверху (ЭВТИ) работает как термос против перепадов температур ±130 °C, боковые белые пластины-радиаторы отводят тепло от мощных 5G-передатчиков, а на передних углах корпуса видны зелёный и красный навигационные маячки.",
+        "A low-profile flat chassis built for dense multi-satellite Soyuz-2 launches using corner hold-down lugs. Gold Kapton MLI insulates avionics across ±130 °C orbital swings, white side radiators dump 5G transmitter heat, and corner green/red beacons mark spacecraft orientation.",
+        "bus_structure", "Wikipedia — Bureau 1440", "https://en.wikipedia.org/wiki/Bureau_1440"
       ),
       P(6, "comms",
-        "Шлюзовая Ka-антенна и спиральная антенна S-диапазона", "Gimbaled Ka-Band Gateway Dish & S-Band TT&C",
-        "Шлюз и телеметрия", "Gateway & TT&C",
-        "Композитное зеркало с белым радиопрозрачным покрытием, медная спираль S-диапазона для команд и телеметрии",
-        "Composite parabolic reflector with white thermal paint, copper S-band helical TT&C antenna",
-        [["Фидерный канал", "Ka-диапазон (к наземным шлюзам)"], ["Командный канал", "S-диапазон (TT&C)"], ["Наведение", "Двухосевой кардановый привод"]],
-        [["Feeder link", "Ka-band to ground gateways"], ["Command link", "S-band TT&C"], ["Pointing", "2-axis gimbaled dish"]],
-        "Поворотная параболическая антенна на нижней палубе связывает спутник с наземными станциями сопряжения (выход в магистральный интернет), а всенаправленная медная спираль сверху принимает команды ЦУП и передаёт телеметрию состояния систем.",
-        "The nadir-aft gimbaled Ka-band dish links the spacecraft to terrestrial internet gateways, while the zenith copper helix maintains reliable omnidirectional S-band command and telemetry links with Mission Control.",
-        "parabolic_dish", "БЮРО 1440", "https://1440.space/"
+        "Шлюзовая тарелка Ka-диапазона и командная спираль", "Gimbaled Ka-Band Gateway Dish & S-Band Helix",
+        "Шлюз и управление", "Gateway & TT&C",
+        "Белое композитное параболическое зеркало на поворотном подвесе (снизу) и медная спиральная антенна S-диапазона на титановом фланце (сверху).",
+        "White composite gimbaled Ka-band parabolic dish (nadir) and a copper S-band helical command antenna (zenith).",
+        [["Шлюзовой канал", "Ka-диапазон (выход в наземный интернет)"], ["Командный канал", "S-диапазон (команды ЦУП и телеметрия)"]],
+        [["Gateway trunk", "Ka-band to terrestrial internet hubs"], ["Command link", "S-band TT&C health & commands"]],
+        "Поворотная белая тарелка под кормой сбрасывает весь интернет-трафик пользователей на наземные станции сопряжения. А компактная медная пружинка-спираль сверху — всенаправленная антенна управления: через неё Центр управления полётами проверяет здоровье спутника и посылает команды даже при нештатном вращении.",
+        "The gimbaled white dish beneath the aft deck connects the spacecraft to ground internet gateways, while the top copper helical coil maintains omnidirectional S-band command and health telemetry links with Mission Control.",
+        "parabolic_dish", "Wikipedia — Bureau 1440", "https://en.wikipedia.org/wiki/Bureau_1440"
       ),
       P(7, "guidance",
         "Пара оптических звёздных датчиков", "Dual Optical Star Trackers",
-        "Ориентация по звёздам", "Star Trackers",
-        "Чёрные анодированные антибликовые бленды, просветлённая кварцевая оптика, радиационно-стойкий КМОП-сенсор",
-        "Black-anodized stray-light baffles, coated quartz optics, radiation-hardened CMOS imagers",
-        [["Резервирование", "2 разнесённые оси (против засветки)"], ["Точность", "Единицы угловых секунд"], ["Собственная разработка", "Российская авионика"]],
-        [["Redundancy", "Dual canted axes (Sun avoidance)"], ["Accuracy", "Few arcseconds 3-axis"], ["Origin", "Domestic Russian avionics"]],
-        "Две разведённые под углом оптические камеры гарантируют, что даже если в один датчик попадёт Солнце или яркий край Земли, второй продолжит точно определять положение спутника по звёздам — необходимое условие для точной работы 10-гигабитных лазеров.",
-        "Two canted optical star trackers ensure that even when Sun or Earth-limb glare blinds one unit, the second keeps continuous arcsecond attitude lock required for 10 Gbps optical crosslinks.",
-        "star_tracker", "БЮРО 1440", "https://1440.space/"
+        "Наведение по звёздам", "Star Trackers",
+        "Две чёрные светозащитные бленды (защищают объектив от бокового света Солнца), кварцевые линзы и радиационно-стойкие цифровые сенсоры на титановой оптической плите.",
+        "Twin matte-black sun-shade baffles, coated quartz optics, and radiation-hardened CMOS imagers mounted on a titanium optical bench.",
+        [["Почему их два?", "Если один ослепит Солнце — работает второй"], ["Точность", "Единицы угловых секунд"]],
+        [["Why two units?", "Uninterrupted lock if one faces the Sun"], ["Accuracy", "Few arcseconds 3-axis"]],
+        "Две разведённые в разные стороны камеры-звёздочёты. Они узнают созвездия и вычисляют точный наклон спутника в пространстве — без такой точности невозможно удержать тонкий 10-гигабитный лазерный луч на соседнем аппарате за сотни километров.",
+        "Two outward-canted star-tracker cameras recognize constellations to compute 3-axis spacecraft attitude to a few arcseconds — essential for keeping 10 Gbps laser links locked across hundreds of kilometers.",
+        "star_tracker", "Wikipedia — Bureau 1440", "https://en.wikipedia.org/wiki/Bureau_1440"
       )
     ],
 
@@ -875,81 +898,81 @@
     // -------------------------------------------------------------------------
     leo_flat_comms: [
       P(1, "comms",
-        "Надирная Ka-диапазонная АФАР", "Nadir Ka-Band Active Phased Array",
-        "Канал абонентов", "Ka Phased Array",
-        "Многослойная высокочастотная плата с массивом монолитных интегральных схем (MMIC) Ka-диапазона",
-        "High-frequency RF PCB integrating Ka-band monolithic microwave IC (MMIC) beamforming tiles",
-        [["Диапазон", "Ka (17.7–30 ГГц)"], ["Услуга", "ШПД 100 Мбит/с — 1 Гбит/с"], ["Охват", "Динамические узкие лучи"]],
-        [["Spectrum", "Ka-band (17.7–30 GHz)"], ["Service tiers", "100 Mbps – 1 Gbps terminals"], ["Coverage", "Dynamic multi-beam cells"]],
-        "Широкополосная активная фазированная антенная решётка, занимающая почти всю нижнюю палубу аппарата. Цифровое формирование диаграммы направленности (DBF) гибко перераспределяет пропускную способность туда, где в данный момент больше всего пользователей.",
-        "Wideband Ka-band active phased array spanning the nadir deck. Digital beamforming dynamically allocates bandwidth and beam power to high-demand regions along the satellite's ground track.",
-        "phased_array", "Amazon Leo (Project Kuiper) FCC", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
+        "Надирная фазированная антенна Ka-диапазона (АФАР)", "Nadir Ka-Band Active Phased Array",
+        "Интернет-антенна", "Ka Phased Array",
+        "Плоская многослойная СВЧ-плата Ka-диапазона с интегрированными микросхемами цифрового формирования лучей.",
+        "Flush multi-layer Ka-band RF array integrating monolithic microwave beamforming microchips.",
+        [["Частоты", "Ka-диапазон (17,7–30 ГГц)"], ["Скорости абонентов", "от 100 Мбит/с до 1 Гбит/с"]],
+        [["Spectrum", "Ka-band (17.7–30 GHz)"], ["User speeds", "100 Mbps to 1 Gbps terminals"]],
+        "Большая плоская активная фазированная антенная решётка (АФАР) на нижней стороне спутника. Цифровой процессор гибко распределяет мощность и пропускную способность между лучами, отдавая больше интернета густонаселённым городам или загруженным авиатрассам.",
+        "A wide flush Ka-band active phased array across the nadir deck. Digital beamforming dynamically shifts capacity and beam power toward high-demand regions and flight corridors below.",
+        "phased_array", "Amazon — Project Kuiper / Leo", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
       ),
       P(2, "comms",
-        "2 ИК-лазерных терминала OISL (100 Гбит/с)", "Dual 100 Gbps Optical ISL Turrets (OISL)",
+        "2 оптических лазерных терминала (100 Гбит/с)", "Dual 100 Gbps Optical Laser Turrets (OISL)",
         "Лазеры 100 Гбит/с", "100 Gbps OISL",
-        "Титан-алюминиевые кардановые турели, оптическая апертура с просветлением 1550 нм, быстрые зеркала наведения",
-        "Ti-Al gimbaled turrets, 1550 nm AR-coated optical apertures, fast-steering fine-tracking mirrors",
-        [["Скорость (испытана)", "100 Гбит/с на дистанции 1 000 км"], ["Проверено на", "KuiperSat-1 & KuiperSat-2 (2023)"], ["Назначение", "Оптическая ячеистая сеть"]],
-        [["Flight-proven rate", "100 Gbps across 1,000 km"], ["Verified on", "KuiperSat-1 & 2 (Nov 2023)"], ["Purpose", "Global optical mesh routing"]],
-        "Сверхскоростные оптические терминалы межспутниковой связи, испытанные Amazon в ноябре 2023 года на стабильной скорости 100 Гбит/с между двумя аппаратами на расстоянии ~1000 км — основа бесшовной орбитальной сети.",
-        "Ultra-high-speed optical crosslinks flight-proven by Amazon in November 2023 at a sustained 100 Gbps over ~1,000 km between prototype satellites, forming a seamless orbital fiber-in-space network.",
-        "laser_isl", "Amazon Kuiper OISL Report", "https://www.aboutamazon.com/news/innovation-at-amazon/amazon-project-kuiper-oisl-space-laser-december-2023"
+        "Титановые кардановые башенки, прецизионная оптика с просветлением под инфракрасный лазер 1550 нм и быстрые зеркала автоподстройки.",
+        "Titanium gimbaled turrets, 1550 nm AR-coated optical apertures, and fast-steering tracking mirrors.",
+        [["Испытанная скорость", "100 Гбит/с на дистанции 1 000 км"], ["Проверено в космосе", "Прототипы KuiperSat-1 и 2 (2023)"]],
+        [["Flight-proven rate", "100 Gbps across 1,000 km"], ["Verified in orbit", "KuiperSat-1 & 2 (Nov 2023)"]],
+        "Пара поворотных лазерных терминалов на верхней палубе. В ноябре 2023 года Amazon продемонстрировала устойчивую оптическую связь 100 Гбит/с между двумя аппаратами на расстоянии ~1 000 км — этого достаточно, чтобы мгновенно передавать тысячи видеопотоков 4K через космический вакуум.",
+        "Twin gimbaled optical crosslink turrets flight-proven in late 2023 at a sustained 100 Gbps over ~1,000 km, forming a high-speed optical mesh network above the clouds.",
+        "laser_isl", "Amazon — Project Kuiper / Leo", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
       ),
       P(3, "thermal",
-        "Тепловая плита и процессор Prometheus ASIC (1 Тбит/с)", "Top Thermal Radiator & Prometheus ASIC (1 Tbps)",
-        "Процессор и отвод тепла", "ASIC & Radiator",
-        "Алюминиевая плита с встроенными тепловыми трубами и оптическим термопокрытием над заказным 1-терабитным процессором",
-        "Heat-pipe embedded aluminum radiator deck directly cooling the custom regenerative baseband ASIC",
-        [["Пропускная способность", "до 1 Тбит/с (класс Prometheus)"], ["Технология", "Цифровая обработка на борту (DBF)"], ["Охлаждение", "Прямой контакт с зенитным радиатором"]],
-        [["Processing capacity", "up to 1 Tbps class (Prometheus)"], ["Architecture", "Onboard regenerative DBF"], ["Cooling", "Direct heat-pipe zenith radiator"]],
-        "«Мозг» современного плоского интернет-спутника: специализированная микросхема (ASIC) обрабатывает и маршрутизирует до терабита трафика в секунду прямо в космосе. Вся верхняя белая плита-радиатор работает как гигантский кулер, сбрасывающий сотни ватт тепла процессора в открытый космос.",
-        "The digital brain of modern flat-pack broadband spacecraft: a custom regenerative ASIC routes up to 1 Tbps directly in orbit, bonded directly beneath the white zenith radiator deck that dumps hundreds of watts of heat into space.",
-        "radiator_thermal", "Amazon Kuiper Architecture", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
+        "Верхняя плита-радиатор и процессор Prometheus (1 Тбит/с)", "Top Thermal Radiator & Prometheus ASIC (1 Tbps)",
+        "Процессор и кулер", "ASIC & Radiator",
+        "Алюминиевая плита с встроенными тепловыми трубами и светоотражающим покрытием, отводящая тепло напрямую от заказного 1-терабитного чипа маршрутизации.",
+        "Heat-pipe embedded aluminum radiator deck directly bonded above the custom 1 Tbps regenerative baseband microchip.",
+        [["Мощность чипа", "до 1 Тбит/с цифровой обработки"], ["Конструкция", "Вся верхняя крышка работает как кулер"]],
+        [["Chip capacity", "up to 1 Tbps digital routing"], ["Thermal design", "Full top deck acts as heatsink"]],
+        "«Цифровой мозг» современного интернет-спутника: специализированный процессор (ASIC — микросхема, созданная строго под одну задачу) маршрутизирует до терабита трафика в секунду прямо в космосе. Такой чип сильно греется, поэтому вся белая верхняя палуба служит плоским космическим радиатором, излучающим его тепло в открытый космос.",
+        "The spacecraft's digital brain: a custom Application-Specific Integrated Circuit (ASIC) routes up to 1 Tbps directly in orbit, thermally bonded to the white top radiator deck that radiates hundreds of watts of heat into deep space.",
+        "radiator_thermal", "Amazon — Project Kuiper / Leo", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
       ),
       P(4, "comms",
         "2 поворотные шлюзовые Ka-тарелки", "Twin Gimbaled Ka-Band Gateway Dishes",
-        "Шлюзовые антенны", "Gateway Dishes",
-        "Лёгкие композитные параболические отражатели на двухосевых электроприводах, облучатели Ka-диапазона",
-        "Lightweight composite parabolic dishes on 2-axis motorized gimbals, Ka-band feeds",
-        [["Назначение", "Связь с наземными узлами AWS/шлюзами"], ["Резервирование", "Бесшовная передача (handover)"], ["Диапазон", "Ka (19/28 ГГц)"]],
-        [["Role", "High-capacity link to ground gateways"], ["Redundancy", "Make-before-break handover"], ["Spectrum", "Ka-band (19/28 GHz)"]],
-        "Пара поворотных тарелок обеспечивает «бесшовное переключение» (make-before-break): пока одна антенна держит связь с уходящей за горизонт наземной станцией, вторая уже наводится на следующую станцию по курсу полёта.",
-        "Dual gimbaled dishes enable seamless make-before-break handovers: while one dish tracks a receding ground gateway, the second locks onto the next gateway coming over the horizon.",
-        "parabolic_dish", "FCC Kuiper / Qianfan Filings", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
+        "Связь со шлюзами", "Gateway Dishes",
+        "Лёгкие композитные параболические рефлекторы на двухосевых кардановых подвесах.",
+        "Lightweight composite parabolic dishes on 2-axis motorized gimbals.",
+        [["Функция", "Непрерывная связь с наземными шлюзами"], ["Почему две?", "Переключение между станциями без пауз"]],
+        [["Role", "High-capacity link to ground gateways"], ["Why twin dishes?", "Zero-drop handover between stations"]],
+        "Две подвижные параболические антенны по краям нижней палубы: пока одна удерживает связь с уходящей за горизонт наземной станцией, вторая заранее наводится на следующую — пользователь даже не замечает момента переключения.",
+        "Two steerable dishes enable seamless make-before-break handovers: while one tracks a setting ground gateway, the second locks onto the next gateway rising over the horizon.",
+        "parabolic_dish", "Amazon — Project Kuiper / Leo", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
       ),
       P(5, "propulsion",
-        "Криптоновый двигатель Холла", "Krypton Hall-Effect Plasma Thruster",
+        "Криптоновый плазменный двигатель Холла", "Krypton Hall-Effect Plasma Thruster",
         "Криптоновый ЭРД", "Krypton Thruster",
-        "Керамический канал BN, магнитные катушки, полый катод-нейтрализатор, композитный бак криптона",
-        "Boron-nitride channel, magnetic circuit, hollow cathode neutralizer, composite krypton tank",
-        [["Рабочее тело", "Криптон (Kr)"], ["Высоты орбит", "590–630 км (Kuiper) / 1070 км (G60)"], ["Безопасность", "Активное сведение за < 1 год"]],
-        [["Propellant", "Krypton (Kr)"], ["Operational shells", "590–630 km / 1,070 km"], ["Disposal", "Active deorbit < 1 year"]],
-        "Компактный плазменный двигатель на криптоне — дешевле ксенона при высокой эффективности ионизации. Обеспечивает подъём с орбиты выведения, точное фазирование в эшелоне и гарантированное сведение в атмосферу в конце 7-летнего срока службы.",
-        "Compact krypton Hall-effect thruster balancing lower propellant cost with high ionization efficiency for orbit raising, constellation phasing, collision avoidance, and guaranteed post-mission deorbiting.",
-        "hall_thruster", "Amazon Kuiper Propulsion", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
+        "Керамический канал из нитрида бора, магнитные катушки, полый катод и композитный бак сжатого инертного газа криптона.",
+        "Boron-nitride ceramic channel, magnetic coils, hollow cathode, and a composite krypton propellant tank.",
+        [["Топливо", "Инертный газ криптон (Kr)"], ["Высота орбит", "590–630 км (Leo) / 1 070 км (Qianfan)"], ["Утилизация", "Полное сведение в атмосферу < 1 года"]],
+        [["Propellant", "Inert krypton gas (Kr)"], ["Target orbits", "590–630 km / 1,070 km"], ["Disposal", "Active deorbit in < 1 year"]],
+        "Компактный электроракетный двигатель Холла, ускоряющий ионы криптона магнитным полем. Он экономичнее ксенона по цене, плавно поднимает спутник на рабочую орбиту и гарантированно уводит его в атмосферу по завершении срока службы, чтобы не копить космический мусор.",
+        "A compact krypton Hall-effect thruster balancing cost and efficiency for orbit raising, constellation phasing, collision avoidance, and guaranteed post-mission atmospheric burn-up.",
+        "hall_thruster", "Amazon — Project Kuiper / Leo", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
       ),
       P(6, "power",
         "2 симметричных крыла солнечных батарей", "Twin Symmetric Articulated Solar Wings",
         "Солнечные крылья", "Solar Wings",
-        "Трёхкаскадные фотоэлементы GaAs, жёсткие углепластиковые панели с алюминиевыми сотами, приводы SADA",
-        "Triple-junction GaAs cells, CFRP-faced aluminum honeycomb panels, SADA rotary shafts",
-        [["Конфигурация", "2 симметричных крыла по ±Z"], ["Преимущество", "Сбалансированный момент сопротивления"], ["Отличие от Starlink v1.5", "Симметричная раскладка"]],
-        [["Layout", "Twin symmetric wings along ±Z"], ["Benefit", "Balanced aerodynamic drag torque"], ["Tracking", "Continuous solar tracking"]],
-        "Два симметричных многосекционных крыла складываются поверх плоского корпуса для плотной пакетной укладки под обтекателем ракеты (Atlas V, Vulcan, Ariane 6, Long March 6A) и равномерно балансируют аэродинамическое сопротивление в верхних слоях атмосферы.",
-        "Twin symmetric wings fold flat against the chassis for dense dispenser packing inside Vulcan, Ariane 6, Falcon 9, or Long March fairings, balancing residual upper-atmosphere drag torques in flight.",
-        "solar_wing", "Amazon Leo / Spacesail", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
+        "Трёхкаскадные фотоэлементы арсенида галлия (GaAs) на жёстких углепластиковых сотовых створках с поворотными приводами слежения за Солнцем (SADA).",
+        "Triple-junction GaAs cells on rigid CFRP honeycomb panels driven by SADA solar-tracking shafts.",
+        [["Раскладка", "2 симметричных крыла по бокам"], ["Плюс симметрии", "Не закручивает спутник в верхнем воздухе"]],
+        [["Layout", "Twin symmetric side wings"], ["Advantage", "Balances upper-air drag torque"]],
+        "Два симметричных крыла складываются плотно к корпусу для пакетного запуска на ракетах Vulcan, Ariane 6, Falcon 9 или Long March 6A, а на орбите раскрываются в обе стороны, уравновешивая слабое сопротивление разреженной атмосферы.",
+        "Twin symmetric wings fold flat for multi-satellite dispenser launches and deploy evenly to both sides, balancing residual upper-atmosphere aerodynamic drag.",
+        "solar_wing", "Amazon — Project Kuiper / Leo", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
       ),
       P(7, "structure",
-        "Углепластиковый каркас и звёздные датчики", "CFRP Flat Chassis & Dual Star Trackers",
+        "Углепластиковый каркас, ЭВТИ и звёздные датчики", "CFRP Flat Chassis, Gold MLI & Star Trackers",
         "Каркас и датчики", "CFRP Bus & GNC",
-        "Углепластиковые (CFRP) силовые панели, титановые стыковочные шины, золотистые термоюбки ЭВТИ, звёздные датчики",
-        "CFRP structural deck, titanium dispenser rails, gold Kapton MLI skirts, dual baffled star trackers",
-        [["Укладка", "До 18–61 спутника за запуск"], ["Ориентация", "Звёздные датчики + маховики"], ["Масса", "~300–600 кг"]],
-        [["Launch density", "18–61 sats per launch"], ["Attitude", "Star trackers + reaction wheels"], ["Mass class", "~300–600 kg"]],
-        "Ультралёгкая и жёсткая углепластиковая рама, выдерживающая многотонные перегрузки пакетного запуска. Пара звёздных датчиков на верхней кромке обеспечивает субсекундную точность ориентации для лазерной сети и радиолучей.",
-        "High-stiffness CFRP primary chassis built to survive multi-ton flat-pack launch loads, paired with dual baffled star trackers providing arcsecond pointing for optical links and spot beams.",
-        "bus_structure", "Amazon Kuiper / Qianfan G60", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
+        "Углепластиковая (CFRP) силовая рама, титановые стыковочные шины, золотистые термоюбки экранно-вакуумной изоляции (ЭВТИ), два звёздных датчика, угловые микродвигатели ориентации и навигационные огни.",
+        "Carbon-fiber composite chassis, titanium rails, gold Kapton MLI skirts, dual baffled star trackers, corner attitude thrusters, and green/red beacons.",
+        [["Масса класса", "~300–600 кг"], ["Плотность запуска", "от 18 до 61 спутника за 1 старт"]],
+        [["Mass class", "~300–600 kg"], ["Launch density", "18–61 satellites per rocket"]],
+        "Сверхлёгкий, но предельно жёсткий углепластиковый корпус, выдерживающий многотонные перегрузки пакетного старта. Сверху установлены две камеры-звёздных датчика для точной ориентации лазерных лучей, по углам — зелёный и красный маячки ориентации.",
+        "High-stiffness carbon-fiber structure engineered to withstand multi-ton flat-pack launch loads, equipped with dual star trackers for arcsecond laser pointing and corner orientation beacons.",
+        "bus_structure", "Amazon — Project Kuiper / Leo", "https://www.aboutamazon.com/what-we-do/devices-services/project-kuiper"
       )
     ],
 
@@ -958,92 +981,92 @@
     // -------------------------------------------------------------------------
     oneweb: [
       P(1, "structure",
-        "Трапециевидный корпус Airbus Arrow-150", "Trapezoidal Airbus Arrow-150 Bus",
+        "Трапециевидный конвейерный корпус Arrow-150", "Trapezoidal Airbus Arrow-150 Bus",
         "Конвейерный корпус", "Arrow-150 Bus",
-        "Алюминиевые сотовые панели трапециевидного профиля, золотистая каптоновая ЭВТИ, универсальный интерфейс адаптера",
-        "Trapezoidal aluminum honeycomb panels, gold Kapton MLI blankets, standardized dispenser mounts",
-        [["Масса спутника", "147.5 кг (серия 600+ шт.)"], ["Темп выпуска", "до 2 спутников в день (Флорида)"], ["Разработчик", "Airbus OneWeb Satellites"]],
-        [["Satellite mass", "147.5 kg (600+ built)"], ["Production rate", "up to 2 sats/day (Florida)"], ["Manufacturer", "Airbus OneWeb Satellites"]],
-        "Первый в истории по-настоящему конвейерный спутник связи. Трапециевидная форма корпуса выбрана не случайно: она позволяет плотно разместить по 34–40 аппаратов вкруговую на центральном диспенсере ракеты, словно лепестки цветка.",
-        "One of the first assembly-line spacecraft buses in history. Its distinctive trapezoidal cross-section allows 34–40 satellites to wrap tightly around a cylindrical rocket dispenser like petals on a stem.",
-        "bus_structure", "Airbus Arrow Platform", "https://www.airbus.com/en/products-services/space/telecommunications/arrow-platform"
+        "Алюминиевые сотовые панели, завёрнутые в золотистую многослойную каптоновую теплоизоляцию (ЭВТИ), и стандартные угловые замки для крепления на ракетном диспенсере.",
+        "Aluminum honeycomb panels wrapped in gold Kapton multi-layer insulation (MLI) with standardized dispenser corner latches.",
+        [["Масса спутника", "147,5 кг (выпущено >630 штук)"], ["Темп конвейера", "до 2 спутников в день (завод Airbus)"], ["Орбита", "1 200 км (12 полярных плоскостей)"]],
+        [["Satellite mass", "147.5 kg (>630 built)"], ["Factory rate", "up to 2 satellites/day (Airbus)"], ["Orbit", "1,200 km (12 polar planes)"]],
+        "Один из первых по-настоящему серийных конвейерных спутников связи, собиравшийся на заводе Airbus во Флориде со скоростью до двух штук в день. Его необычная трапециевидная форма выбрана ради плотной упаковки: 34–40 аппаратов пристёгиваются вкруговую к центральному цилиндру ракеты, словно лепестки цветка.",
+        "One of the first true assembly-line satellites, built by Airbus at up to two per day. Its signature trapezoidal shape lets 34–40 spacecraft wrap tightly around a cylindrical rocket dispenser like flower petals.",
+        "bus_structure", "Wikipedia — OneWeb", "https://en.wikipedia.org/wiki/OneWeb"
       ),
       P(2, "comms",
-        "2 абонентские Ku-антенны (16 эллиптических лучей)", "2× User Ku-Band Antennas (16 Elliptical Beams)",
-        "Связь Ku (16 лучей)", "16-Beam Ku Arrays",
-        "Высокоточные формованные волноводно-рупорные решётки с позолоченными отражающими фланцами",
-        "Precision-formed Ku-band waveguide/horn arrays with gold-plated aperture baffles",
-        [["Диапазон", "Ku (10.7–14.5 ГГц)"], ["Архитектура", "16 узких полос-лучей на спутник"], ["Охват", "100% Земли включая полюса"]],
-        [["Frequency", "Ku-band (10.7–14.5 GHz)"], ["Beam layout", "16 elongated beams per satellite"], ["Coverage", "100% Earth incl. both poles"]],
-        "Вместо сложной дорогой АФАР инженеры OneWeb применили изящное решение: две специализированные Ku-антенны на «брюхе» проецируют на Землю 16 фиксированных вытянутых полос-лучей, которые «прочёсывают» всю планету по мере движения по 12 полярным орбитам.",
-        "To keep mass under 150 kg, OneWeb uses two shaped Ku-band user antennas projecting 16 fixed elongated beams that sweep continuously across the globe from 12 polar planes — enabling progressive pitch-over interference avoidance near the equator.",
-        "phased_array", "ESA eoPortal OneWeb", "https://www.eoportal.org/satellite-missions/oneweb"
+        "2 абонентские Ku-антенны (16 вытянутых лучей)", "2× User Ku-Band Antennas (16 Elongated Beams)",
+        "Интернет Ku (16 лучей)", "16-Beam Ku Arrays",
+        "Прецизионные волноводно-рупорные решётки с позолоченными отражающими фланцами и титановыми ободками.",
+        "Precision-formed Ku-band waveguide arrays with gold-plated aperture baffles and titanium rims.",
+        [["Частоты", "Ku-диапазон (10,7–14,5 ГГц)"], ["Геометрия", "16 узких полос-лучей на спутник"], ["Охват", "100% Земли включая Арктику и полюса"]],
+        [["Spectrum", "Ku-band (10.7–14.5 GHz)"], ["Beam pattern", "16 elongated beams per satellite"], ["Coverage", "100% of Earth including both poles"]],
+        "Чтобы удержать массу спутника в скромных 147 кг и не ставить тяжёлую АФАР, инженеры OneWeb применили остроумное решение: две формованные антенны снизу проецируют 16 фиксированных «лент-лучей», которые, как грабли, равномерно прочёсывают всю планету с 12 полярных орбит.",
+        "To stay under 150 kg without heavy phased arrays, OneWeb uses two shaped Ku-band user antennas casting 16 fixed elongated beam strips that continuously sweep across the entire globe from 12 polar planes.",
+        "phased_array", "Wikipedia — OneWeb", "https://en.wikipedia.org/wiki/OneWeb"
       ),
       P(3, "comms",
         "2 поворотные шлюзовые Ka-тарелки (MDA / Airbus)", "2× Gimbaled Ka-Band Gateway Dishes (MDA/Airbus)",
-        "Шлюзы Ka-диапазона", "Ka Gateway Dishes",
-        "Лёгкие композитные параболические рефлекторы с белым термопокрытием на двухосевых кардановых подвесах",
-        "Lightweight composite parabolic dishes with white thermal paint on 2-axis gimbals",
-        [["Диапазон", "Ka (17.8–30 ГГц)"], ["Назначение", "Непрерывная передача между SNP"], ["Поставщик", "MDA / Airbus"]],
-        [["Spectrum", "Ka-band (17.8–30 GHz)"], ["Role", "Seamless gateway (SNP) handover"], ["Supplier", "MDA / Airbus"]],
-        "Две поворотные параболические тарелки по бокам нижней палубы поддерживают постоянный магистральный канал с наземными порталами сети (SNP). Пара позволяет переключаться с одной наземной станции на следующую без миллисекунды обрыва связи.",
-        "Twin steerable Ka-band parabolic dishes flanking the nadir deck connect to OneWeb's terrestrial Satellite Network Portals (SNPs), handing off links smoothly from horizon to horizon without dropping packets.",
-        "parabolic_dish", "ESA eoPortal OneWeb", "https://www.eoportal.org/satellite-missions/oneweb"
+        "Шлюзовые антенны", "Ka Gateway Dishes",
+        "Лёгкие композитные параболические отражатели на двухосевых кардановых подвесах по бокам нижней палубы.",
+        "Lightweight composite parabolic dishes mounted on 2-axis motorized gimbals flanking the nadir deck.",
+        [["Частоты", "Ka-диапазон (17,8–30 ГГц)"], ["Задача", "Бесшовный канал с наземными порталами"]],
+        [["Spectrum", "Ka-band (17.8–30 GHz)"], ["Role", "Seamless gateway (SNP) handover"]],
+        "Две белые поворотные тарелки связывают спутник с наземными порталами сети (SNP). Пара позволяет переключаться с одной наземной станции на следующую за миллисекунды — без единого разрыва звонка или видеопотока.",
+        "Twin gimbaled white dishes link the spacecraft to terrestrial Satellite Network Portals (SNPs), handing off traffic cleanly from horizon to horizon without dropping packets.",
+        "parabolic_dish", "Wikipedia — OneWeb", "https://en.wikipedia.org/wiki/OneWeb"
       ),
       P(4, "structure",
-        "Магнитный захват Altius DogTag™ (сведение с орбиты)", "Altius DogTag™ Magnetic Grapple Fixture",
-        "Магнитный захват", "Deorbit Grapple",
-        "Ферромагнитная стальная пластина с оптическими метками наведения, титановое центрирующее кольцо",
-        "Ferromagnetic steel capture plate with optical alignment fiducials, titanium centering ring",
-        [["Назначение", "Уборка неработающих спутников"], ["Технология", "Магнитный захват без вращения"], ["Совместимость", "Буксиры Astroscale ELSA-M"]],
-        [["Purpose", "Active orbital debris removal"], ["Method", "Magnetic docking capture"], ["Compatible with", "Astroscale ELSA-M servicer"]],
-        "Ответственный космический дизайн! На высоте 1200 км сломавшийся спутник сам сходил бы с орбиты столетиями. Поэтому КАЖДЫЙ серийный спутник OneWeb оснащён на верхней грани магнитной «ответной пластиной» DogTag™, за которую специальный космический буксир сможет зацепить аппарат и увести в атмосферу.",
-        "Responsible space sustainability built into every satellite. Because a dead satellite at 1,200 km would linger for centuries, every OneWeb spacecraft carries an Altius DogTag™ magnetic capture plate on its zenith face so a servicer like Astroscale ELSA-M can dock and deorbit it.",
-        "grapple_fixture", "OneWeb Responsible Space / Altius", "https://oneweb.net/about-us/responsible-space"
+        "Магнитный захват Altius DogTag™ (уборка орбиты)", "Altius DogTag™ Magnetic Grapple Plate",
+        "Захват для уборки", "Deorbit Grapple",
+        "Ферромагнитная стальная пластина с оптическими метками наведения и титановым центрирующим кольцом на верхней грани.",
+        "Ferromagnetic steel capture target with optical alignment markings and titanium centering ring on the zenith deck.",
+        [["Назначение", "Захват сломавшегося спутника буксиром"], ["Почему на 1200 км?", "Сам он падал бы сотни лет!"], ["Совместимость", "Буксиры-уборщики Astroscale ELSA-M"]],
+        [["Purpose", "Active end-of-life debris capture"], ["Why at 1,200 km?", "Natural decay would take centuries!"], ["Compatible", "Astroscale ELSA-M servicer"]],
+        "Пример ответственной космической инженерии! На высоте 1 200 км воздух почти отсутствует — если спутник выйдет из строя, он будет кружить там веками, превращаясь в опасный мусор. Поэтому КАЖДЫЙ серийный OneWeb оснащён сверху магнитной пластиной DogTag™: специальный космический буксир сможет аккуратно примагнититься к ней и свести аппарат в атмосферу.",
+        "Responsible space sustainability built into every satellite. At 1,200 km altitude, a dead satellite would stay in orbit for centuries. Every OneWeb spacecraft therefore carries a zenith magnetic capture plate so a servicer tug like Astroscale ELSA-M can dock and safely deorbit it.",
+        "grapple_fixture", "OneWeb — Responsible Space", "https://oneweb.net/about-us/responsible-space"
       ),
       P(5, "propulsion",
-        "Ксеноновый двигатель Холла (SPT-50 / BHT-350)", "Xenon Hall-Effect Thruster (SPT-50 / BHT-350)",
+        "Ксеноновый плазменный двигатель Холла (SPT-50 / BHT-350)", "Xenon Hall-Effect Thruster (SPT-50 / BHT-350)",
         "Ксеноновый ЭРД", "Xenon Thruster",
-        "Керамический канал из нитрида бора, ксеноновый бак высокого давления, внешний полый катод",
-        "Boron-nitride ceramic discharge ring, high-pressure xenon tank, external hollow cathode",
-        [["Мощность", "~350 Вт (экономичный класс)"], ["Подъём орбиты", "с 450 км до рабочей 1 200 км"], ["Ресурс", "Сведение с 1200 км за < 5 лет"]],
-        [["Power class", "~350 W low-power Hall"], ["Orbit raising", "450 km injection → 1,200 km"], ["Disposal", "Deorbit from 1,200 km < 5 yrs"]],
-        "Миниатюрный ксеноновый плазменный двигатель (ОКБ «Факел» СПД-50 на ранних партиях и Busek BHT-350 на последующих). После отделения от ракеты на ~450 км он за несколько месяцев плавно поднимает спутник на рабочую высоту 1200 км, расходуя лишь несколько килограммов ксенона.",
-        "A compact ~350 W xenon Hall thruster (OKB Fakel SPT-50 on early batches; Busek BHT-350 on later builds) that spirals each spacecraft smoothly from ~450 km injection up to its 1,200 km polar shell using just a few kilograms of xenon.",
-        "hall_thruster", "ESA eoPortal OneWeb", "https://www.eoportal.org/satellite-missions/oneweb"
+        "Керамический канал из нитрида бора, бак инертного газа ксенона и внешний полый катод.",
+        "Boron-nitride ceramic discharge ring, xenon propellant tank, and external hollow cathode.",
+        [["Мощность", "~350 Вт (экономичный малый класс)"], ["Подъём орбиты", "С 450 км до рабочих 1 200 км"], ["Утилизация", "Сведение с 1 200 км за < 5 лет"]],
+        [["Power class", "~350 W low-power Hall"], ["Orbit raising", "450 km drop-off → 1,200 km shell"], ["Disposal", "Deorbit in under 5 years"]],
+        "Миниатюрный ксеноновый плазменный двигатель (российский СПД-50 калининградского ОКБ «Факел» на ранних партиях и американский BHT-350 на последующих). После отделения от ракеты на 450 км он за несколько месяцев плавно поднимает аппарат на высоту 1 200 км, тратя всего несколько килограммов газа.",
+        "A compact ~350 W xenon Hall thruster (OKB Fakel SPT-50 on early builds; Busek BHT-350 on later ones) that spirals each spacecraft from 450 km injection up to its 1,200 km polar orbit using just a few kilograms of xenon.",
+        "hall_thruster", "Wikipedia — OneWeb", "https://en.wikipedia.org/wiki/OneWeb"
       ),
       P(6, "power",
         "2 двухсекционных крыла солнечных батарей", "Twin 2-Panel GaAs Solar Wings",
         "Солнечные крылья", "Solar Wings",
-        "Трёхкаскадные элементы GaAs на лёгких углепластиковых сотовых створках, пружинные шарниры раскрытия и SADA",
-        "Triple-junction GaAs cells on lightweight CFRP honeycomb substrates, spring hinges & SADA drives",
-        [["Конфигурация", "2 крыла × 2 секции"], ["Мощность", "~500–600 Вт"], ["Режим", "Постоянное слежение за Солнцем"]],
-        [["Layout", "2 wings × 2 rigid panels"], ["Power output", "~500–600 W"], ["Tracking", "Continuous SADA Sun tracking"]],
-        "Компактные, надёжные и технологичные в сборке двухсекционные солнечные крылья. Они обеспечивают достаточную мощность как для 16-лучевого ретранслятора Ku-диапазона, так и для непрерывного питания ксенонового двигателя при подъёме орбиты.",
-        "Compact, mass-producible 2-panel wings generating ~500–600 W to sustain both the 16-beam Ku-band repeater and continuous xenon propulsion during orbit-raising.",
-        "solar_wing", "Airbus OneWeb Satellites", "https://www.eoportal.org/satellite-missions/oneweb"
+        "Трёхкаскадные фотоэлементы арсенида галлия (GaAs) на углепластиковых сотовых панелях с пружинными петлями и приводами слежения за Солнцем (SADA).",
+        "Triple-junction GaAs solar cells on CFRP honeycomb panels with spring deployment hinges and SADA drives.",
+        [["Конфигурация", "2 крыла × 2 секции"], ["Мощность", "~500–600 Вт"]],
+        [["Layout", "2 wings × 2 rigid panels"], ["Power output", "~500–600 W"]],
+        "Компактные, простые в массовой сборке двухсекционные крылья. Выдают около полукиловатта энергии — достаточно для одновременного питания всех 16 интернет-лучей и плазменного двигателя.",
+        "Compact, assembly-line-friendly 2-panel wings delivering ~500–600 W to sustain both the 16-beam Ku-band repeater and continuous xenon propulsion.",
+        "solar_wing", "Wikipedia — OneWeb", "https://en.wikipedia.org/wiki/OneWeb"
       ),
       P(7, "comms",
-        "Антенны телеметрии TT&C и приёмник GPS", "S-Band TT&C Antennas & GPS Receiver",
-        "Телеметрия TT&C", "Telemetry & GPS",
-        "Медные микрополосковые патч-антенны и всенаправленный штырь S-диапазона",
-        "Copper microstrip patch radiators and omnidirectional S-band stub antenna",
-        [["Функция", "Команды управления и телеметрия"], ["Навигация", "Точная орбита по GPS"], ["Работа в аварии", "Всенаправленный приём (Safe Mode)"]],
-        [["Function", "Health telemetry & commanding"], ["Navigation", "Onboard GPS orbit determination"], ["Safe mode", "Omnidirectional recovery link"]],
-        "Служебный радиоканал управления, работающий независимо от основной полезной нагрузки. Даже если спутник перейдёт в безопасный режим и начнёт кувыркаться, всенаправленные антенны TT&C позволят операторам восстановить связь.",
-        "Independent command and telemetry links operating separately from the broadband payload. Even in an emergency tumble, omnidirectional TT&C antennas let controllers command the spacecraft back to safe attitude.",
-        "rf_navigation", "ESA eoPortal OneWeb", "https://www.eoportal.org/satellite-missions/oneweb"
+        "Служебные антенны управления (TT&C) и маячок", "S-Band TT&C Command Antennas & Beacon",
+        "Команды и телеметрия", "Telemetry & GPS",
+        "Медные печатные патч-антенны S-диапазона, всенаправленный штырь сверху и белый навигационный маячок ориентации.",
+        "Copper S-band microstrip patch antenna, omnidirectional zenith stub, and white orientation beacon.",
+        [["Назначение", "Приём команд ЦУП и передача здоровья"], ["Аварийный режим", "Ловит сигнал при любом вращении"]],
+        [["Function", "Health telemetry & commanding"], ["Safe mode", "Omnidirectional recovery link"]],
+        "Независимый служебный радиоканал. Даже если основная аппаратура связи отключится и аппарат перейдёт в безопасный режим, всенаправленные антенны позволят инженерам восстановить управление с Земли.",
+        "Independent command and telemetry links ensuring ground controllers can always recover and command the spacecraft, even during safe-mode tumbles.",
+        "rf_navigation", "Wikipedia — OneWeb", "https://en.wikipedia.org/wiki/OneWeb"
       ),
       P(8, "guidance",
         "Звёздные датчики и боковые радиаторы", "Dual Star Trackers & Side Radiators",
-        "Датчики и охлаждение", "Trackers & Cooling",
-        "Оптические звёздные камеры (Sodern Hydra), боковые алюминиевые радиаторные панели с термоотражающим покрытием",
-        "Optical star trackers (Sodern Hydra), side aluminum thermal radiator panels with optical coatings",
-        [["Наведение", "Точный разворот (pitch-over) у экватора"], ["Маховики", "3-осевая стабилизация"], ["Теплоотвод", "Двусторонние панели СТР"]],
-        [["Pointing", "Equatorial pitch-over avoidance"], ["Actuators", "3-axis reaction wheels"], ["Thermal", "Dual-side passive radiators"]],
-        "Звёздные датчики и маховики обеспечивают манёвр «progressive pitch»: пересекая экватор, спутник OneWeb плавно наклоняется и отключает часть лучей, чтобы не создавать радиопомех геостационарным спутникам на 35 786 км!",
-        "Star trackers and reaction wheels enable OneWeb's 'progressive pitch' maneuver: as each satellite crosses the equator, it smoothly tilts away from the geostationary arc to prevent Ku-band interference with GEO satellites.",
-        "star_tracker", "ESA eoPortal OneWeb", "https://www.eoportal.org/satellite-missions/oneweb"
+        "Наведение и охлаждение", "Trackers & Cooling",
+        "Две оптические камеры-звёздных датчика (Sodern Hydra) и боковые белые алюминиевые панели-радиаторы, излучающие лишнее тепло электроники.",
+        "Twin optical star trackers (Sodern Hydra) and flush white side thermal radiator panels.",
+        [["Хитрый манёвр", "Наклон корпуса (pitch-over) у экватора!"], ["Зачем?", "Не мешать геостационарным спутникам"]],
+        [["Clever maneuver", "Progressive pitch-over at the equator!"], ["Why?", "Avoids Ku-band interference with GEO"]],
+        "Звёздные датчики и внутренние маховики выполняют важный манёвр: пролетая над экватором, каждый спутник OneWeb плавно наклоняет корпус в сторону, чтобы его радиолучи не засвечивали геостационарные спутники связи на высоте 35 786 км.",
+        "Star trackers and reaction wheels execute OneWeb's 'progressive pitch' maneuver: crossing the equator, the spacecraft gently tilts away from the geostationary belt so its Ku-band beams never interfere with GEO telecom satellites.",
+        "star_tracker", "Wikipedia — OneWeb", "https://en.wikipedia.org/wiki/OneWeb"
       )
     ],
 
@@ -1052,80 +1075,80 @@
     // -------------------------------------------------------------------------
     glonass: [
       P(1, "comms",
-        "12-элементная (4+8) спиральная ФАР L-диапазона", "12-Element (4+8) L-Band Helical Navigation Array",
-        "Навигация L1/L2/L3", "L-Band Nav Array",
-        "12 медных спиральных излучателей в позолоченных резонаторных стаканах на прецизионной титановой плите",
-        "12 copper helical elements inside gold-plated cavity cups on a precision titanium ground plane",
-        [["Конфигурация", "4 внутренних + 8 внешних спиралей"], ["Сигналы", "FDMA + новые кодовые CDMA (L1/L2/L3)"], ["Покрытие", "Весь видимый диск Земли с 19 100 км"]],
-        [["Geometry", "4 inner + 8 outer helical elements"], ["Signals", "Legacy FDMA + modern CDMA (L1/L2/L3)"], ["Footprint", "Full Earth disk from 19,100 km"]],
-        "Узнаваемая «корона» на надирной грани каждого спутника ГЛОНАСС. Комбинация из 4 центральных и 8 периферийных спиралей формирует особую «седловидную» диаграмму направленности: сигнал к краям Земли излучается мощнее, чем строго вниз, выравнивая его уровень для навигаторов на любой широте.",
-        "The signature 4+8 helical crown on every GLONASS satellite. The inner and outer rings synthesize a shaped iso-flux beam that puts extra power toward Earth's limb, equalizing navigation signal strength for receivers near the horizon.",
-        "rf_navigation", "АО «РЕШЕТНЁВ» / ИАЦ КВНО", "https://glonass-iac.ru/"
+        "12-спиральная навигационная антенна L-диапазона", "12-Element (4+8) L-Band Helical Navigation Array",
+        "Навигация ГЛОНАСС", "L-Band Nav Array",
+        "12 медных спиральных излучателей (4 в центре + 8 по внешнему кольцу) внутри позолоченных чаш-рефлекторов на титановой плите.",
+        "12 copper helical elements (4 inner + 8 outer) seated inside gold-plated cavity cups on a precision titanium plate.",
+        [["Сигналы", "Классические FDMA + новые кодовые CDMA"], ["Охват", "Весь видимый диск Земли с 19 100 км"], ["Хитрость формы", "Усиливает сигнал к краям горизонта"]],
+        [["Signals", "Legacy FDMA + modern CDMA (L1/L2/L3)"], ["Coverage", "Entire Earth disk from 19,100 km"], ["Beam shaping", "Boosts power toward Earth's horizon"]],
+        "Узнаваемая «корона» из двенадцати медных пружинок на нижней грани каждого спутника ГЛОНАСС. Двойное кольцо (4 внутри и 8 снаружи) формирует особую «седловидную» диаграмму излучения: к краям Земли, куда радиоволне лететь дальше, сигнал посылается мощнее, чем строго вниз. Благодаря этому ваш смартфон одинаково уверенно ловит спутник и в зените, и низко над горизонтом.",
+        "The signature 4+8 helical crown on every GLONASS satellite. The dual ring synthesizes an iso-flux beam that pushes extra power toward Earth's horizon where slant range is longest, giving phones and aircraft even signal strength across the entire sky.",
+        "rf_navigation", "ИАЦ КВНО ГЛОНАСС", "https://glonass-iac.ru/"
       ),
       P(2, "optics",
-        "Панель беспокрытийных кварцевых ретрорефлекторов (SLR)", "Uncoated Fused-Quartz Laser Retroreflectors (SLR)",
-        "Лазерная дальнометрия", "Laser Calibration",
-        "Массив прецизионных стеклянных уголковых призм из радиационно-стойкого плавленого кварца без металлического напыления",
-        "Array of radiation-hardened uncoated fused-quartz corner-cube prisms in a titanium bezel",
-        [["Точность измерения", "До нескольких миллиметров с 19 100 км!"], ["Принцип", "Полное внутреннее отражение"], ["Назначение", "Калибровка эфемерид орбиты"]],
-        [["Ranging accuracy", "Millimeter precision from 19,100 km!"], ["Optics", "Total internal reflection"], ["Role", "Independent orbit calibration"]],
-        "Пассивное оптическое зеркало, отражающее лазерный импульс наземных станций строго обратно к источнику — под любым углом падения. На «ГЛОНАСС-К» призмы сделаны из чистого кварца без алюминиевого напыления, что исключает термоискажения и позволяет измерять орбиту с миллиметровой точностью.",
-        "Passive corner-cube optics returning ground-station laser pulses directly back to the transmitter regardless of angle. Using uncoated fused quartz prevents thermal distortion, enabling millimeter-accurate independent orbit calibration.",
-        "optical_telescope", "ILRS GLONASS Retroreflector Specs", "https://ilrs.gsfc.nasa.gov/missions/satellite_missions/current_missions/glk1_general.html"
+        "Панель кварцевых лазерных отражателей (SLR)", "Uncoated Fused-Quartz Laser Retroreflectors (SLR)",
+        "Лазерная калибровка", "Laser Calibration",
+        "Массив стеклянных уголковых призм из сверхчистого плавленого кварца без металлического напыления в титановой оправе.",
+        "Array of radiation-hardened uncoated fused-quartz corner-cube prisms inside a titanium bezel.",
+        [["Точность измерения", "До нескольких миллиметров с 19 100 км!"], ["Как работает", "Отражает луч лазера строго назад"]],
+        [["Ranging accuracy", "Millimeter-level from 19,100 km!"], ["Optics", "Reflects ground laser pulses straight back"]],
+        "Космический «катафот», работающий по тому же принципу, что и светоотражатель на велосипеде, только с ювелирной точностью. Наземные станции светят в спутник импульсным лазером и измеряют время возврата луча, определяя положение ГЛОНАСС на высоте 19 100 км с точностью до миллиметров — это позволяет идеально выверять навигационные расчёты.",
+        "An orbital cat's-eye reflector returning ground-station laser pulses straight back to the transmitter regardless of angle. Using uncoated quartz prevents thermal warping, letting laser ranging stations pinpoint the orbit to millimeter precision from 19,100 km away.",
+        "optical_telescope", "Wikipedia — GLONASS-K", "https://en.wikipedia.org/wiki/GLONASS-K"
       ),
       P(3, "comms",
-        "Спиральная антенна КОСПАС-САРСАТ (406 МГц MEOSAR)", "COSPAS-SARSAT 406 MHz MEOSAR Helical Antenna",
-        "Поиск и спасение", "Search & Rescue",
-        "Медный спиральный излучатель с золочёным рефлекторным основанием и широкополосным ретранслятором 406 МГц",
-        "Copper helical element with gold-plated ground cup & 406 MHz distress repeater",
-        [["Частота бедствия", "406.0–406.1 МГц (аварийные буи)"], ["Скорость локации", "Мгновенная триангуляция MEOSAR"], ["Функция", "Спасение судов, авиации и туристов"]],
-        [["Distress band", "406.0–406.1 MHz emergency beacons"], ["Location speed", "Near-instant MEOSAR triangulation"], ["Role", "Global aviation, maritime & personal SAR"]],
-        "Специальная аппаратура спасения жизней, впервые появившаяся на поколении «ГЛОНАСС-К». При срабатывании аварийного радиомаяка тонущего судна, упавшего самолёта или заблудившегося альпиниста спиральная антенна мгновенно ретранслирует сигнал SOS на станции спасения по всему миру.",
-        "A life-saving payload introduced on GLONASS-K. Whenever a ship, aircraft, or hiker triggers a 406 MHz emergency beacon anywhere on Earth, this dedicated helical antenna relays the distress alert to rescue centers within seconds.",
-        "rf_navigation", "COSPAS-SARSAT MEOSAR", "https://www.cospas-sarsat.int/"
+        "Спиральная антенна спасения КОСПАС-САРСАТ (406 МГц)", "COSPAS-SARSAT 406 MHz Search-and-Rescue Helix",
+        "Поиск и спасение SOS", "Search & Rescue",
+        "Крупный медный спиральный излучатель в позолоченном стакане на краю нижней плиты + служебный рупор телеметрии напротив.",
+        "Dedicated large copper helical antenna in a gold-plated ground cup plus an opposite S-band telemetry horn.",
+        [["Частота бедствия", "406 МГц (аварийные радиомаяки)"], ["Скорость поиска", "Мгновенная триангуляция координат SOS"]],
+        [["Distress frequency", "406 MHz emergency beacons"], ["Alert speed", "Near-instant global SOS triangulation"]],
+        "Антенна, спасающая человеческие жизни. Когда тонущее судно, потерпевший аварию самолёт или заблудившийся в тайге турист включает аварийный радиобуй на 406 МГц, спутники «ГЛОНАСС-К» мгновенно перехватывают этот сигнал и передают точные координаты спасателям по всей планете.",
+        "A dedicated life-saving payload introduced on GLONASS-K. Whenever a ship, aircraft, or hiker activates a 406 MHz distress beacon anywhere on Earth, this helix relays the SOS alert to rescue centers within seconds.",
+        "rf_navigation", "COSPAS-SARSAT International System", "https://www.cospas-sarsat.int/"
       ),
       P(4, "structure",
-        "Негерметичная платформа «Экспресс-1000К» и отсек атомных часов", "Express-1000K Bus & Atomic Clock Bay (±0.1 °C)",
-        "Платформа и часы", "Bus & Atomic Clocks",
-        "Негерметичный восьмигранный каркас из алюминиево-углепластиковых сотовых панелей, термостатированный отсек цезиевых/рубидиевых часов",
-        "Unpressurized octagonal Al/CFRP honeycomb frame, ±0.1 °C thermostatted cesium/rubidium clock enclosure",
-        [["Срок службы", "10 лет (против 7 у ГЛОНАСС-М)"], ["Стабильность часов", "~10⁻¹⁴ (погрешность ~1 нс/сутки)"], ["Термостабильность", "±0.1 °C в отсеке стандарта частоты"]],
-        [["Design life", "10 years (vs 7 on GLONASS-M)"], ["Clock stability", "~10⁻¹⁴ (~1 ns/day drift)"], ["Thermal control", "±0.1 °C inside clock vault"]],
-        "Революционный переход АО «РЕШЕТНЁВ» от тяжёлых герметичных цилиндров к лёгкой негерметичной платформе «Экспресс-1000К». Внутри скрыто сердце навигации — квантовые цезиевые и рубидиевые стандарты частоты в термостате точностью ±0.1 °C: ошибка часов всего в 10 наносекунд дала бы промах в 3 метра на Земле!",
-        "ISS Reshetnev's leap from heavy pressurized cylinders to the lightweight unpressurized Express-1000K bus. Inside sits the heart of GNSS: rubidium and cesium atomic clocks stabilized to ±0.1 °C — because a mere 10-nanosecond timing drift causes a 3-meter position error on Earth.",
-        "bus_structure", "АО «РЕШЕТНЁВ» — ГЛОНАСС-К", "https://www.iss-reshetnev.ru/"
+        "Негерметичная платформа «Экспресс-1000К» и атомные часы", "Express-1000K Bus & Atomic Clock Vault (±0.1 °C)",
+        "Корпус и атомные часы", "Bus & Atomic Clocks",
+        "Восьмигранный негерметичный сотовый каркас из алюминия и углепластика с титановыми рёбрами жёсткости; внутри — термостатированный отсек рубидиевых и цезиевых атомных часов.",
+        "Unpressurized octagonal Al/CFRP honeycomb frame with titanium longerons housing a ±0.1 °C thermostatted rubidium/cesium atomic clock vault.",
+        [["Срок службы", "10 лет (против 7 у прежних ГЛОНАСС-М)"], ["Точность часов", "Погрешность ~1 наносекунда в сутки!"], ["Термостат часов", "Стабильность температуры ±0,1 °C"]],
+        [["Design life", "10 years (vs 7 on GLONASS-M)"], ["Clock accuracy", "~1 nanosecond drift per day!"], ["Clock thermostat", "±0.1 °C temperature stability"]],
+        "Переход инженеров АО «РЕШЕТНЁВ» (Железногорск) от тяжёлых герметичных бочек к лёгкой негерметичной платформе «Экспресс-1000К» снизил массу аппарата почти вдвое и продлил срок работы до 10 лет. В самом центре скрыты атомные часы в термостате точностью ±0,1 °C: в спутниковой навигации время буквально равно расстоянию — ошибка всего в 10 миллиардных долей секунды дала бы промах в 3 метра на карте!",
+        "ISS Reshetnev's transition from heavy pressurized cylinders to the lightweight unpressurized Express-1000K platform. At its core sit rubidium and cesium atomic clocks stabilized to ±0.1 °C — because in satellite navigation, a mere 10-nanosecond timing error translates into a 3-meter position error on Earth.",
+        "bus_structure", "Wikipedia — GLONASS-K", "https://en.wikipedia.org/wiki/GLONASS-K"
       ),
       P(5, "thermal",
-        "Сотовые радиаторы СТР и золотистая ЭВТИ", "Honeycomb Thermal Radiators & Gold MLI",
+        "Сотовые радиаторы охлаждения и золотая ЭВТИ", "Honeycomb Radiators & Gold Kapton MLI",
         "Термоконтроль", "Thermal Control",
-        "Алюминиевые сотовые панели со встроенными аммиачными тепловыми трубами, 20-слойная металлизированная каптоновая ЭВТИ",
-        "Aluminum honeycomb panels with embedded ammonia heat pipes, 20-layer aluminized Kapton MLI",
-        [["Диапазон снаружи", "от −150 до +130 °C"], ["Точность СТР", "Охлаждение передатчиков и часов"], ["Конструкция", "Пассивные тепловые трубы"]],
-        [["External swing", "−150 °C to +130 °C"], ["Role", "Cooling L-band transmitters & clocks"], ["Technology", "Embedded axial heat pipes"]],
-        "На высоте 19 100 км спутник проводит большую часть года на ярком Солнце, но в сезоны затмений уходит в холодную тень Земли. Золотистая ЭВТИ работает как многослойный космический термос, а белые сотовые радиаторы выводят тепло мощных навигационных передатчиков.",
-        "At 19,100 km altitude, the spacecraft endures intense continuous solar heating alternating with deep seasonal eclipses. Crinkled gold MLI acts as a vacuum thermos while honeycomb heat-pipe radiators reject transmitter waste heat.",
-        "radiator_thermal", "АО «РЕШЕТНЁВ»", "https://www.iss-reshetnev.ru/"
+        "Алюминиевые сотовые радиаторы со встроенными тепловыми трубами и 20-слойная металлизированная каптоновая фольга — экранно-вакуумная теплоизоляция (ЭВТИ).",
+        "Aluminum honeycomb radiators with embedded heat pipes and 20-layer crinkled gold Kapton multi-layer insulation (MLI).",
+        [["Перепад снаружи", "от −150 до +130 °C"], ["Роль", "Стабильный климат для часов и передатчиков"]],
+        [["External swing", "−150 °C to +130 °C"], ["Role", "Thermal stability for clocks & transmitters"]],
+        "На высоте 19 100 км спутник почти круглый год жарится под прямыми лучами Солнца, а в сезоны затмений резко стынет в тени Земли. Золотистое «одеяло» ЭВТИ бережёт корпус как термос, а белые ребристые радиаторы выводят лишнее тепло от навигационных передатчиков.",
+        "At 19,100 km altitude, intense sunlight alternates with deep seasonal eclipses. Gold Kapton MLI insulates the bus like a vacuum thermos while honeycomb heat-pipe radiators reject waste heat from high-power L-band transmitters.",
+        "radiator_thermal", "ИАЦ КВНО ГЛОНАСС", "https://glonass-iac.ru/"
       ),
       P(6, "power",
-        "2 трёхсекционных крыла СБ на GaAs", "Twin 3-Panel GaAs Solar Wings",
+        "2 трёхсекционных крыла солнечных батарей (GaAs)", "Twin 3-Panel GaAs Solar Wings",
         "Солнечные крылья", "Solar Wings",
-        "Трёхкаскадные фотоэлементы арсенида галлия (GaAs) с радиационно-стойким защитным стеклом (пояс Ван Аллена!)",
-        "Radiation-hardened triple-junction GaAs cells with thick cerium-doped coverglass (Van Allen belt!)",
-        [["Мощность", "1.6 кВт (К) / до 4.3 кВт (К2)"], ["Радиац. среда", "Внешний радиационный пояс Земли"], ["Ориентация", "Одноосевые приводы + разворот корпуса"]],
-        [["Power output", "1.6 kW (K) / up to 4.3 kW (K2)"], ["Radiation zone", "Outer Van Allen electron belt"], ["Tracking", "Solar drive + yaw-steering"]],
-        "Навигационные орбиты MEO (19 100 км) проходят прямо через жёсткий внешний радиационный пояс Земли. Поэтому фотоэлементы ГЛОНАСС-К/К2 оснащены утолщённым защитным кварцевым стеклом с добавкой церия, позволяющим батареям стабильно работать более 10 лет.",
-        "MEO navigation orbits (19,100 km) slice directly through Earth's harsh outer Van Allen radiation belt. GLONASS-K/K2 solar cells use thickened cerium-doped coverglass to maintain high power output for over a decade.",
-        "solar_wing", "АО «РЕШЕТНЁВ» — ГЛОНАСС-К2", "https://www.iss-reshetnev.ru/"
+        "Трёхкаскадные фотоэлементы арсенида галлия (GaAs), прикрытые утолщённым радиационно-стойким кварцевым стеклом с добавкой церия (защита от пояса Ван Аллена).",
+        "Triple-junction GaAs solar cells shielded by thickened cerium-doped coverglass against Van Allen belt radiation.",
+        [["Мощность", "1,6 кВт («К») / до 4,3 кВт («К2»)"], ["Среда полёта", "Внешний радиационный пояс Земли"]],
+        [["Power output", "1.6 kW (K) / up to 4.3 kW (K2)"], ["Environment", "Outer Van Allen electron belt"]],
+        "Навигационные спутники летают прямо сквозь жёсткий внешний радиационный пояс Земли, полный быстрых электронов. Обычные батареи быстро выгорели бы, поэтому ячейки ГЛОНАСС защищены специальным цериевым стеклом, позволяющим им питать станцию свыше 10 лет.",
+        "MEO navigation orbits cut straight through Earth's harsh outer Van Allen radiation belt. Thickened cerium-doped quartz coverglass protects these GaAs cells so they deliver reliable power for over a decade.",
+        "solar_wing", "Wikipedia — GLONASS-K", "https://en.wikipedia.org/wiki/GLONASS-K"
       ),
       P(7, "propulsion",
-        "ДУ коррекции орбиты, RCS и оптические датчики", "Orbit-Trim Propulsion, RCS & Attitude Sensors",
+        "Двигатели коррекции орбиты, ориентации и датчики", "Orbit-Trim Thrusters, RCS & Optical Sensors",
         "Коррекция и датчики", "Propulsion & Sensors",
-        "Гидразиновые микродвигатели коррекции и разгрузки маховиков, оптические звёздные и солнечные датчики на зенитной грани",
-        "Monopropellant hydrazine trim & RCS thrusters, optical star trackers and Sun sensors on zenith deck",
-        [["Орбита", "19 100 км · 3 плоскости · накл. 64.8°"], ["Задача ДУ", "Удержание фазы в плоскости"], ["Магнитометра нет!", "Только реальная навигац. начинка"]],
-        [["Orbit", "19,100 km · 3 planes · 64.8° inc."], ["Propulsion role", "In-plane phase station-keeping"], ["Hardware", "Pure GNSS suite (no mag boom)"]],
-        "Двигательная установка коррекции удерживает спутник строго в его расчётном слоте орбитальной плоскости, компенсируя гравитационные возмущения от Луны и Солнца, а оптические датчики и двигатели ориентации (RCS) гарантируют, что антенная решётка всегда смотрит точно в центр Земли.",
-        "Hydrazine trim thrusters keep the satellite locked inside its precise orbital slot against lunar and solar gravity perturbations, while optical attitude sensors and RCS pods keep the L-band crown aimed strictly at Earth's center.",
+        "Гидразиновые двигатели коррекции и микродвигатели ориентации (RCS), пара оптических звёздных/солнечных датчиков сверху и зелёный бортовой маячок на титановой мачте.",
+        "Monopropellant hydrazine orbit-trim and attitude (RCS) thrusters, zenith optical star/Sun sensors, and a green orientation beacon on a stub mast.",
+        [["Орбита ГЛОНАСС", "19 100 км · 3 плоскости · наклон 64,8°"], ["Плюс наклона 64,8°", "Отличная точность в Арктике и Сибири"]],
+        [["GLONASS orbit", "19,100 km · 3 planes · 64.8° inc."], ["64.8° benefit", "Superior accuracy in Arctic latitudes"]],
+        "Двигатели коррекции удерживают спутник точно в расчётной точке его орбитальной плоскости, компенсируя притяжение Луны и Солнца. Верхние оптические датчики и угловые микродвигатели следят, чтобы 12-спиральная антенна всегда смотрела строго в центр Земли.",
+        "Hydrazine trim thrusters keep the satellite locked inside its precise orbital slot against lunar and solar gravity drift, while zenith optical sensors and RCS pods keep the L-band antenna aimed straight at Earth's center.",
         "chemical_engine", "ИАЦ КВНО ГЛОНАСС", "https://glonass-iac.ru/"
       )
     ],
@@ -1135,92 +1158,92 @@
     // -------------------------------------------------------------------------
     russian_eo: [
       P(1, "optics",
-        "Многозональный сканер МСУ-ГС/А (10 каналов)", "MSU-GS/A 10-Channel Optical & IR Imager",
-        "Метеосканер 10 кан.", "10-Ch Weather Imager",
-        "Двухзеркальный оптический телескоп с двухосевым сканирующим зеркалом (РКС), 3 видимых + 7 ИК-каналов (0.5–12.5 мкм)",
-        "Two-mirror scanning telescope (Russian Space Systems), 3 visible + 7 thermal-IR channels (0.5–12.5 µm)",
-        [["Разрешение", "1 км (видимый) / 4 км (ИК)"], ["Периодичность", "Полный снимок Арктики каждые 15 мин"], ["Охват", "Вся северная полярная шапка"]],
-        [["Resolution", "1 km (VIS) / 4 km (IR)"], ["Cadence", "Full Arctic disk every 15 min"], ["Coverage", "Entire northern polar cap"]],
-        "Главный «глаз» российской арктической метеорологии. С апогея орбиты «Молния» (~39 800 км) сканер МСУ-ГС/А каждые 15 минут строит детальные многоспектральные карты облачности, циклонов, ледовых полей Севморпути и лесных пожаров в 10 спектральных диапазонах.",
-        "The primary eye of Russian Arctic meteorology. From near 39,800 km Molniya apogee, MSU-GS/A scans the entire northern polar cap every 15 minutes across 10 visible and thermal-infrared bands to track cyclones, wildfires, and Northern Sea Route sea ice.",
-        "optical_telescope", "WMO OSCAR — Arktika-M / MSU-GS/A", "https://space.oscar.wmo.int/instruments/view/msu_gs"
+        "Многозональный метеосканер МСУ-ГС/А (10 каналов)", "MSU-GS/A 10-Channel Optical & IR Imager",
+        "Метеосканер Арктики", "Arctic Weather Imager",
+        "Двухзеркальный оптический телескоп с качающимся сканирующим зеркалом (разработка РКС), 3 видимых + 7 инфракрасных каналов съёмки (от 0,5 до 12,5 мкм).",
+        "Two-mirror scanning telescope (Russian Space Systems) capturing 3 visible + 7 thermal-infrared bands (0.5–12.5 µm).",
+        [["Чёткость снимка", "1 км (видимый) / 4 км (ИК-тепловизор)"], ["Ритм работы", "Полный снимок Арктики каждые 15 минут!"], ["Зачем ИК-каналы?", "Видят облака и лёд полярной ночью"]],
+        [["Resolution", "1 km (visible) / 4 km (thermal IR)"], ["Cadence", "Full Arctic cap every 15 minutes!"], ["Why IR bands?", "Tracks clouds & sea ice in polar night"]],
+        "Главный «глаз» российской арктической метеорологии. Обычные геостационарные метеоспутники висят над экватором и видят северный полюс лишь «сбоку», в сильных искажениях. «Арктика-М» зависает на высоте почти 40 000 км прямо над Русским Севером и каждые 15 минут передаёт живую «киноленту» движения циклонов, ледовых полей Севморпути и лесных пожаров в 10 спектральных диапазонах.",
+        "The primary eye of Russian Arctic weather forecasting. Geostationary weather satellites over the equator see the poles only at severe grazing angles. Hovering ~40,000 km directly over the Arctic, MSU-GS/A captures crisp 10-band imagery of cyclones, wildfires, and Northern Sea Route ice every 15 minutes.",
+        "optical_telescope", "WMO OSCAR — MSU-GS Instrument", "https://space.oscar.wmo.int/instruments/view/msu_gs"
       ),
       P(2, "science",
-        "Гелиогеофизический комплекс ГГАК-ВЭ", "GGAK-VE Space-Weather Sensor Suite",
+        "Комплекс космической погоды ГГАК-ВЭ", "GGAK-VE Space-Weather Sensor Suite",
         "Космическая погода", "Space Weather",
-        "Спектрометры заряженных частиц (СКЛ), солнечный рентгеновский и УФ-монитор, компактный феррозондовый датчик поля",
-        "Charged-particle spectrometers, solar X-ray/EUV monitors, compact fluxgate magnetic sensor",
-        [["Назначение", "Прогноз магнитных бурь и радиации"], ["Высота измерений", "1 050 – 39 800 км (через пояса!)"], ["Разработчик", "ИПГ им. Фёдорова / НИИЯФ МГУ"]],
-        [["Mission", "Geomagnetic storm & radiation forecast"], ["Profile", "Slices 1,050–39,800 km belts"], ["Developers", "IPG / SINP MSU"]],
-        "Уникальная научная лаборатория космической погоды на борту «Арктики-М». Пролетая дважды в сутки от низкой околоземной высоты через радиационные пояса до 40 000 км, приборы ГГАК-ВЭ фиксируют потоки солнечных протонов, электронов и рентгеновские вспышки, предупреждая о геомагнитных бурях.",
-        "An onboard heliogeophysical laboratory. Sweeping twice daily from 1,050 km right through Earth's radiation belts up to 39,800 km, GGAK-VE measures solar X-rays, energetic protons, and electrons to forecast polar radio blackouts and geomagnetic storms.",
-        "particle_physics", "WMO OSCAR — GGAK-VE", "https://space.oscar.wmo.int/satellites/view/arktika_m_1"
+        "Спектрометры заряженных частиц (солнечные протоны и электроны), рентгеновский и ультрафиолетовый мониторы Солнца, компактный датчик магнитного поля.",
+        "Charged-particle spectrometers, solar X-ray/EUV monitors, and a compact fluxgate magnetic field sensor.",
+        [["Маршрут измерений", "Пронзает радиац. пояса 1 050 – 39 800 км"], ["Польза", "Прогноз магнитных бурь и полярных сбоев связи"], ["Создатели", "ИПГ им. Фёдорова и НИИЯФ МГУ"]],
+        [["Sampling range", "Slices radiation belts 1,050–39,800 km"], ["Benefit", "Geomagnetic storm & radio-blackout alerts"], ["Developers", "IPG & SINP MSU"]],
+        "Бортовая обсерватория космической погоды. Дважды в сутки орбита «Молния» проносит спутник от низкой высоты 1 050 км прямо сквозь радиационные пояса Земли до 40 000 км — датчики ГГАК-ВЭ вживую фиксируют вспышки на Солнце и потоки заряженных частиц, заранее предупреждая авиацию и энергетиков о магнитных бурях.",
+        "An onboard heliogeophysics suite. Sweeping twice daily from 1,050 km right through Earth's radiation belts to ~40,000 km, GGAK-VE measures solar X-rays and energetic particles to warn polar aviation and power grids of geomagnetic storms.",
+        "particle_physics", "Wikipedia — Arktika-M", "https://en.wikipedia.org/wiki/Arktika-M"
       ),
       P(3, "structure",
-        "Базовый 8-гранный модуль «Навигатор» (НПО им. Лавочкина)", "Octagonal 'Navigator' Base Bus (NPO Lavochkin)",
-        "Платформа «Навигатор»", "Navigator Bus",
-        "Восьмигранная силовая ферма из алюминиевых сотовых панелей с титановыми стрингерами, золотистая каптоновая ЭВТИ",
-        "Octagonal aluminum honeycomb structural frame with titanium corner longerons, crinkled gold Kapton MLI",
-        [["Унификация", "«Арктика-М», «Электро-Л», «Спектр-РГ»"], ["Стартовая масса", "~2 100 кг"], ["Срок службы", "7 лет на орбите «Молния»"]],
-        [["Flight heritage", "Arktika-M, Elektro-L, Spektr-RG"], ["Launch mass", "~2,100 kg"], ["Design life", "7 years in Molniya orbit"]],
-        "Универсальная российская космическая платформа нового поколения от НПО им. Лавочкина. На точно таком же восьмигранном «Навигаторе» успешно работают геостационарные метеоспутники «Электро-Л» и знаменитая рентгеновская обсерватория «Спектр-РГ» в точке Лагранжа L2!",
-        "NPO Lavochkin's versatile Russian modular bus. The exact same octagonal Navigator core flies on the Elektro-L geostationary weather satellites and the famed Spektr-RG X-ray space observatory at Sun-Earth L2.",
-        "bus_structure", "НПО им. С.А. Лавочкина", "https://www.laspace.ru/"
+        "Восьмигранная платформа «Навигатор» (НПО им. Лавочкина)", "Octagonal 'Navigator' Bus (NPO Lavochkin)",
+        "Корпус «Навигатор»", "Navigator Bus",
+        "Восьмигранная силовая ферма из алюминиевых сотовых панелей с титановыми рёбрами, золотистая многослойная термоизоляция (ЭВТИ) и бортовые навигационные огни (зелёный и красный) на переднем кольце.",
+        "Octagonal aluminum honeycomb primary frame with titanium corner longerons, crinkled gold Kapton MLI, and green/red orientation beacons.",
+        [["Общее семейство", "«Арктика-М», «Электро-Л», «Спектр-РГ»"], ["Стартовая масса", "~2,1 тонны"], ["Срок службы", "7 лет на орбите «Молния»"]],
+        [["Sibling missions", "Arktika-M, Elektro-L, Spektr-RG"], ["Launch mass", "~2.1 metric tons"], ["Design life", "7 years in Molniya orbit"]],
+        "Универсальная российская космическая платформа, созданная в легендарном НПО им. Лавочкина (Химки). На точно таком же восьмигранном «Навигаторе» летают геостационарные метеоспутники «Электро-Л» и знаменитая рентгеновская обсерватория «Спектр-РГ» в полутора миллионах километров от Земли!",
+        "NPO Lavochkin's versatile Russian modular bus. The exact same octagonal Navigator core powers Russia's Elektro-L geostationary weather satellites and the Spektr-RG X-ray space observatory 1.5 million km from Earth.",
+        "bus_structure", "Wikipedia — Arktika-M", "https://en.wikipedia.org/wiki/Arktika-M"
       ),
       P(4, "comms",
-        "X-диапазонная парабола + антенна КОСПАС-САРСАТ", "X-Band Downlink Dish & COSPAS-SARSAT Helix",
-        "Сброс данных и SOS", "X-Band & SAR",
-        "Белый композитный параболический рефлектор X-диапазона (7.5–8.2 ГГц) + медная спираль ретрансляции SOS 406 МГц",
-        "White composite X-band parabolic dish (7.5–8.2 GHz) + copper 406 MHz COSPAS-SARSAT distress helix",
-        [["Сброс снимков", "до 15.36 Мбит/с (X-диапазон)"], ["Поиск и спасение", "Покрытие всей Арктики (406 МГц)"], ["Приём буёв", "Сбор данных с арктич. метеостанций"]],
-        [["Image downlink", "up to 15.36 Mbps (X-band)"], ["Search & rescue", "Continuous Arctic 406 MHz"], ["Data collection", "Remote Arctic weather buoys"]],
-        "Параболическая тарелка непрерывно передаёт свежие снимки облачности и льда в центры Росгидромета (НИЦ «Планета»), а спиральная антенна КОСПАС-САРСАТ дежурит над всем Северным морским путём, мгновенно принимая сигналы бедствия с судов и полярной авиации.",
-        "The X-band dish downlinks live Arctic weather imagery to Roshydromet centers, while the 406 MHz COSPAS-SARSAT helix maintains continuous distress-beacon watch across the entire Northern Sea Route.",
-        "parabolic_dish", "WMO OSCAR — Arktika-M", "https://space.oscar.wmo.int/satellites/view/arktika_m_1"
+        "Тарелка X-диапазона и антенна спасения КОСПАС-САРСАТ", "X-Band Downlink Dish & COSPAS-SARSAT Helix",
+        "Сброс снимков и SOS", "X-Band & SAR",
+        "Белый композитный параболический рефлектор X-диапазона (7,5–8,2 ГГц) и медная спираль приёма аварийных сигналов 406 МГц.",
+        "White composite X-band parabolic dish (7.5–8.2 GHz) paired with a copper 406 MHz emergency distress helix.",
+        [["Передача снимков", "до 15,36 Мбит/с в центры Росгидромета"], ["Спасение в Арктике", "Круглосуточный приём буёв SOS 406 МГц"]],
+        [["Image downlink", "up to 15.36 Mbps to Roshydromet"], ["Arctic rescue", "24/7 406 MHz distress beacon watch"]],
+        "Белая параболическая антенна в реальном времени передаёт свежие арктические снимки синоптикам НИЦ «Планета», а медная спираль КОСПАС-САРСАТ непрерывно «слушает» весь Северный морской путь, мгновенно принимая сигналы бедствия с судов, ледоколов и полярных экспедиций.",
+        "The white parabolic dish streams fresh weather imagery to ground forecasting centers while the 406 MHz COSPAS-SARSAT helix maintains continuous distress-beacon watch over the entire Northern Sea Route.",
+        "parabolic_dish", "COSPAS-SARSAT International System", "https://www.cospas-sarsat.int/"
       ),
       P(5, "power",
-        "2 крыла солнечных батарей (~20 м²)", "Twin 3-Panel GaAs Solar Wings (~20 m²)",
+        "2 солнечных крыла (~20 м²)", "Twin 3-Panel GaAs Solar Wings (~20 m²)",
         "Солнечные крылья", "Solar Wings",
-        "Трёхкаскадные радиационно-стойкие элементы GaAs на алюминиево-углепластиковых сотовых панелях, приводы SADA",
-        "Radiation-hardened triple-junction GaAs cells on Al-CFRP honeycomb frames, SADA drives",
-        [["Площадь СБ", "~20 м²"], ["Мощность", "до 2 000 Вт"], ["Ресурс", "Стойкость к проходам поясов Ван Аллена"]],
-        [["Array area", "~20 m²"], ["Power output", "up to 2,000 W"], ["Endurance", "Hardened for Van Allen crossings"]],
-        "Два симметричных трёхсекционных крыла вырабатывают до 2 кВт энергии. Поскольку орбита «Молния» дважды в сутки пронзает интенсивные радиационные пояса Земли, ячейки GaAs защищены специальным цериевым стеклом от радиационной деградации.",
-        "Twin 3-panel GaAs wings deliver ~2 kW. Because the 12-hour Molniya orbit pierces Earth's Van Allen radiation belts twice daily, the cells are shielded with radiation-tolerant coverglass.",
-        "solar_wing", "НПО им. Лавочкина — Арктика-М", "https://www.laspace.ru/"
+        "Радиационно-стойкие трёхкаскадные фотоэлементы арсенида галлия (GaAs) на алюминиево-углепластиковых панелях с приводами слежения за Солнцем (SADA).",
+        "Radiation-hardened triple-junction GaAs cells on Al-CFRP panels with motorized SADA solar drives.",
+        [["Площадь", "~20 м²"], ["Мощность", "до 2 000 Вт"]],
+        [["Array area", "~20 m²"], ["Power output", "up to 2,000 W"]],
+        "Два симметричных трёхсекционных крыла вырабатывают до 2 кВт электричества и усилены защитным цериевым стеклом, чтобы выдерживать два ежедневных пролёта сквозь радиационные пояса Земли.",
+        "Twin 3-panel GaAs wings generate up to 2 kW and use thickened radiation-tolerant coverglass to survive twice-daily crossings through Earth's Van Allen belts.",
+        "solar_wing", "Wikipedia — Arktika-M", "https://en.wikipedia.org/wiki/Arktika-M"
       ),
       P(6, "thermal",
-        "Пассивный криорадиатор ~80 К и радиаторы СТР", "80 K Passive Cryo-Radiator Cone & Bus Radiators",
-        "Криоохлаждение 80 К", "80 K Cryocooler",
-        "Конический раструб с зеркально-полированным алюминием и серебряно-тефлоновым покрытием (радиатор холодного космоса)",
-        "Flared conical sun-shield with specular polished aluminum interior & silver-Teflon thermal radiator",
-        [["Температура ИК-матриц", "~78–82 К (−193 °C!)"], ["Принцип", "100% пассивное излучение в космос"], ["Ресурс", "Нет движущихся частей"]],
-        [["IR detector temp.", "~78–82 K (−193 °C!)"], ["Principle", "100% passive radiation to 3 K space"], ["Reliability", "Zero moving compressor parts"]],
-        "Фирменная внешняя деталь «Арктики-М» и «Электро-Л» — раструб-воронка рядом со сканером МСУ-ГС/А. Чтобы тепловые ИК-датчики (до 12.5 мкм) не «слепли» от собственного тепла спутника, их нужно охладить до −193 °C. Конус экранирует их от Солнца и Земли, отдавая тепло прямо в ледяную пустоту космоса (3 К)!",
-        "The unmistakable flared white cone beside the MSU-GS/A scanner. To detect faint thermal infrared radiation (up to 12.5 µm) without drowning in self-heat, detectors must stay at ~80 K (−193 °C). This passive cone blocks Sun/Earth glare while radiating heat directly into 3 K deep space.",
-        "radiator_thermal", "WMO OSCAR / РКС МСУ-ГС", "https://space.oscar.wmo.int/instruments/view/msu_gs"
+        "Пассивный криорадиатор (−193 °C) и радиаторы корпуса", "80 K Passive Cryo-Radiator Cone & Bus Radiators",
+        "Криоохлаждение −193 °C", "80 K Cryocooler",
+        "Белый раструб-воронка с зеркально-полированным алюминием внутри и серебряно-тефлоновым покрытием + плоские белые радиаторы терморегулирования на корпусе.",
+        "Flared conical sun-shield with mirror-polished aluminum interior & silver-Teflon coating plus flat bus thermal radiators.",
+        [["Температура матриц", "~80 Кельвин (−193 °C!)"], ["Секрет надёжности", "Ноль движущихся частей — охлаждает сам космос!"]],
+        [["Detector temp.", "~80 Kelvin (−193 °C!)"], ["Reliability", "Zero moving parts — cooled purely by 3 K space!"]],
+        "Самая необычная деталь «Арктики-М» — белый раструб-конус рядом с главным сканером. Чтобы инфракрасные тепловизоры чётко видели слабый тепловой фон ночных арктических облаков и не «слепли» от собственного тепла спутника, их нужно заморозить до −193 °C! Этот конус полностью закрывает датчики от Солнца и Земли, позволяя им пассивно отдавать тепло прямо в ледяной глубокий космос (−270 °C).",
+        "Arktika-M's signature flared white cone beside the optical scanner. To keep thermal-IR detectors from being blinded by the satellite's own warmth, they must sit at −193 °C (80 K). This passive sun-shield blocks Sun and Earth glare while radiating heat directly into −270 °C deep space.",
+        "radiator_thermal", "WMO OSCAR — MSU-GS Instrument", "https://space.oscar.wmo.int/instruments/view/msu_gs"
       ),
       P(7, "guidance",
         "Звёздные датчики БОКЗ-М (ИКИ РАН)", "BOKZ-M Star Trackers (IKI RAS)",
         "Звёздные датчики", "Star Trackers",
-        "Термостабильный оптический кронштейн из титана/инвара, глубокие антибликовые бленды, ПЗС/КМОП-сенсоры ИКИ РАН",
-        "Low-CTE titanium/Invar optical bench, deep stray-light baffles, IKI RAS optical star sensors",
-        [["Разработчик", "ИКИ РАН (Москва)"], ["Точность", "1–3 угловые секунды"], ["Задача", "Чёткая привязка пикселей с 40 000 км"]],
-        [["Developer", "IKI RAS (Moscow)"], ["Accuracy", "1–3 arcseconds"], ["Role", "Crisp pixel geo-registration from 40,000 km"]],
-        "С высоты апогея 40 000 км отклонение оси спутника всего на 1 угловую минуту сдвигает снимок на Земле на 12 километров! Звёздные датчики БОКЗ-М от Института космических исследований РАН удерживают «Арктику-М» с точностью до единиц угловых секунд.",
-        "From 40,000 km apogee, a mere 1-arcminute pointing jitter shifts ground pixels by 12 km. IKI RAS's BOKZ-M star trackers keep Arktika-M locked to within a few arcseconds for razor-sharp weather animations.",
-        "star_tracker", "ИКИ РАН — Приборы БОКЗ", "https://iki.cosmos.ru/"
+        "Две оптические камеры с глубокими чёрными блендами на термостабильном кронштейне из титана (разработка Института космических исследований РАН).",
+        "Twin deep-baffled star-tracker cameras on a low-expansion titanium bench developed by Russia's Space Research Institute (IKI RAS).",
+        [["Точность наведения", "1–3 угловые секунды"], ["Зачем такая точность?", "Ошибка в 1′ сдвинет снимок на 12 км!"]],
+        [["Pointing accuracy", "1–3 arcseconds"], ["Why so precise?", "A 1′ error shifts pixels by 12 km!"]],
+        "С высоты 40 000 км малейшее дрожание спутника смазало бы всю карту погоды. Звёздные датчики БОКЗ-М (Блок определения координат звёзд) непрерывно сверяют рисунок неба со звёздным каталогом, удерживая «Арктику-М» с ювелирной точностью до нескольких угловых секунд.",
+        "From 40,000 km apogee, even 1 arcminute of pointing jitter blurs ground imagery by 12 km. IKI RAS's BOKZ-M star trackers lock onto constellations to hold Arktika-M steady within a few arcseconds.",
+        "star_tracker", "ИКИ РАН — Космическое приборостроение", "https://iki.cosmos.ru/"
       ),
       P(8, "propulsion",
-        "ДУ поддержания орбиты «Молния» и блоки RCS", "Molniya Orbit-Maintenance Propulsion & RCS",
+        "Двигатель поддержания орбиты «Молния» и блоки RCS", "Molniya Orbit-Maintenance Engine & RCS Pods",
         "Двигатели коррекции", "Molniya Propulsion",
-        "Жидкостная двигательная установка на гидразине/АТ+НДМГ, титановое сопло, 4 блока микродвигателей ориентации RCS",
-        "Liquid-propellant correction engine with titanium nozzle + 4 corner RCS attitude thruster quads",
-        [["Орбита «Молния»", "1 050 × 39 800 км · накл. 63.4°"], ["Период", "12 часов (2 витка в сутки)"], ["Особенность 63.4°", "Апогей не дрейфует от Арктики"]],
-        [["Molniya orbit", "1,050 × 39,800 km · 63.4° inc."], ["Period", "12 hours (2 orbits/day)"], ["63.4° magic angle", "Zero apogee latitude drift"]],
-        "«Магическое» наклонение 63.4° обнуляет вековой уход апогея из-за сжатия Земли, однако гравитация Луны и Солнца постепенно меняет высоту перигея. Кормовая ДУ периодически корректирует орбиту, удерживая оба аппарата «Арктика-М» в идеальном противофазном дежурстве над Северным полюсом.",
-        "The 'critical inclination' of 63.4° freezes the apogee over the Arctic against Earth's oblateness, while periodic burns from this aft propulsion unit counter lunar/solar perturbations so two Arktika-M satellites alternate seamlessly over the pole.",
-        "chemical_engine", "НПО им. Лавочкина", "https://www.laspace.ru/"
+        "Жидкостный маршевый двигатель коррекции с титановым соплом и 4 угловых блока микродвигателей ориентации (RCS).",
+        "Liquid-propellant orbit-correction engine with titanium bell plus 4 corner attitude thruster quads (RCS).",
+        [["Орбита «Молния»", "1 050 × 39 800 км · наклон 63,4°"], ["Период витка", "Ровно 12 часов (2 витка в сутки)"]],
+        [["Molniya orbit", "1,050 × 39,800 km · 63.4° inc."], ["Orbital period", "12 hours (2 orbits per day)"]],
+        "Наклонение 63,4° называют «критическим» — физика сжатия Земли не даёт верхней точке орбиты (апогею) сползать от Арктики. Кормовой двигатель периодически корректирует орбиту от возмущений Луны и Солнца, чтобы два спутника «Арктика-М» идеально сменяли друг друга на вахте над Северным полюсом.",
+        "The 63.4° 'critical inclination' stops Earth's oblateness from pulling apogee away from the Arctic. Periodic burns from this aft engine counter lunar/solar perturbations so two Arktika-M satellites alternate seamlessly over the pole.",
+        "chemical_engine", "Wikipedia — Arktika-M", "https://en.wikipedia.org/wiki/Arktika-M"
       )
     ],
 
@@ -1229,92 +1252,92 @@
     // -------------------------------------------------------------------------
     meteor_m: [
       P(1, "optics",
-        "Вращающийся конический радиометр МТВЗА-ГЯ (Ø 65 см)", "MTVZA-GYa 65 cm Conical Microwave Radiometer",
+        "Вращающийся микроволновый радиометр МТВЗА-ГЯ (Ø 65 см)", "MTVZA-GYa 65 cm Conical Microwave Radiometer",
         "СВЧ-радиометр 65 см", "Microwave Imager",
-        "Офсетный параболический рефлектор Ø 65 см из углепластика, прецизионный узел вращения (25 об/мин), 29 СВЧ-каналов",
-        "65 cm offset CFRP parabolic reflector, 25 rpm rotary scan drum, multi-band corrugated microwave horns",
-        [["Каналы", "29 (10.6 – 183.3 ГГц)"], ["Угол сканирования", "Конический 53.3° · полоса 1 500 км"], ["Измеряет", "Влажность, ветер океана, лёд сквозь тучи"]],
-        [["Channels", "29 frequencies (10.6–183.3 GHz)"], ["Scan geometry", "53.3° conical · 1,500 km swath"], ["Measures", "Humidity, ocean winds, ice thru clouds"]],
-        "Самый заметный прибор «Метеора-М №2» — вращающаяся 65-сантиметровая «тарелка» на носу! Она улавливает естественное тепловое микроволновое излучение молекул кислорода и водяного пара, позволяя метеорологам восстанавливать 3D-профиль температуры и влажности атмосферы даже под сплошной облачностью.",
-        "Meteor-M's most recognizable instrument: a continuously rotating 65 cm offset microwave reflector. Sensing natural O₂ and H₂O thermal microwave emissions across 29 channels, it measures atmospheric temperature/humidity profiles, sea-surface winds, and Arctic ice straight through clouds.",
+        "Офсетная параболическая тарелка диаметром 65 см из углепластика, электропривод вращения (25 об/мин) и блок гофрированных медных приёмных рупоров на 29 частот.",
+        "65 cm offset carbon-fiber reflector, 25 rpm rotary scan drive, and a multi-frequency cluster of corrugated copper microwave feed horns.",
+        [["Число каналов", "29 частот (от 10,6 до 183,3 ГГц)"], ["Полоса сканирования", "1 500 км (конусом под углом 53°)"], ["Суперсила", "Измеряет температуру и ветер сквозь тучи"]],
+        [["Frequency channels", "29 bands (10.6–183.3 GHz)"], ["Swath width", "1,500 km (53° conical scan)"], ["Superpower", "Profiles atmosphere straight through clouds"]],
+        "Самая приметная деталь «Метеора-М» — белая 65-сантиметровая тарелка под носом, которая в полёте непрерывно вращается 25 раз в минуту! Она не излучает, а «слушает» естественное микроволновое свечение молекул кислорода и водяного пара. Благодаря этому синоптики видят влажность, скорость ветра над океаном и границы морского льда даже под сплошным слоем грозовых туч.",
+        "Meteor-M's most recognizable instrument: a 65 cm offset reflector spinning continuously at 25 rpm. Passively sensing natural microwave emissions from oxygen and water vapor across 29 bands, it maps ocean winds, humidity, and sea ice straight through solid cloud cover.",
         "radiometer_mw", "WMO OSCAR — MTVZA-GYa", "https://space.oscar.wmo.int/instruments/view/mtvza_gy"
       ),
       P(2, "optics",
-        "Оптический сканер МСУ-МР (6 каналов, полоса 2 800 км)", "MSU-MR 6-Channel Optical Scanner (2,800 km Swath)",
+        "Широкозахватный оптический сканер МСУ-МР (6 каналов)", "MSU-MR 6-Channel Optical Scanner (2,800 km)",
         "Сканер облачности", "Wide-Swath Imager",
-        "Качающееся оптическое зеркало, просветлённая кварцевая оптика, 3 видимых + 3 инфракрасных канала (0.5–12.5 мкм)",
-        "Cross-track scan mirror, coated optics, 3 visible + 3 thermal-IR detectors (0.5–12.5 µm)",
-        [["Полоса захвата", "2 800 км (глобальный обзор/сутки)"], ["Разрешение", "1 км в надире"], ["Применение", "Карты облаков, снега, пожаров"]],
-        [["Swath width", "2,800 km (daily global cover)"], ["Resolution", "1 km at nadir"], ["Uses", "Cloud, snow, wildfire & SST maps"]],
-        "Рабочая лошадка спутниковой метеорологии (российский аналог американского AVHRR/VIIRS). Сверхширокая полоса обзора 2 800 км позволяет одному «Метеору-М» полностью отснять всю поверхность Земли за сутки; именно его снимки в прямом эфире принимают радиолюбители по всему миру на 137 МГц!",
-        "The workhorse global imager of Russian weather forecasting (comparable to AVHRR). Its 2,800 km swath maps the entire globe daily, and its live imagery is famously received directly by amateur stations worldwide on 137 MHz LRPT!",
+        "Качающееся оптическое зеркало, просветлённые линзы и датчики 3 видимых + 3 тепловых инфракрасных каналов.",
+        "Cross-track scan mirror, coated optics, and 3 visible + 3 thermal-IR detector channels.",
+        [["Полоса захвата", "2 800 км (вся Земля за сутки!)"], ["Чёткость", "1 км/пиксель под спутником"]],
+        [["Swath width", "2,800 km (daily global map!)"], ["Resolution", "1 km/px at nadir"]],
+        "Главная фотокамера прогноза погоды: за один пролёт сканер захватывает полосу шириной почти от Москвы до Урала (2 800 км), полностью снимая облачный покров всей планеты за 24 часа. Именно его цветные снимки радиолюбители и школьники всего мира принимают напрямую со спутника на простую антенну!",
+        "The workhorse global weather camera: its 2,800 km swath photographs Earth's entire cloud cover every 24 hours, and its live pictures are famously captured directly by students and radio amateurs worldwide.",
         "optical_telescope", "WMO OSCAR — MSU-MR", "https://space.oscar.wmo.int/instruments/view/msu_mr"
       ),
       P(3, "science",
         "Инфракрасный фурье-спектрометр ИКФС-2", "IKFS-2 Infrared Fourier Spectrometer",
-        "ИК-зондировщик", "IR Sounder",
-        "Интерферометр Майкельсона с германиевым светоделителем, пассивный радиатор охлаждения ИК-детектора",
-        "Michelson interferometer with germanium beamsplitter, passive space-facing IR cooler plate",
-        [["Спектр", "5–15 мкм (> 2 000 каналов!)"], ["Спектр. разрешение", "0.5 см⁻¹"], ["Задача", "Парниковые газы (CO₂, CH₄, O₃) и T(h)"]],
-        [["Spectrum", "5–15 µm (> 2,000 channels!)"], ["Spectral res.", "0.5 cm⁻¹"], ["Measures", "Temp. profiles, CO₂, CH₄ & ozone"]],
-        "Сверхточный инфракрасный «термометр и газоанализатор» атмосферы, созданный в Центре Келдыша. Разлагая тепловое излучение Земли более чем на 2 000 тончайших спектральных линий, ИКФС-2 с точностью лучше 1 °C измеряет вертикальные слои температуры, озон и парниковые газы для численных прогнозов погоды.",
-        "A high-precision Michelson Fourier spectrometer built by Keldysh Research Center. Splitting Earth's thermal spectrum into >2,000 narrow channels, IKFS-2 profiles vertical temperature (<1 K accuracy), ozone, methane, and CO₂ for numerical weather models.",
+        "Термометр атмосферы", "IR Sounder",
+        "Высокоточный оптический интерферометр (Центр Келдыша) с германиевым светоделителем и боковой пассивной пластиной охлаждения ИК-детектора.",
+        "High-precision Michelson interferometer (Keldysh Center) with germanium beamsplitter and passive side IR cooler plate.",
+        [["Число каналов", "более 2 000 узких ИК-линий (5–15 мкм)"], ["Точность", "Измеряет температуру слоёв до < 1 °C"], ["Бонус", "Карты озона, метана и CO₂"]],
+        [["Spectral channels", "> 2,000 narrow IR lines (5–15 µm)"], ["Accuracy", "Vertical temperature to < 1 °C"], ["Bonus data", "Global ozone, methane & CO₂ maps"]],
+        "Космический «термометр и газоанализатор». Разлагая тепловое излучение Земли на две тысячи тончайших оттенков инфракрасного спектра, ИКФС-2 выстраивает вертикальный срез температуры атмосферы от поверхности до стратосферы — это главные входные данные для суперкомпьютеров прогноза погоды.",
+        "An orbital thermometer and gas analyzer. Splitting Earth's thermal glow into >2,000 razor-thin infrared channels, IKFS-2 profiles vertical temperature (<1 K accuracy) alongside ozone, methane, and CO₂ for numerical weather supercomputers.",
         "optical_telescope", "WMO OSCAR — IKFS-2", "https://space.oscar.wmo.int/instruments/view/ikfs_2"
       ),
       P(4, "optics",
-        "Боковой радиолокатор «Северянин-М» (X-диапазон)", "Severyanin-M Side-Looking X-Band Radar (BRLK)",
+        "Боковой ледовый радиолокатор «Северянин-М» (X-диапазон)", "Severyanin-M Side-Looking X-Band Radar",
         "Ледовый радар SAR", "Ice-Mapping Radar",
-        "Удлинённая щелевая волноводная фазированная антенна X-диапазона (9.6 ГГц), закреплённая под углом ~35° к надиру",
-        "Elongated X-band (9.6 GHz) slotted-waveguide SAR antenna plank tilted ~35° off-nadir",
-        [["Частота", "9.6 ГГц (X-диапазон)"], ["Полоса обзора", "450–600 км (разр. 500–1000 м)"], ["Суперсила", "Видит ледовую обстановку полярной ночью!"]],
-        [["Frequency", "9.6 GHz (X-band)"], ["Swath width", "450–600 km (500–1000 m res.)"], ["Superpower", "Maps Arctic sea ice in polar night!"]],
-        "Длинная плоская «лыжа» вдоль борта «Метеора-М» — бортовой радиолокатор бокового обзора. Полярной зимой над Арктикой месяцами царит полная темнота и плотная облачность, но радар «Северянин-М» сам подсвечивает океан радиоволнами, позволяя ледоколам прокладывать безопасные маршруты во льдах.",
-        "The elongated plank along Meteor-M's flank is an active side-looking X-band radar. During months-long Arctic polar night and thick cloud decks, Severyanin-M actively illuminates the ocean so nuclear icebreakers can chart safe paths through pack ice.",
-        "sar_radar", "WMO OSCAR — Severyanin-M", "https://space.oscar.wmo.int/instruments/view/severyanin_m"
+        "Длинная плоская щелевая волноводная антенна X-диапазона (9,6 ГГц), закреплённая на титановых кронштейнах вдоль правого борта под углом ~35° к вертикали.",
+        "Elongated X-band (9.6 GHz) slotted-waveguide SAR antenna plank bolted at ~35° off-nadir along the starboard flank.",
+        [["Частота радара", "9,6 ГГц (X-диапазон)"], ["Полоса обзора", "450–600 км"], ["Для кого", "Атомные ледоколы Севморпути!"]],
+        [["Radar frequency", "9.6 GHz (X-band)"], ["Swath width", "450–600 km"], ["Key users", "Arctic icebreakers on Northern Sea Route"]],
+        "Длинная плоская «лыжа», наклонённая вдоль правого борта — активный радиолокатор бокового обзора. Полярной зимой над Арктикой месяцами стоит кромешная ночь и плотные тучи, но «Северянин-М» сам подсвечивает океан радиоволнами, показывая капитанам атомных ледоколов трещины, торосы и чистую воду.",
+        "The tilted plank along Meteor-M's flank is an active side-looking X-band radar. During months-long Arctic polar night and thick clouds, it actively illuminates the frozen sea so icebreakers can chart safe passages through pack ice.",
+        "sar_radar", "WMO OSCAR — Meteor-M N2-4", "https://space.oscar.wmo.int/satellites/view/meteor_m_n2_4"
       ),
       P(5, "structure",
-        "Корпус «Ресурс-УКП» (ВНИИЭМ) + ЭВТИ и радиаторы", "Resurs-UKP Modular Bus (VNIIEM) + MLI & Radiators",
-        "Корпус «Ресурс-УКП»", "Resurs-UKP Bus",
-        "Призматический силовой корпус из алюминиевых сплавов с титановыми рёбрами, золотистая ЭВТИ, жалюзийные радиаторы",
-        "Prismatic aluminum modular bus with titanium longerons, gold Kapton MLI & white louver radiators",
-        [["Производитель", "Корпорация «ВНИИЭМ» (Москва)"], ["Масса аппарата", "~2 750 кг"], ["Орбита", "ССО 820–832 км · накл. 98.8°"]],
-        [["Manufacturer", "VNIIEM Corporation (Moscow)"], ["Spacecraft mass", "~2,750 kg"], ["Orbit", "SSO 820–832 km · 98.8° inc."]],
-        "Проверенная модульная платформа ВНИИЭМ для тяжёлых полярных спутников. Солнечно-синхронная орбита (~830 км, наклонение 98.8°) гарантирует, что спутник пролетает над каждым районом планеты в одно и то же местное солнечное время для корректного сравнения суточных прогнозов.",
-        "VNIIEM's proven modular polar spacecraft bus. Its 830 km sun-synchronous orbit (98.8° inclination) ensures consistent local solar lighting on every pass for reliable day-to-day meteorological trend analysis.",
-        "bus_structure", "WMO OSCAR — Meteor-M N2-3 / N2-4", "https://space.oscar.wmo.int/satellites/view/meteor_m_n2_4"
+        "Платформа «Ресурс-УКП» (ВНИИЭМ), ЭВТИ и радиаторы", "Resurs-UKP Bus (VNIIEM), Gold MLI & Radiators",
+        "Корпус и охлаждение", "Resurs-UKP Bus",
+        "Прямоугольный модульный корпус из алюминиевых сплавов с титановыми рёбрами, золотистая экранно-вакуумная теплоизоляция (ЭВТИ), белые радиаторы сброса тепла и кормовое стыковочное кольцо ракеты.",
+        "Prismatic aluminum modular bus with titanium longerons, crinkled gold Kapton MLI, white thermal radiators, and aft launch adapter ring.",
+        [["Создатель", "Корпорация «ВНИИЭМ» (Москва)"], ["Масса спутника", "~2,75 тонны"], ["Орбита", "Солнечно-синхронная ~830 км (наклон 98,8°)"]],
+        [["Builder", "VNIIEM Corporation (Moscow)"], ["Spacecraft mass", "~2.75 metric tons"], ["Orbit", "Sun-synchronous ~830 km (98.8° inc.)"]],
+        "Проверенная российская платформа для тяжёлых полярных метео- и природоресурсных спутников. Особая солнечно-синхронная орбита (ССО) устроена так, что спутник пролетает над каждым городом планеты в одно и то же местное солнечное время — тени облаков всегда одинаковы, что делает ежедневные прогнозы максимально точными.",
+        "VNIIEM's modular polar spacecraft bus. Its ~830 km sun-synchronous orbit (98.8° inclination) passes over every region at the same local solar time each day so shadows and lighting stay consistent for accurate weather trends.",
+        "bus_structure", "Wikipedia — Meteor-M No.2", "https://en.wikipedia.org/wiki/Meteor-M_No.2"
       ),
       P(6, "power",
-        "2 трёхсекционных крыла СБ (~2 000 Вт)", "Twin 3-Panel GaAs Solar Wings (~2,000 W)",
+        "2 трёхсекционных крыла солнечных батарей (~2 000 Вт)", "Twin 3-Panel GaAs Solar Wings (~2,000 W)",
         "Солнечные крылья", "Solar Wings",
-        "Трёхкаскадные фотоэлектрические панели GaAs на жёсткой углепластиковой раме, приводы слежения за Солнцем",
-        "Triple-junction GaAs solar cells on rigid CFRP frames with motorized solar-tracking drives",
-        [["Мощность", "~2 000 Вт (среднесуточная)"], ["АКБ", "Литий-ионная батарея на тень"], ["Освещённость ССО", "Утренне-вечерняя орбита"]],
-        [["Power output", "~2,000 W average"], ["Storage", "Li-Ion battery for eclipse"], ["SSO lighting", "Consistent sun-angle orbit"]],
-        "Два крупных крыла солнечных батарей питают сразу все энергоёмкие приборы «Метеора-М»: активный радиолокатор «Северянин-М», привод вращения МТВЗА-ГЯ и высокоскоростные передатчики сброса данных.",
-        "Twin 3-panel GaAs wings deliver ~2 kW to run Meteor-M's power-hungry active radar, rotating microwave radiometer drive, and continuous multi-band data transmitters simultaneously.",
-        "solar_wing", "ВНИИЭМ — Метеор-М №2", "https://www.vniiem.ru/"
+        "Трёхкаскадные фотоэлементы арсенида галлия (GaAs) на жёстких углепластиковых рамах с поворотными приводами слежения за Солнцем (SADA).",
+        "Triple-junction GaAs solar cells on rigid CFRP frames driven by rotary solar-tracking shafts.",
+        [["Мощность", "~2 000 Вт"], ["Аккумулятор", "Литий-ионная батарея на теневую часть"]],
+        [["Power output", "~2,000 W"], ["Storage", "Li-Ion battery for orbital night"]],
+        "Два крупных трёхсекционных крыла питают сразу весь «оркестр» энергоёмких приборов «Метеора-М»: активный ледовый радар, вращающийся СВЧ-радиометр и круглосуточные передатчики погодных снимков.",
+        "Twin 3-panel GaAs wings deliver ~2 kW to power Meteor-M's active radar, spinning microwave radiometer, and continuous weather broadcast transmitters simultaneously.",
+        "solar_wing", "Wikipedia — Meteor-M No.2", "https://en.wikipedia.org/wiki/Meteor-M_No.2"
       ),
       P(7, "comms",
-        "Радиокомплекс LRPT/HRPT/X-band + КОСПАС-САРСАТ", "LRPT/HRPT/X-Band Radio & COSPAS-SARSAT",
-        "Передача снимков", "Weather Broadcast",
-        "Четырёхзаходная спираль LRPT (137 МГц), формованный рупор HRPT (1.7 ГГц) / X-band (8.2 ГГц), спираль 406 МГц",
-        "137 MHz LRPT quadrifilar helix, 1.7 GHz HRPT / 8.2 GHz X-band antennas & 406 MHz SAR helix",
-        [["Открытый эфир LRPT", "137.1 / 137.9 МГц (цифровой QPSK)"], ["Поток HRPT / X", "0.665 / 15.36 Мбит/с"], ["Ретрансляция SOS", "Аппаратура РК-СМ-МКА 406 МГц"]],
-        [["Open LRPT broadcast", "137.1 / 137.9 MHz (digital QPSK)"], ["HRPT / X-band", "0.665 / 15.36 Mbps"], ["Distress relay", "406 MHz COSPAS-SARSAT"]],
-        "«Метеор-М №2-3/2-4» любимы радиолюбителями и школьными кружками по всей планете: его открытый цифровой передатчик LRPT на 137 МГц позволяет принимать цветные снимки погоды в реальном времени даже на простую V-образную антенну и дешёвый USB-приёмник SDR!",
-        "Beloved by students and radio amateurs worldwide: Meteor-M's open digital 137 MHz LRPT broadcast lets anyone capture live crisp weather imagery directly from space using a simple dipole antenna and a $30 SDR dongle!",
+        "Радиокомплекс LRPT/HRPT/X-band и КОСПАС-САРСАТ", "LRPT/HRPT/X-Band Radio & COSPAS-SARSAT",
+        "Эфир снимков и SOS", "Weather Broadcast",
+        "Медная спираль открытого вещания LRPT (137 МГц), рупор скоростной передачи X/HRPT (1,7 / 8,2 ГГц) и золотистая спираль приёма буёв спасения 406 МГц.",
+        "137 MHz open-broadcast LRPT copper helix, 1.7/8.2 GHz HRPT/X-band cone, and 406 MHz COSPAS-SARSAT distress helix.",
+        [["Открытый эфир LRPT", "137,9 МГц (ловит любой радиолюбитель!)"], ["Сброс в Росгидромет", "до 15,36 Мбит/с (X-диапазон)"], ["Поиск и спасение", "Приём аварийных маяков 406 МГц"]],
+        [["Open LRPT link", "137.9 MHz (open digital QPSK!)"], ["High-rate X-band", "up to 15.36 Mbps to ground centers"], ["Search & rescue", "406 MHz emergency beacon relay"]],
+        "«Метеор-М №2-3/2-4» обожают школьники и радиолюбители всего мира: его открытый цифровой передатчик LRPT на частоте 137,9 МГц непрерывно шлёт вниз цветные снимки Земли — принять их вживую можно даже с балкона на самодельную V-антенну и копеечный USB-приёмник!",
+        "Beloved by students and radio amateurs worldwide: Meteor-M's open digital 137.9 MHz LRPT signal broadcasts live weather pictures anyone can capture from a balcony with a simple V-dipole and an inexpensive USB SDR receiver!",
         "rf_navigation", "WMO OSCAR — Meteor-M N2-4", "https://space.oscar.wmo.int/satellites/view/meteor_m_n2_4"
       ),
       P(8, "science",
-        "Гелиогеофизический блок ГГАК-М и датчики ориентации", "GGAK-M Space-Weather Suite & Attitude Sensors",
+        "Блок космической погоды ГГАК-М, датчики и маячки", "GGAK-M Space Weather, Star Trackers & Beacons",
         "Радиация и датчики", "Space Weather & GNC",
-        "Детекторы электронов и протонов авроральных зон (МСГИ-МКА, СКЛ-М), звёздные датчики, блоки RCS",
-        "Auroral electron/proton spectrometers (MSGI-MKA, SKL-M), star trackers & RCS pods",
-        [["Зона измерений", "Полярные шапки и авроральные овалы"], ["Ориентация", "Трёхосная по звёздам (точн. < 5')"], ["АИС", "Доп. приёмник судов на 2-3/2-4"]],
-        [["Target zone", "Polar caps & auroral ovals"], ["Attitude", "3-axis star-tracker stabilization"], ["Bonus payload", "Maritime AIS receiver on 2-3/2-4"]],
-        "Пролетая над обоими магнитными полюсами каждые 101 минуту, датчики ГГАК-М измеряют высыпания заряженных частиц, вызывающих полярные сияния и сбои КВ-радиосвязи, а звёздные датчики обеспечивают сверхточную геопривязку метеокарт.",
-        "Crossing both magnetic poles every 101 minutes, GGAK-M samples auroral particle precipitation driving geomagnetic storms and HF radio blackouts, while star trackers ensure exact pixel geolocation.",
-        "particle_physics", "WMO OSCAR — GGAK-M", "https://space.oscar.wmo.int/satellites/view/meteor_m_n2_4"
+        "Датчики авроральных электронов и протонов в золотистом корпусе, пара звёздных датчиков на титановой плите, микродвигатели ориентации и два бортовых маячка (зелёный и красный).",
+        "Auroral electron/proton detectors in gold MLI, twin star trackers on a titanium bench, corner attitude pods, and green/red orientation beacons.",
+        [["Что измеряет", "Высыпания частиц полярных сияний"], ["Ориентация", "Трёхосная по звёздам"]],
+        [["Measures", "Auroral particle precipitation"], ["Attitude", "3-axis star-tracker stabilization"]],
+        "Пролетая над обоими магнитными полюсами каждые 101 минуту, приборы ГГАК-М измеряют потоки частиц, зажигающих полярные сияния, а пара оптических звёздных датчиков удерживает все сканеры строго на Землю. На носовых углах установлены зелёный и красный навигационные огни.",
+        "Crossing both magnetic poles every 101 minutes, GGAK-M samples auroral radiation storms while twin star trackers keep every weather sensor locked onto Earth.",
+        "particle_physics", "WMO OSCAR — Meteor-M N2-4", "https://space.oscar.wmo.int/satellites/view/meteor_m_n2_4"
       )
     ],
 
@@ -1323,92 +1346,92 @@
     // -------------------------------------------------------------------------
     geo_comms: [
       P(1, "comms",
-        "2 боковых контурных рефлектора C- и Ku-диапазона", "Twin Side Contoured C/Ku-Band Reflectors",
+        "2 боковых контурных зеркала C- и Ku-диапазона", "Twin Side Contoured C/Ku-Band Reflectors",
         "Контурные зеркала", "Contoured Dishes",
-        "Углепластиковые (CFRP) рефлекторы со сложным рельефом поверхности и золочёным сетчатым/радиоотражающим слоем",
-        "Shaped-surface CFRP composite reflectors with gold mesh / vapor-deposited reflective RF skin",
-        [["Диаметр зеркал", "2.0 – 3.2 м (раскладные)"], ["Рельеф зеркала", "Точность < 0.2 мм (повторяет карту!)"], ["Усиление", "До 42 дБи на зону вещания"]],
-        [["Dish diameter", "2.0 – 3.2 m (deployable)"], ["Surface profile", "Shaped to match country borders!"], ["Gain", "Up to 42 dBi over target region"]],
-        "Эти огромные боковые тарелки — не идеальные параболоиды! Инженеры специально «мнут» их поверхность на доли миллиметра на станках с ЧПУ, чтобы с высоты 35 786 км радиолуч точно повторял географические контуры России или Европы, не тратя энергию на пустые океаны.",
-        "These huge side reflectors are NOT simple parabolas: their surfaces are sculpted with sub-millimeter undulations so that from 35,786 km, the radio footprint hugs actual continental borders instead of wasting power over empty ocean.",
-        "parabolic_dish", "Thales Alenia Space / АО «РЕШЕТНЁВ»", "https://www.iss-reshetnev.ru/"
+        "Сверхлёгкие углепластиковые (CFRP) параболические зеркала диаметром до 3 м с прецизионным радиоотражающим слоем на решётчатых выдвижных штангах.",
+        "Ultra-lightweight 3 m carbon-fiber reflectors with metallic RF skins deployed on open-lattice CFRP booms.",
+        [["Диаметр зеркал", "2,0 – 3,2 метра (раскрываются в космосе)"], ["Секрет рельефа", "Поверхность «выгнута» под границы стран!"]],
+        [["Dish diameter", "2.0 – 3.2 meters (deployable)"], ["Shaped profile", "Sculpted to hug continental borders!"]],
+        "Эти огромные боковые «уши» — не простые ровные параболы! Инженеры на высокоточных станках специально придают их поверхности микроскопический рельеф, чтобы с высоты 35 786 км радиолуч точно повторял географические контуры России или Европы и не тратил впустую энергию на пустые океаны.",
+        "These huge side dishes aren't plain parabolas: their surfaces are sculpted to sub-millimeter precision so that from 35,786 km, the broadcast beam hugs real national borders instead of wasting power over empty ocean.",
+        "parabolic_dish", "Wikipedia — Yamal-601", "https://en.wikipedia.org/wiki/Yamal-601"
       ),
       P(2, "comms",
         "Надирная башня облучателей и 32-лучевой Ka-блок", "Nadir Feed-Horn Tower & 32-Beam Ka Payload",
         "Облучатели и Ka-блок", "Feed Tower & Ka",
-        "Прецизионные токарные рупоры из меди и алюминия с серебрением, волноводные мультиплексоры, спотовая Ka-тарелка",
-        "CNC-machined silver-plated copper/aluminum corrugated feed horns, waveguide multiplexers, Ka spot dish",
-        [["Число лучей Ka", "32 узких луча (Ямал-601: 30 Гбит/с)"], ["Диапазоны", "C (4/6 ГГц), Ku (11/14), Ka (20/30)"], ["Число транспондеров", "до 50–70 эквивалентных"]],
-        [["Ka spot beams", "32 beams (Yamal-601: 30 Gbps)"], ["Bands", "C (4/6), Ku (11/14), Ka (20/30 GHz)"], ["Transponders", "up to 50–70 equivalent"]],
-        "«Сердце радиочастотной начинки» геостационарного гиганта. Кластеры гофрированных рупорных облучателей подсвечивают боковые рефлекторы, а отдельная высокоточная Ka-антенна формирует десятки узких высокоскоростных лучей для спутникового интернета в отдалённых регионах.",
-        "The RF distribution core of a heavy GEO satellite. Clustered corrugated feed horns illuminate the contoured side dishes while a dedicated Ka-band sub-system projects dozens of narrow high-throughput broadband spot beams.",
-        "parabolic_dish", "Газпром космические системы — Ямал-601", "https://www.gascom.ru/"
+        "Токарные гофрированные рупоры из посеребрённой меди и алюминия, волноводные фильтры и отдельная белая параболическая антенна скоростного Ka-диапазона.",
+        "Machined silver-plated copper corrugated feed horns, waveguide multiplexers, and a dedicated white Ka-band spot-beam dish.",
+        [["Число узких лучей Ka", "32 луча («Ямал-601»: до 30 Гбит/с)"], ["Диапазоны", "C (4/6 ГГц), Ku (11/14), Ka (20/30)"]],
+        [["Ka spot beams", "32 beams (Yamal-601: 30 Gbps)"], ["Frequency bands", "C, Ku & high-throughput Ka-band"]],
+        "Радиочастотное сердце геостационарного гиганта на нижней грани, смотрящей на Землю. Медные рупоры-облучатели «подсвечивают» огромные боковые зеркала, а отдельная Ka-антенна направляет десятки узких лучей спутникового интернета в отдалённые регионы, где нет сотовых вышек.",
+        "The RF heart of a heavy GEO satellite: corrugated copper feed horns illuminate the contoured side reflectors while the dedicated Ka-band dish beams high-speed broadband into dozens of regional spot cells.",
+        "parabolic_dish", "Wikipedia — Yamal-601", "https://en.wikipedia.org/wiki/Yamal-601"
       ),
       P(3, "power",
-        "2 четырёхсекционных крыла СБ (8–15 кВт)", "Twin 4-Panel High-Power Solar Wings (8–15 kW)",
+        "2 четырёхсекционных солнечных крыла (8–15 кВт)", "Twin 4-Panel High-Power Solar Wings (8–15 kW)",
         "Сверхмощные СБ", "15 kW Solar Wings",
-        "Трёхкаскадные ячейки GaAs высокого КПД (~30%), углепластиковые сотовые панели с алюминиевым заполнителем, SADA",
-        "High-efficiency triple-junction GaAs cells (~30%), CFRP/Al honeycomb panels, high-current SADA slip rings",
-        [["Размах крыльев", "30 – 45 м"], ["Выходная мощность", "8 – 15 кВт (на конец 15-лет. срока!)"], ["Шина питания", "100 В постоянного тока"]],
-        [["Total wing span", "30 – 45 m"], ["Power output", "8 – 15 kW (end-of-life @ 15 yrs!)"], ["Power bus", "100 V regulated DC"]],
-        "Массивные 4-секционные крылья по оси Север–Юг вращаются ровно на один оборот в сутки, непрерывно отслеживая Солнце. Они питают десятки мощных ламп бегущей волны (ЛБВ), чтобы телесигнал с дистанции 36 000 км уверенно принимался на бытовую 60-см тарелку на балконе.",
-        "Massive 4-panel North–South solar wings rotate once per day to track the Sun, feeding 8–15 kW into dozens of traveling-wave tube amplifiers (TWTAs) so broadcasts from 36,000 km reach 60 cm home satellite dishes.",
-        "solar_wing", "АО «РЕШЕТНЁВ» — Экспресс-АМУ", "https://www.iss-reshetnev.ru/"
+        "Трёхкаскадные фотоэлементы арсенида галлия (GaAs, КПД ~30%) на углепластиковых сотовых панелях с сильноточными поворотными токосъёмниками (SADA).",
+        "High-efficiency triple-junction GaAs cells (~30%) on CFRP honeycomb frames with high-current SADA slip rings.",
+        [["Размах крыльев", "30 – 45 метров!"], ["Мощность", "8 – 15 кВт (хватит на 5 квартир сразу)"], ["Вращение", "Ровно 1 оборот в сутки за Солнцем"]],
+        [["Total wing span", "30 – 45 meters!"], ["Power output", "8 – 15 kW even after 15 years"], ["Rotation", "Exactly 1 revolution per day"]],
+        "Гигантские 4-секционные крылья размахом с авиалайнер. Чтобы телесигнал с огромной дистанции 36 000 км уверенно ловился на обычную 60-сантиметровую домашнюю тарелку, на борту работают десятки мощных усилителей, потребляющих до 15 киловатт — крылья плавно поворачиваются вслед за Солнцем ровно на один оборот в сутки.",
+        "Airliner-sized 4-panel wings rotating once per day to track the Sun. Delivering 8–15 kW into dozens of high-power amplifiers, they ensure TV and internet broadcasts from 36,000 km reach 60 cm home dishes cleanly.",
+        "solar_wing", "Wikipedia — Yamal-601", "https://en.wikipedia.org/wiki/Yamal-601"
       ),
       P(4, "propulsion",
-        "Стационарные плазменные двигатели СПД-100 (ОКБ «Факел»)", "SPT-100 Stationary Plasma Thrusters (OKB Fakel)",
+        "Плазменные двигатели СПД-100 (ОКБ «Факел»)", "SPT-100 Stationary Plasma Thrusters (OKB Fakel)",
         "Плазменные СПД-100", "SPT-100 Thrusters",
-        "Керамический канал BN-SiO₂, магнитная система, ксеноновый катод-нейтрализатор (калининградское ОКБ «Факел»)",
-        "BN-SiO₂ ceramic discharge channel, magnetic circuit, xenon hollow cathode (OKB Fakel, Kaliningrad)",
-        [["Тяга / Мощность", "83 мН / 1 350 Вт"], ["Удельный импульс", "1 600 с (ресурс > 9 000 ч!)"], ["Задача", "Удержание точки стояния 15 лет"]],
-        [["Thrust / Power", "83 mN / 1,350 W"], ["Specific impulse", "1,600 s (> 9,000 h lifetime!)"], ["Role", "15-year N–S station-keeping"]],
-        "Легендарные российские плазменные двигатели СПД-100, ставшие мировым стандартом для геостационарных спутников связи (включая европейские Spacebus и американские Maxar). За 15 лет удержания спутника в окне ±0.05° они экономят до 1 тонны топлива по сравнению с химическими двигателями!",
-        "World-famous Russian stationary plasma thrusters flown on hundreds of Russian, European, and US GEO telecom satellites. Keeping the satellite inside its ±0.05° orbital box for 15 years, SPT-100 thrusters save up to a full metric ton of propellant.",
-        "hall_thruster", "ОКБ «Факел» — СПД-100В", "https://fakel-russia.com/"
+        "Керамический канал из нитрида бора, магнитная система и ксеноновый катод — легендарная разработка калининградского ОКБ «Факел».",
+        "Boron-nitride ceramic discharge channel, magnetic circuit, and xenon hollow cathode built by OKB Fakel (Kaliningrad).",
+        [["Тяга / Ресурс", "83 мН · ресурс > 9 000 часов!"], ["Экономия топлива", "До 1 тонны за 15 лет работы"], ["Мировое признание", "Стоят на сотнях спутников по всему миру"]],
+        [["Thrust / Life", "83 mN · > 9,000 h endurance!"], ["Fuel saved", "Up to 1 full ton over 15 years"], ["Heritage", "Flown on hundreds of global GEO sats"]],
+        "Мировая гордость российской космонавтики! Стационарные плазменные двигатели СПД-100 (с их голубыми ионными струями по бокам корпуса) удерживают тяжёлый спутник строго в его точке стояния ±0,05° все 15 лет службы. Экономия массы топлива настолько огромна (до тонны!), что их покупали даже ведущие европейские и американские производители спутников.",
+        "One of Russia's most celebrated space technologies: SPT-100 stationary xenon plasma thrusters hold a GEO satellite inside its ±0.05° orbital box for 15 years, saving up to a full metric ton of propellant compared to chemical engines.",
+        "hall_thruster", "Wikipedia — SPT-100", "https://en.wikipedia.org/wiki/SPT-100"
       ),
       P(5, "propulsion",
         "Химический апогейный двигатель S400 (420 Н)", "S400 Chemical Bi-Propellant Apogee Engine (420 N)",
         "Апогейный двигатель", "Apogee Kick Engine",
-        "Камера сгорания из платино-иридиевого сплава (Pt-Ir) или карбида кремния, топливо — монометилгидразин (ММГ) + тетраоксид азота (АТ)",
-        "Platinum-iridium (Pt-Ir) or C-SiC combustion chamber, MMH + N₂O₄ hypergolic bi-propellants",
-        [["Тяга", "400 – 425 Н"], ["Удельный импульс", "321 с"], ["Задача", "Довыведение с ГПО на круговую ГСО"]],
-        [["Thrust", "400 – 425 N"], ["Specific impulse", "321 s"], ["Role", "GTO → circular GEO insertion"]],
-        "Мощный жидкостный ракетный двигатель на верхней грани. Ракета-носитель обычно выводит тяжёлый спутник на вытянутую геопереходную орбиту (ГПО), после чего апогейный двигатель за 3–5 длительных включений «округляет» орбиту на высоте 35 786 км и убирает наклонение к экватору.",
-        "A high-thrust liquid rocket engine used right after launch: after the rocket drops the satellite in an elliptical Geostationary Transfer Orbit (GTO), 3–5 long burns circularize the orbit at 35,786 km and zero out its inclination.",
-        "chemical_engine", "ArianeGroup S400 Datasheet", "https://www.ariane.group/"
+        "Жаропрочная камера сгорания из платино-иридиевого сплава (выдерживает 1 600 °C) и сопло Лаваля; работает на самовоспламеняющейся паре топлив.",
+        "Platinum-iridium combustion chamber (1,600 °C rated) and bell nozzle burning hypergolic bi-propellants.",
+        [["Тяга", "400 – 425 Ньютонов"], ["Когда работает", "В первые дни после старта ракеты"]],
+        [["Thrust", "400 – 425 Newtons"], ["When fired", "First days after launch (GTO → GEO)"]],
+        "Мощный ракетный двигатель на верхней грани. Ракета-носитель обычно «не довозит» 5-тонный спутник до круговой геостационарной орбиты, оставляя его на вытянутом эллипсе. Этот двигатель включается 3–5 раз в верхней точке (апогее) и «округляет» орбиту ровно на высоте 35 786 км над экватором.",
+        "A high-thrust liquid rocket engine fired 3–5 times right after launch to lift the satellite from an elliptical transfer orbit into its circular 35,786 km geostationary slot over the equator.",
+        "chemical_engine", "ArianeGroup — Propulsion", "https://www.ariane.group/"
       ),
       P(6, "thermal",
-        "Зеркальные радиаторы OSR (Северная и Южная стены)", "Optical Solar Reflector (OSR) Radiators (N/S)",
+        "Зеркальные радиаторы OSR (Северная и Южная стены)", "Optical Solar Reflector (OSR) Mirror Radiators",
         "Зеркальные радиаторы", "OSR Radiators",
-        "Тысячи кварцевых зеркальных плиток с тыльным серебрением (OSR) поверх сотовых панелей с замкнутыми тепловыми трубами",
-        "Thousands of second-surface silvered quartz mirror tiles (OSR) bonded over heat-pipe honeycomb walls",
-        [["Поглощение Солнца", "α < 0.08 (отражают 92% света!)"], ["Излучение ИК", "ε > 0.80 (сброс тепла)"], ["Размещение", "На теневых стенах Север / Юг"]],
-        [["Solar absorptance", "α < 0.08 (reflects 92% sunlight!)"], ["IR emissivity", "ε > 0.80 (efficient cooling)"], ["Placement", "North & South anti-Sun walls"]],
-        "Северная и южная стенки геостационарного спутника почти никогда не получают прямых перпендикулярных лучей Солнца. Их облицовывают сотнями кварцевых зеркал OSR: они отражают видимый солнечный свет, но свободно излучают наружу до 10 кВт инфракрасного тепла от усилителей связи.",
-        "A GEO satellite's North and South walls receive only grazing sunlight year-round. Tiled with second-surface silvered quartz mirrors (OSR), they reflect 92% of sunlight while freely radiating up to 10 kW of transponder waste heat as infrared.",
-        "radiator_thermal", "ESA Thermal Control Handbook", "https://www.esa.int/"
+        "Тысячи миниатюрных кварцевых зеркальных плиток с тыльным серебрением (OSR — Optical Solar Reflectors) поверх алюминиевых сотовых стен со встроенными тепловыми трубами.",
+        "Thousands of second-surface silvered quartz mirror tiles (OSR) bonded over heat-pipe aluminum honeycomb walls.",
+        [["Отражают Солнце", "92% солнечного света отскакивает!"], ["Сбрасывают тепло", "Излучают до 10 кВт ИК-тепла наружу"]],
+        [["Solar reflection", "Reflects 92% of sunlight!"], ["Heat rejection", "Radiates up to 10 kW of IR heat"]],
+        "Северная и южная стенки геостационарного спутника почти никогда не ловят прямые лучи Солнца. Их полностью облицовывают сотнями кварцевых зеркал OSR: они работают как «тепловой клапан» — солнечный свет внутрь не пускают, а жар от мощных телепередатчиков свободно выпускают наружу в виде инфракрасного излучения.",
+        "Tiled across the North and South walls (which receive only grazing sunlight year-round), thousands of silvered quartz OSR mirrors bounce 92% of sunlight away while radiating up to 10 kW of amplifier waste heat into space.",
+        "radiator_thermal", "ESA — Space Engineering", "https://www.esa.int/"
       ),
       P(7, "structure",
-        "Корпус Spacebus 4000C4 / Экспресс-1000Н в ЭВТИ", "Spacebus 4000C4 / Express-1000N Bus in MLI",
-        "Несущий корпус ГСО", "GEO Bus Core",
-        "Центральная силовая углепластиковая труба (Ø 1.2 м), сотовые алюминиевые переборки, 25-слойная золотая каптоновая ЭВТИ",
-        "Central 1.2 m CFRP thrust cylinder, aluminum honeycomb shear decks, 25-layer crinkled gold Kapton MLI",
-        [["Стартовая масса", "3 400 – 5 900 кг (до половины — топливо)"], ["Ресурс орбиты", "15+ лет непрерывной работы"], ["Утилизация", "Увод на орбиту захоронения (+300 км)"]],
-        [["Launch mass", "3,400–5,900 kg (~50% propellant)"], ["Service life", "15+ years continuous"], ["End of life", "Boosted +300 km to graveyard orbit"]],
-        "Монументальный кубический корпус размером с микроавтобус. Внутри центральной углепластиковой силовой трубы скрыты титановые баки топлива, а по периметру смонтированы десятки СВЧ-усилителей, укрытых золотистой каптоновой термоизоляцией.",
-        "A bus-sized cubic chassis built around a central carbon-fiber thrust tube holding titanium propellant tanks, surrounded by dozens of high-power RF amplifiers wrapped in multi-layer gold Kapton blankets.",
-        "bus_structure", "Thales Alenia / АО «РЕШЕТНЁВ»", "https://www.iss-reshetnev.ru/"
+        "Несущий корпус (Spacebus / Экспресс-1000Н) в ЭВТИ", "GEO Bus Core (Spacebus / Express-1000N) in MLI",
+        "Силовой корпус ГСО", "GEO Bus Core",
+        "Центральная силовая углепластиковая труба диаметром 1,2 м, алюминиевые сотовые переборки, 25-слойная золотая каптоновая термоизоляция (ЭВТИ) и верхний переходник ракеты.",
+        "Central 1.2 m CFRP thrust cylinder, aluminum honeycomb shear panels, 25-layer crinkled gold Kapton MLI, and launch adapter ring.",
+        [["Стартовая масса", "3,4 – 5,9 тонны (половина — топливо!)"], ["Срок работы", "15+ лет (потом уход на орбиту захоронения)"]],
+        [["Launch mass", "3.4 – 5.9 tons (~50% propellant!)"], ["Service life", "15+ years, then +300 km graveyard orbit"]],
+        "Монументальный кубический корпус размером с микроавтобус. Внутри центральной углепластиковой трубы спрятаны титановые топливные баки, а снаружи всё укутано в 25 слоёв золотистой каптоновой фольги-термоса (ЭВТИ). В конце 15-летней службы спутник поднимается на 300 км выше на «орбиту захоронения», освобождая ценную точку на экваторе.",
+        "A minibus-sized cubic chassis built around a central carbon-fiber thrust cylinder holding titanium fuel tanks, wrapped in 25 layers of crinkled gold Kapton MLI. At end of life it climbs +300 km to a graveyard orbit.",
+        "bus_structure", "Wikipedia — Yamal-601", "https://en.wikipedia.org/wiki/Yamal-601"
       ),
       P(8, "guidance",
-        "Датчики горизонта Земли, звёздные датчики и RCS", "Earth Horizon Sensors, Star Trackers & RCS",
-        "Ориентация на ГСО", "Horizon & RCS",
-        "Инфракрасные датчики края атмосферы Земли (14–16 мкм CO₂), оптические звёздные датчики, 4 блока 10-Н двигателей RCS",
-        "14–16 µm CO₂ infrared Earth-horizon sensors, star trackers & 4 corner 10 N RCS thruster quads",
-        [["Точность наведения", "< 0.05° (30 км пятно с 36 000 км)"], ["ИК-горизонт", "Работает днём, ночью и в затмениях"], ["Стабилизация", "Маховики + импульсы RCS"]],
-        [["Pointing accuracy", "< 0.05° from 36,000 km"], ["IR horizon lock", "Works day, night & eclipse"], ["Control", "Reaction wheels + 10 N RCS"]],
-        "Инфракрасные датчики горизонта видят равномерно светящуюся полосу углекислого газа земной атмосферы (15 мкм) одинаково чётко днём и ночью, гарантируя, что лучи телевещания десятилетиями не сместятся ни на долю градуса.",
-        "Infrared Earth sensors track the uniform 15 µm glow of Earth's atmospheric CO₂ layer day and night, working with star trackers and reaction wheels so TV and internet beams never drift by even 0.05°.",
-        "star_tracker", "ESA GNC Reference", "https://www.esa.int/"
+        "Датчики горизонта Земли, микродвигатели RCS и маячки", "Earth Horizon Sensors, RCS Pods & Beacons",
+        "Наведение на ГСО", "Horizon & RCS",
+        "Инфракрасные датчики края атмосферы Земли (видят полосу свечения CO₂ на 15 мкм), 4 угловых блока микродвигателей ориентации (RCS) и зелёный/красный навигационные огни сверху.",
+        "15 µm CO₂ infrared Earth-horizon sensors, 4 corner 10 N attitude thruster quads (RCS), and zenith green/red orientation beacons.",
+        [["Точность луча", "Лучше 0,05° с дистанции 36 000 км"], ["ИК-горизонт", "Работает днём, ночью и в затмениях"]],
+        [["Pointing lock", "< 0.05° from 36,000 km"], ["IR horizon", "Works day, night & during eclipses"]],
+        "Чтобы с высоты 36 000 км телелуч не ушёл на сотни километров в сторону, инфракрасные датчики горизонта следят за ровным свечением углекислого газа в верхней атмосфере Земли (оно одинаково яркое и днём, и ночью), а угловые микродвигатели и маховики мягко подруливают корпус.",
+        "Infrared Earth sensors track the uniform 15 µm glow of atmospheric CO₂ day and night, working with reaction wheels and corner RCS thrusters so broadcast beams stay locked within 0.05°.",
+        "star_tracker", "ESA — Space Engineering", "https://www.esa.int/"
       )
     ],
 
@@ -1417,81 +1440,81 @@
     // -------------------------------------------------------------------------
     cubesat: [
       P(1, "optics",
-        "Телескоп PSBlue (47 Мп, 8 спектральных каналов)", "PSBlue 8-Band 47 MP Telescope",
+        "Телескоп PSBlue (47 мегапикселей, 8 каналов)", "PSBlue 8-Band 47 MP Earth Telescope",
         "Телескоп 8 каналов", "8-Band Telescope",
-        "Компактный телескоп Максутова–Кассегрена (Ø ~90 мм), углепластиковый тубус нулевого теплового расширения, 47 Мп КМОП с 8-полосным фильтром",
-        "~90 mm Maksutov-Cassegrain optics, zero-CTE CFRP tube, 47 MP CMOS sensor with 8-band stripe filter",
-        [["Разрешение", "~3.0 – 3.7 м/пиксель с 500 км"], ["Спектр (8 каналов)", "Coastal Blue → Red Edge → NIR"], ["Объём съёмки", "Вся суша Земли КАЖДЫЙ день!"]],
-        [["Ground resolution", "~3.0–3.7 m/px from 500 km"], ["8 spectral bands", "Coastal Blue → Red Edge → NIR"], ["Daily scan", "Earth's entire landmass DAILY!"]],
-        "Инженерное чудо миниатюризации: 2/3 объёма спутника размером с буханку хлеба занимает точный зеркально-линзовый телескоп. Восемь спектральных полос (включая «красный край» хлорофилла Red Edge) совместимы с европейским гигантом Sentinel-2 и позволяют ежедневно отслеживать урожаи, вырубки лесов и паводки.",
-        "A triumph of optical miniaturization: two-thirds of this loaf-of-bread spacecraft is a precision Maksutov-Cassegrain telescope. Its 8 spectral bands (intercalibrated with ESA's Sentinel-2) monitor global crops, deforestation, and disasters every single day.",
-        "optical_telescope", "Planet Labs SuperDove Spec", "https://docs.planet.com/data/imagery/planetscope/"
+        "Зеркально-линзовый телескоп Максутова–Кассегрена (диаметр ~9 см) в углепластиковом тубусе (не расширяется от нагрева) с 47-мегапиксельной матрицей и 8-полосным фильтром.",
+        "~9 cm Maksutov-Cassegrain telescope inside a zero-expansion CFRP barrel with a 47 MP CMOS sensor and 8-band spectral filter.",
+        [["Чёткость снимка", "~3 метра/пиксель с высоты 500 км"], ["8 каналов цвета", "От голубого прибрежного до ближнего ИК"], ["Масштаб работы", "Вся суша Земли снимается КАЖДЫЙ день!"]],
+        [["Ground resolution", "~3 m/px from 500 km altitude"], ["8 spectral bands", "Coastal Blue through Near-Infrared"], ["Global cadence", "Earth's entire landmass EVERY day!"]],
+        "Чудо миниатюризации: две трети спутника размером с буханку хлеба занимает точный телескоп! Свыше 200 таких крошечных аппаратов Planet Labs выстроены в орбитальный «сканер», который каждый день фотографирует всю сушу нашей планеты — фермеры отслеживают созревание урожая, экологи — незаконные вырубки леса, а спасатели — границы паводков.",
+        "A marvel of optical miniaturization: two-thirds of this loaf-of-bread spacecraft is a precision 47-megapixel telescope. Working together as a 200-satellite 'line scanner', SuperDoves photograph Earth's entire landmass every single day at ~3 m resolution.",
+        "optical_telescope", "Planet Labs — PlanetScope Docs", "https://docs.planet.com/data/imagery/planetscope/"
       ),
       P(2, "structure",
-        "Рельсовый каркас 3U CubeSat (10×10×30 см, P-POD)", "3U CubeSat P-POD Rail Chassis (10×10×30 cm)",
+        "Рельсовый каркас стандарта 3U CubeSat (10×10×30 см)", "3U CubeSat P-POD Rail Frame (10×10×30 cm)",
         "Стандарт 3U CubeSat", "3U Rail Frame",
-        "Твёрдо-анодированный алюминиевый сплав 7075-T6, 4 прецизионных рельса скольжения стандарта Cal Poly CubeSat / P-POD",
-        "Hard-anodized 7075-T6 aluminum frame with 4 precision Cal Poly CubeSat P-POD launch rails",
-        [["Габариты (слож.)", "10 × 10 × 30 см (ровно 3U)"], ["Масса SuperDove", "~5.8 кг"], ["Запуск", "Пружинный контейнер-пусковая"]],
-        [["Stowed size", "10 × 10 × 30 cm (exact 3U)"], ["SuperDove mass", "~5.8 kg"], ["Deployment", "Spring-loaded P-POD canister"]],
-        "Открытый университетский стандарт 1999 года (1U = куб 10×10×10 см), удешевивший космос в сотни раз. Четыре идеально гладких угловых рельса позволяют выталкивать спутник из универсального пружинного контейнера на любой ракете мира — как попутный груз.",
-        "The open 1999 CubeSat standard (1U = 10×10×10 cm) that democratized space. Four precision corner rails slide smoothly out of standardized spring-loaded launch canisters as low-cost rideshare payloads on virtually any rocket.",
-        "bus_structure", "Cal Poly CubeSat Spec / Planet", "https://www.cubesat.org/"
+        "Твёрдо-анодированный авиационный алюминий 7075-T6 с четырьмя гладкими угловыми рельсами стандарта CubeSat (P-POD), золотистой каптоновой плёнкой и углепластиковыми панелями.",
+        "Hard-anodized 7075-T6 aluminum frame with 4 precision P-POD launch rails, gold Kapton foil, and CFRP side plates.",
+        [["Точные габариты", "10 × 10 × 30 см (три кубика по 10 см)"], ["Масса спутника", "Всего ~5,8 кг!"], ["Способ запуска", "Выталкивается пружиной из контейнера"]],
+        [["Exact size", "10 × 10 × 30 cm (three 10 cm cubes)"], ["Total mass", "Just ~5.8 kg!"], ["Deployment", "Spring-ejected from P-POD canister"]],
+        "Открытый университетский стандарт CubeSat (1U = кубик 10×10×10 см) совершил революцию в космонавтике. Четыре гладких рельса по углам позволяют вставлять спутник в универсальный пружинный ящик-контейнер (P-POD) и отправлять в космос попутным грузом на любой ракете мира в десятки раз дешевле классических аппаратов.",
+        "The open CubeSat standard (1U = 10×10×10 cm cube) revolutionized space access. Four precision corner rails slide out of universal spring-loaded launch canisters (P-PODs) as affordable rideshare payloads on virtually any rocket.",
+        "bus_structure", "CubeSat Official Standard", "https://www.cubesat.org/"
       ),
       P(3, "power",
-        "Раскладные крылья GaAs «Голубь» (Dove Wings)", "Planet Dove Deployable GaAs Solar Wings",
+        "Раскладные солнечные крылья «Голубь» (Dove)", "Planet Dove Deployable GaAs Solar Wings",
         "Крылья «Голубь»", "Dove Solar Wings",
-        "Трёхкаскадные фотоэлементы GaAs на тонких печатных платах/углепластике, пружинные петли с пережиганием нихромовой нити",
-        "Triple-junction GaAs solar cells on thin PCB/CFRP wings, spring hinges released by burn-wire latches",
-        [["Конфигурация", "Раскладка «веером» после отделения"], ["Мощность", "~25 – 35 Вт"], ["Фишка дизайна", "Узнаваемый силуэт стаи Flock"]],
-        [["Deployment", "Spring-loaded fan/butterfly spread"], ["Power output", "~25–35 W"], ["Identity", "Signature Planet Flock silhouette"]],
-        "В контейнере крылья плотно прижаты к бокам корпуса 10×10 см. Через несколько минут после отделения от ракеты бортовой компьютер пережигает тонкую нейлоновую нить, и пружины распахивают солнечные крылья, придавая крошечному спутнику облик летящего голубя (Dove).",
-        "Folded flush against the 10×10 cm body during launch, burn-wire latches melt moments after ejection so spring hinges snap open the iconic multi-petal wings — giving the 'Dove' fleet its name and signature silhouette.",
-        "solar_wing", "ESA eoPortal PlanetScope", "https://www.eoportal.org/satellite-missions/planetscope"
+        "Трёхкаскадные фотоэлементы арсенида галлия (GaAs) на тонких створках с пружинными петлями, соединёнными золотистыми шарнирами.",
+        "Triple-junction GaAs solar cells on thin panels with spring-loaded gold hinge knuckles.",
+        [["Мощность", "~25–35 Вт (как 3 светодиодные лампы)"], ["Раскрытие", "Пружинами после пережигания нити"]],
+        [["Power output", "~25–35 W (like 3 LED bulbs)"], ["Deployment", "Spring-loaded after burn-wire release"]],
+        "В пусковом контейнере крылья плотно прижаты к корпусу. Через пару минут после вылета из ракеты бортовой компьютер разогревает тонкую нихромовую нить — защёлка открывается, и пружины распахивают солнечные лепестки, превращая кирпичик в крылатого «Голубя» (Dove).",
+        "Folded flush during launch, burn-wire latches release moments after ejection so spring hinges snap open the signature wing petals — giving the 'Dove' fleet its name.",
+        "solar_wing", "Planet Labs — PlanetScope Docs", "https://docs.planet.com/data/imagery/planetscope/"
       ),
       P(4, "comms",
-        "Откидная X-диапазонная патч-антенна (>1 Гбит/с, DVB-S2)", "Deployable High-Speed X-Band Patch Flap (>1 Gbps)",
+        "Откидная X-диапазонная антенна сброса (>1 Гбит/с)", "Deployable High-Speed X-Band Patch Flap (>1 Gbps)",
         "Сброс X-band >1 Гбит/с", "1 Gbps X-Band Flap",
-        "Плоская фазированная микрополосковая антенна X-диапазона (8.0–8.4 ГГц) на откидном шарнире с медными печатными излучателями",
-        "Hinged deployable X-band (8.0–8.4 GHz) copper microstrip patch array flap",
-        [["Скорость сброса", "до 1.6 Гбит/с (протокол DVB-S2)"], ["Объём", "Сотни ТБ снимков с флота/неделю"], ["Конструкция", "Откидная пластина (без тяжёлой тарелки)"]],
-        [["Downlink rate", "up to 1.6 Gbps (DVB-S2)"], ["Fleet volume", "Hundreds of TB/week"], ["Design", "Flat hinged patch (zero bulky dish)"]],
-        "Уникальная откидная «заслонка» на нижней грани SuperDove! Чтобы 6-килограммовый спутник успевал за 8 минут пролёта над наземной станцией сбросить гигабайты 47-мегапиксельных фотографий, Planet разработала плоский X-диапазонный передатчик со скоростью свыше 1 Гбит/с — быстрее большинства домашних кабелей.",
-        "SuperDove's signature hinged nadir flap! To dump gigabytes of 47-MP imagery during an 8-minute ground pass, Planet engineered a flat X-band microstrip transmitter hitting >1 Gbps (DVB-S2) from a 5.8 kg nanosatellite.",
-        "phased_array", "Planet Labs X-Band Radio", "https://www.eoportal.org/satellite-missions/planetscope"
+        "Плоская печатная микрополосковая антенна X-диапазона (8,0–8,4 ГГц) с медными излучателями на титановом откидном шарнире.",
+        "Hinged deployable X-band (8.0–8.4 GHz) copper microstrip patch array flap on a titanium knuckle.",
+        [["Скорость сброса", "до 1,6 Гбит/с (быстрее домашнего Wi-Fi!)"], ["Зачем откидная?", "Нет места для тяжёлой тарелки в 3U"]],
+        [["Downlink rate", "up to 1.6 Gbps (DVB-S2 standard!)"], ["Why a hinged flap?", "No room for a heavy dish in 3U"]],
+        "Удивительная плоская «заслонка» на нижней грани SuperDove! Чтобы 6-килограммовый малыш успевал за 8 минут пролёта над приёмной станцией сбросить гигабайты 47-мегапиксельных фотографий, инженеры встроили в откидную медную пластину передатчик со скоростью более 1 гигабита в секунду.",
+        "SuperDove's signature hinged nadir flap! Packing a >1 Gbps DVB-S2 transmitter into a flat copper microstrip plate lets a 5.8 kg CubeSat dump gigabytes of 47 MP imagery during a brief 8-minute ground pass.",
+        "phased_array", "Planet Labs — PlanetScope Docs", "https://docs.planet.com/data/imagery/planetscope/"
       ),
       P(5, "guidance",
-        "Звёздный датчик и блок ADCS (микромаховики и магниторкеры)", "Star Tracker & Miniature ADCS (RWA + Magnetorquers)",
+        "Звёздный датчик и безтопливная ориентация (ADCS)", "Star Tracker & Propellantless ADCS",
         "Наведение телескопа", "Star Tracker & ADCS",
-        "Миниатюрная оптическая камера звёздного датчика, 3 микромаховика, встроенные в стенки медные катушки-магниторкеры",
-        "Miniaturized baffled star tracker, 3 micro-reaction wheels, PCB-embedded copper magnetorquer coils",
-        [["Точность стабилизации", "Доли градуса без расхода топлива"], ["Сведение в строй", "Дифференциальное торможение крыльями!"], ["Масса ADCS", "< 0.6 кг"]],
-        [["Pointing stability", "Sub-degree without propellant"], ["Phasing trick", "Differential atmospheric drag!"], ["ADCS mass", "< 0.6 kg"]],
-        "У SuperDove вообще нет двигателей и топлива! Маховики и звёздный датчик точно наводят телескоп на Землю, а чтобы равномерно распределить ~200 спутников по всей орбите «цепочкой», они поворачивают солнечные крылья «поперёк» или «вдоль» остаточной атмосферы, используя её как невидимый парус-тормоз.",
-        "SuperDove carries ZERO rocket fuel! Star trackers and micro-reaction wheels aim the telescope, while the fleet spaces itself evenly around Earth purely by rotating its solar wings into or out of tenuous upper-air drag like orbital sails.",
-        "star_tracker", "Planet Differential Drag", "https://www.eoportal.org/satellite-missions/planetscope"
+        "Крошечная камера-звёздный датчик на боковой грани, три микромаховика и медные электромагнитные катушки-магниторкеры в стенках.",
+        "Miniaturized baffled star tracker, three micro-reaction wheels, and embedded copper magnetorquer coils.",
+        [["Топлива НЕТ!", "Управляется маховиками и крыльями"], ["Трюк расстановки", "Тормозит крыльями о верхний воздух!"]],
+        [["Zero fuel!", "Steered by wheels & wing drag"], ["Phasing trick", "Uses wings as tiny atmospheric sails!"]],
+        "На SuperDove вообще нет ракетного двигателя и топлива! Маховики и звёздный датчик наводят телескоп на Землю, а чтобы ровно распределить 200 спутников по всей орбите, они поворачивают крылья «поперёк» или «вдоль» разреженного верхнего воздуха, используя его как невидимый парус-тормоз.",
+        "SuperDove carries ZERO propellant! Reaction wheels and a star tracker aim the telescope, while the fleet spaces itself evenly around Earth purely by turning its solar wings into or out of tenuous upper-air drag.",
+        "star_tracker", "Wikipedia — Planet Labs", "https://en.wikipedia.org/wiki/Planet_Labs"
       ),
       P(6, "guidance",
-        "Керамическая GPS-антенна орбитальной привязки", "Zenith Ceramic GPS Patch Antenna",
-        "GPS-привязка", "GPS Patch",
-        "Диэлектрическая керамическая патч-антенна L1/L2 в титановом фланце на зенитной грани (+Y)",
-        "High-dielectric ceramic L1/L2 patch antenna in a titanium bezel on zenith face (+Y)",
-        [["Функция", "Координаты и точное время снимка"], ["Точность орбиты", "< 2 м (в реальном времени)"], ["Ориентация", "Смотрит вверх, к спутникам GPS"]],
-        [["Function", "Precision orbit & timestamping"], ["Position accuracy", "< 2 m real-time"], ["Orientation", "Zenith-facing toward MEO GNSS"]],
-        "Смотрящая в открытый космос компактная керамическая антенна принимает сигналы высокоорбитальных спутников GPS (20 200 км), позволяя точно привязать каждый кадр телескопа PSBlue к географическим координатам и времени с точностью до миллисекунды.",
-        "Pointing upward toward MEO GPS satellites at 20,200 km, this compact ceramic patch locks the CubeSat's exact position and millisecond timestamp onto every captured image frame.",
-        "rf_navigation", "ESA eoPortal PlanetScope", "https://www.eoportal.org/satellite-missions/planetscope"
+        "Керамическая GPS-антенна привязки снимков", "Zenith Ceramic GPS Patch Antenna",
+        "GPS-координаты", "GPS Patch",
+        "Плоская керамическая патч-антенна L-диапазона в титановой рамке на верхней (смотрящей в космос) грани.",
+        "High-dielectric ceramic L1/L2 patch antenna inside a titanium bezel on the zenith face.",
+        [["Точность орбиты", "Лучше 2 метров в реальном времени"], ["Зачем смотрит вверх?", "Спутники GPS летают выше — на 20 200 км!"]],
+        [["Orbit accuracy", "< 2 meters real-time"], ["Why pointing up?", "GPS satellites orbit far higher at 20,200 km!"]],
+        "Небольшой белый квадратик сверху принимает сигналы спутников GPS, летящих на 20 000 км выше. Это позволяет автоматически проставить точные географические координаты и время с точностью до миллисекунды на каждой фотографии.",
+        "Looking upward toward MEO GPS satellites 20,000 km higher, this ceramic patch locks exact geographic coordinates and millisecond timestamps onto every photograph.",
+        "rf_navigation", "Planet Labs — PlanetScope Docs", "https://docs.planet.com/data/imagery/planetscope/"
       ),
       P(7, "comms",
-        "Служебная антенна S/UHF TT&C", "S-Band / UHF TT&C Telemetry Antenna",
-        "Команды TT&C", "TT&C Radio",
-        "Медная микрополосковая патч-антенна S-диапазона и тонкая пружинная штыревая антенна UHF",
-        "Copper S-band microstrip patch and low-profile spring-steel UHF telemetry stub",
-        [["Назначение", "Загрузка расписания съёмки и телеметрия"], ["Полоса", "UHF (400 МГц) / S-band (2.2 ГГц)"], ["Запас надёжности", "Связь сразу после выброса из P-POD"]],
-        [["Role", "Imaging tasking & health telemetry"], ["Bands", "UHF (~400 MHz) / S-band (2.2 GHz)"], ["Reliability", "Immediate beacon after ejection"]],
-        "Двухсторонняя командная радиолиния, через которую операторы загружают на спутник список координат для фотосъёмки и обновляют бортовую прошивку Linux прямо в космосе.",
-        "Command and telemetry radio used to uplink daily imaging targets, monitor battery health, and push over-the-air Linux software updates to the orbiting spacecraft.",
-        "rf_navigation", "Planet Labs Operations", "https://www.eoportal.org/satellite-missions/planetscope"
+        "Командная антенна S/UHF и маячок", "S-Band / UHF Command Antenna & Beacon",
+        "Команды управления", "TT&C Radio",
+        "Медная печатная антенна S-диапазона снизу, тонкий пружинный штырь UHF сзади и белый светодиод-индикатор на корпусе.",
+        "Copper S-band microstrip patch, spring-steel UHF telemetry whip, and status beacon.",
+        [["Назначение", "Загрузка плана съёмки и обновлений Linux"]],
+        [["Role", "Tasking schedules & Linux OTA updates"]],
+        "Служебная радиолиния, через которую операторы загружают список городов и полей для фотосъёмки и обновляют бортовой Linux прямо на орбите.",
+        "Two-way command radio used to uplink daily imaging targets and push over-the-air Linux updates to the orbiting spacecraft.",
+        "rf_navigation", "Wikipedia — Planet Labs", "https://en.wikipedia.org/wiki/Planet_Labs"
       )
     ],
 
@@ -1500,70 +1523,70 @@
     // -------------------------------------------------------------------------
     cubesat_ais: [
       P(1, "science",
-        "Антенна радиозатменного зондирования GNSS-RO (STRATOS)", "GNSS-RO Limb-Sounding Antenna (STRATOS)",
-        "Метеозондирование", "Weather GNSS-RO",
-        "Высоконаправленная спирально-патчевая решётка L-диапазона (GPS/ГЛОНАСС/Galileo/BeiDou) с малошумящим усилителем",
-        "High-gain dual-polarization L-band helical & patch array tuned to GPS/GLONASS/Galileo/BeiDou",
-        [["Принцип", "Преломление радиосигнала в атмосфере"], ["Данные", "Температура, давление, влажность 0–60 км"], ["Профилей/сутки", "> 20 000 профилей с флота Spire!"]],
-        [["Principle", "Radio refraction through Earth's limb"], ["Data", "Temp., pressure & humidity 0–60 km"], ["Fleet yield", "> 20,000 profiles/day (Spire)!"]],
-        "Гениальный безкамерный способ прогноза погоды! Антенна смотрит на горизонт Земли и ловит сигналы спутников GPS и ГЛОНАСС в момент их «заката». Измеряя на миллиметры задержку и искривление радиоволны в слоях атмосферы, спутник вычисляет вертикальный профиль температуры и влажности точнее метеозондов!",
-        "Ingenious camera-free weather sensing! Aimed at Earth's horizon, this antenna tracks GPS/GLONASS signals as they set behind the atmosphere. Tiny radio-wave bending delays reveal vertical temperature, pressure, and humidity profiles across oceans where weather balloons cannot launch.",
-        "rf_navigation", "WMO OSCAR — Spire STRATOS GNSS-RO", "https://space.oscar.wmo.int/instruments/view/stratos"
+        "Антенна метеозондирования GNSS-RO (STRATOS)", "GNSS-RO Weather Occultation Antenna (STRATOS)",
+        "Метеорадиозондирование", "Weather GNSS-RO",
+        "Направленная патч-решётка спереди и медная спиральная антенна L-диапазона сзади, настроенные на приём сигналов GPS, ГЛОНАСС, Galileo и BeiDou у самого горизонта Земли.",
+        "Directional limb-viewing L-band patch array (front) and copper helical receiver (aft) tracking GPS, GLONASS, Galileo & BeiDou at Earth's horizon.",
+        [["Как измеряет погоду?", "По преломлению радиоволн в атмосфере!"], ["Результат", "Температура, давление и влажность 0–60 км"], ["Масштаб Spire", "> 20 000 профилей атмосферы в сутки"]],
+        [["How it works", "Measures radio refraction through Earth's limb!"], ["Output", "Temp., pressure & humidity 0–60 km"], ["Spire fleet", "> 20,000 atmospheric profiles/day"]],
+        "Остроумный способ предсказывать погоду вообще без камер! Антенна смотрит на край Земли и ловит сигналы спутников GPS и ГЛОНАСС в момент их «заката». Проходя сквозь атмосферу, радиоволна слегка искривляется и запаздывает — по этим микроскопическим сдвигам физики точно вычисляют температуру и влажность на всех высотах даже над пустыми океанами, где не запускают метеозонды.",
+        "Ingenious camera-free weather sensing! Aimed at Earth's horizon, this antenna tracks GPS and GLONASS signals setting through the atmosphere. Tiny radio refraction delays reveal vertical temperature, pressure, and humidity profiles across oceans where weather balloons cannot fly.",
+        "rf_navigation", "WMO OSCAR — STRATOS GNSS-RO", "https://space.oscar.wmo.int/instruments/view/stratos"
       ),
       P(2, "comms",
-        "Раскладные УКВ-диполи АИС (162 МГц) и патч ADS-B (1090 МГц)", "Deployable VHF/AIS Dipoles (162 MHz) & ADS-B (1090 MHz)",
-        "Суда АИС и самолёты", "Ships AIS & Planes",
-        "4 тонкие ленточные антенны из пружинной стали-рулетки (диполи 162 МГц) + медная надирная патч-антенна 1090 МГц",
-        "4 deployable spring-steel tape dipole whips (162 MHz) + nadir 1090 MHz copper ADS-B patch",
-        [["Морской АИС", "161.975 / 162.025 МГц (суда мира)"], ["Авиация ADS-B", "1090 МГц (самолёты над океанами)"], ["Охват 1 спутника", "Круг радиусом > 2 000 км"]],
-        [["Maritime AIS", "161.975 / 162.025 MHz (global ships)"], ["Aviation ADS-B", "1090 MHz (oceanic aircraft)"], ["Instant horizon", "> 2,000 km footprint radius"]],
-        "Главная причина длинных «усов» на спутниках Spire Lemur и российских «СИТРО-АИС» (Спутникс). Наземные береговые станции видят транспондеры кораблей (АИС) лишь на 40–60 км из-за кривизны Земли, а кубсат на 550 км со своими метровыми УКВ-диполями «слышит» одновременно тысячи судов и самолётов посреди океана.",
-        "Why Spire Lemur and Russian SITRO-AIS CubeSats sprout long metallic 'whiskers'! Coastal AIS stations only see ships ~50 km away due to Earth's curvature, whereas 162 MHz dipole whips at 550 km altitude hear thousands of ships and 1090 MHz aircraft simultaneously across open oceans.",
-        "rf_navigation", "ESA eoPortal Spire / СПТУНИКС СИТРО-АИС", "https://www.eoportal.org/satellite-missions/spire-lemur"
+        "Раскладные «усы» АИС (162 МГц) и авиа-антенна ADS-B", "Deployable AIS Dipole Whips (162 MHz) & ADS-B Patch",
+        "Суда и самолёты", "Ships & Aircraft",
+        "Четыре тонкие антенны-диполи из пружинной стали (как лента рулетки) на 162 МГц и медная нижняя патч-антенна на 1090 МГц для приёма авиационных транспондеров.",
+        "Four spring-steel tape-measure dipole whips (162 MHz maritime AIS) plus a nadir 1090 MHz copper ADS-B aviation patch.",
+        [["Морской АИС", "162 МГц — видит все суда в океане"], ["Авиация ADS-B", "1090 МГц — отслеживает самолёты"], ["Радиус обзора", "Круг > 2 000 км с высоты 550 км"]],
+        [["Maritime AIS", "162 MHz global ship tracking"], ["Aviation ADS-B", "1090 MHz oceanic flight tracking"], ["Instant horizon", "> 2,000 km footprint radius"]],
+        "Вот зачем у спутников Spire Lemur и российской группировки «СИТРО-АИС» торчат длинные тонкие металлические «усы»! Береговые радиостанции видят корабли (система АИС) лишь на 40–50 км из-за кривизны Земли. А крошечный кубсат на высоте 550 км со своими метровыми УКВ-диполями одновременно «слышит» тысячи танкеров, контейнеровозов и самолётов посреди океана.",
+        "This explains the long metallic 'whiskers' on Spire Lemur and Russian SITRO-AIS CubeSats! Coastal receivers lose ships beyond ~50 km due to Earth's curvature, whereas 162 MHz dipole whips at 550 km hear thousands of ships and 1090 MHz aircraft simultaneously across open oceans.",
+        "rf_navigation", "Wikipedia — Spire Global", "https://en.wikipedia.org/wiki/Spire_Global"
       ),
       P(3, "structure",
-        "Каркас 3U CubeSat («ОрбиКрафт-Про» / Spire Lemur)", "3U CubeSat Frame (OrbiCraft-Pro / Spire Lemur)",
-        "Платформа 3U", "3U Nanosat Bus",
-        "Твёрдо-анодированный алюминиевый каркас 7075 с рельсами P-POD, 3 отсека электроники (PC/104), каптоновая ЭВТИ",
-        "Hard-anodized 7075 aluminum 3U P-POD rail chassis, stacked avionics bays, gold Kapton thermal foil",
-        [["Форм-фактор", "3U (10 × 10 × 34 см)"], ["Масса", "~4.5 – 6.0 кг"], ["Представители", "Spire Lemur-2 · СИТРО-АИС (СПУТНИКС)"]],
-        [["Form factor", "3U (10 × 10 × 34 cm)"], ["Mass", "~4.5–6.0 kg"], ["Examples", "Spire Lemur-2 · SITRO-AIS (Sputnix)"]],
-        "Модульный 3-юнитовый корпус, на базе которого в мире построены крупнейшие флоты мониторинга транспорта и погоды — включая более 100 аппаратов Spire Lemur и крупнейшую российскую частную группировку «СИТРО-АИС» (Sitronics / СПУТНИКС).",
-        "Modular 3U CubeSat chassis underpinning the world's largest maritime, aviation, and weather nanosatellite fleets — including Spire's Lemur-2 constellation and Russia's SITRO-AIS fleet built on Sputnix's OrbiCraft-Pro bus.",
-        "bus_structure", "СПУТНИКС — ОрбиКрафт-Про / Spire", "https://sputnix.ru/"
+        "Каркас 3U CubeSat («ОрбиКрафт-Про» / Spire Lemur)", "3U CubeSat Bus (OrbiCraft-Pro / Spire Lemur)",
+        "Корпус 3U CubeSat", "3U Nanosat Bus",
+        "Твёрдо-анодированный алюминиевый каркас 7075 с четырьмя пусковыми рельсами P-POD и золотистой каптоновой термоплёнкой (ЭВТИ).",
+        "Hard-anodized 7075 aluminum 3U P-POD launch-rail frame with gold Kapton thermal foil.",
+        [["Формат / Масса", "3U (10 × 10 × 34 см) · ~4,5–6 кг"], ["Представители", "Spire Lemur-2 · «СИТРО-АИС» (СПУТНИКС)"]],
+        [["Format / Mass", "3U (10 × 10 × 34 cm) · ~4.5–6 kg"], ["Examples", "Spire Lemur-2 · SITRO-AIS (Sputnix)"]],
+        "Надёжный модульный корпус размером с обувную коробку, на базе которого летают крупнейшие в мире флоты мониторинга морского трафика и погоды — свыше сотни аппаратов Spire Lemur и российская частная группировка «СИТРО-АИС» (разработка сколковской компании «СПУТНИКС»).",
+        "A shoebox-sized modular 3U frame powering the world's largest maritime, aviation, and weather nanosatellite fleets — including Spire's Lemur-2 and Russia's SITRO-AIS built by Sputnix.",
+        "bus_structure", "СПУТНИКС — Платформа ОрбиКрафт-Про", "https://sputnix.ru/"
       ),
       P(4, "power",
-        "Корпусные и откидные панели СБ GaAs", "Body-Mounted & Hinged GaAs Solar Panels",
+        "Корпусные и откидные солнечные панели (GaAs)", "Body-Mounted & Fold-Out GaAs Solar Panels",
         "Солнечные панели", "Solar Panels",
-        "Трёхкаскадные фотоэлементы GaAs (КПД ~29%), закреплённые на 3 гранях корпуса и двух откидных створках",
-        "Triple-junction GaAs solar cells (~29% eff.) mounted on 3 body faces plus twin fold-out side wings",
-        [["Мощность", "~15 – 28 Вт"], ["Надёжность", "Корпусные СБ работают до раскрытия"], ["Аккумулятор", "Литий-ионная сборка ~40 Вт·ч"]],
-        [["Power output", "~15–28 W"], ["Resilience", "Body cells power boot before deploy"], ["Storage", "~40 Wh Li-Ion battery pack"]],
-        "Комбинация корпусных и откидных панелей обеспечивает бесперебойное питание радиоприёмников АИС, ADS-B и GNSS-RO на каждом витке и позволяет спутнику стабильно заряжаться при любом угле освещения Солнцем.",
-        "Combining body-mounted and deployable panels ensures continuous power for simultaneous AIS, ADS-B, and GNSS-RO receivers across all solar beta angles, even immediately after canister ejection.",
-        "solar_wing", "ESA eoPortal Spire Lemur", "https://www.eoportal.org/satellite-missions/spire-lemur"
+        "Трёхкаскадные фотоэлементы арсенида галлия (GaAs, КПД ~29%), наклеенные прямо на 3 стенки корпуса и две откидные боковые створки.",
+        "Triple-junction GaAs solar cells (~29% eff.) mounted on three chassis faces plus twin fold-out side panels.",
+        [["Мощность", "~15–28 Вт"], ["Зачем на корпусе?", "Питают спутник ещё до раскрытия крыльев"]],
+        [["Power output", "~15–28 W"], ["Why body cells?", "Power spacecraft before wing deploy"]],
+        "Сочетание корпусных и раскладных солнечных батарей гарантирует бесперебойную работу радиоприёмников АИС, ADS-B и метеодатчиков при любом угле освещения Солнцем.",
+        "Combining body-mounted and hinged wings ensures continuous power for simultaneous maritime, aviation, and weather receivers across all Sun angles.",
+        "solar_wing", "Wikipedia — Spire Global", "https://en.wikipedia.org/wiki/Spire_Global"
       ),
       P(5, "guidance",
-        "Звёздный датчик и система ориентации ADCS", "Mini Star Tracker & ADCS Attitude Control",
+        "Миниатюрный звёздный датчик и ориентация", "Mini Star Tracker & ADCS Attitude Control",
         "Ориентация", "Attitude Control",
-        "Миниатюрный оптический звёздный датчик, солнечные фотодиоды, 3-осевые магниторкеры и микромаховики",
-        "Miniaturized optical star tracker, sun photodiodes, 3-axis magnetorquers & reaction wheels",
-        [["Задача", "Удержание GNSS-RO строго на горизонт"], ["Точность", "< 1° по всем трём осям"], ["Магниторкеры", "Разгрузка от магнитного поля Земли"]],
-        [["Role", "Aim GNSS-RO antenna at Earth's limb"], ["Accuracy", "< 1° 3-axis pointing"], ["Magnetorquers", "Momentum dump via Earth's B-field"]],
-        "Система ориентации удерживает антенну радиозатменного зондирования строго вдоль вектора полёта и на лимб Земли, а диполи АИС и патч ADS-B — направленными на океаны и воздушные трассы.",
-        "Keeps the limb-sounding GNSS-RO antenna pointed strictly along the velocity/anti-velocity horizon while orienting the AIS whips and ADS-B patch toward Earth's shipping and flight corridors.",
-        "star_tracker", "ESA eoPortal Spire Lemur", "https://www.eoportal.org/satellite-missions/spire-lemur"
+        "Компактная оптическая камера звёздного датчика сверху, солнечные фотодиоды, микромаховики и магнитные катушки-магниторкеры.",
+        "Miniature top-mounted star tracker, Sun photodiodes, micro-reaction wheels, and magnetorquer coils.",
+        [["Точность", "Лучше 1° по всем трём осям"], ["Задача", "Держать метеоантенну строго на горизонт"]],
+        [["Accuracy", "< 1° across all 3 axes"], ["Role", "Lock GNSS-RO onto Earth's limb"]],
+        "Удерживает метеоантенну GNSS-RO строго вдоль направления полёта к краю атмосферы Земли, а приёмники судов и самолётов — направленными на океаны.",
+        "Keeps the limb-sounding GNSS-RO receiver pointed straight at Earth's atmospheric horizon while aiming AIS and ADS-B antennas down at ocean corridors.",
+        "star_tracker", "Wikipedia — Spire Global", "https://en.wikipedia.org/wiki/Spire_Global"
       ),
       P(6, "comms",
-        "S/UHF-антенна сброса данных", "S-Band / UHF Telemetry Downlink Patch",
+        "Антенна сброса данных (S-диапазон) и маячок", "S-Band Data Downlink Patch & Beacon",
         "Сброс данных", "Data Downlink",
-        "Медная микрополосковая патч-антенна S-диапазона (2.2 ГГц) и приёмопередатчик UHF",
-        "Copper 2.2 GHz S-band microstrip patch antenna & UHF command transceiver",
-        [["Поток данных", "2 – 10 Мбит/с (S-диапазон)"], ["Сеть приёма", "Глобальные наземные станции"], ["Задержка", "Координаты судов за 10–15 мин"]],
-        [["Downlink rate", "2–10 Mbps (S-band)"], ["Ground network", "Global automated stations"], ["Latency", "Ship positions delivered in ~15 min"]],
-        "При пролёте над сетью приёмных станций S-антенна быстро сбрасывает накопленные пакеты координат судов, самолётов и сырые фазовые измерения атмосферы на Землю для передачи метеослужбам и логистическим центрам.",
-        "Rapidly dumps stored maritime AIS messages, aircraft ADS-B tracks, and raw atmospheric occultation profiles during ground-station passes for near-real-time global weather and shipping feeds.",
-        "rf_navigation", "Spire Global / СПУТНИКС", "https://www.eoportal.org/satellite-missions/spire-lemur"
+        "Медная печатная патч-антенна S-диапазона (2,2 ГГц) снизу и зелёный индикаторный маячок на переднем углу корпуса.",
+        "Copper 2.2 GHz S-band microstrip patch on the nadir face and a green orientation beacon.",
+        [["Скорость сброса", "2–10 Мбит/с"], ["Задержка данных", "Координаты судов на карте за 10–15 мин"]],
+        [["Downlink rate", "2–10 Mbps"], ["Latency", "Ship positions updated every ~15 min"]],
+        "При пролёте над автоматическими приёмными станциями на Земле сбрасывает накопленные координаты судов, трассы самолётов и замеры атмосферы для логистов и метеослужб.",
+        "Rapidly dumps stored ship positions, aircraft tracks, and atmospheric refraction profiles whenever passing over ground stations.",
+        "rf_navigation", "СПУТНИКС — СИТРО-АИС", "https://sputnix.ru/"
       )
     ],
 
@@ -1572,219 +1595,219 @@
     // -------------------------------------------------------------------------
     telescope: [
       P(1, "optics",
-        "Скошенный светозащитный тубус и плоская откидная крышка апертуры", "Slanted Light-Shield Tube & Flat Aperture Door",
+        "Скошенный светозащитный тубус и плоская крышка апертуры", "Slanted Light-Shield Tube & Flat Aperture Door",
         "Бленда и крышка", "Light Shield & Door",
-        "Алюминиевый тубус с многослойной теплоизоляцией, внутренняя чёрная светопоглощающая гребёнка, плоская алюминиевая крышка с золотой внутренней стороной",
-        "Aluminum baffle tube with thermal insulation, matte-black internal light baffles, flat hinged door with gold inner liner",
-        [["Скос кромки", "Защита от боковой засветки Солнца"], ["Крышка апертуры", "Плоский диск (закрывается при угрозе)"], ["Угол от Солнца", "Не ближе 50° к Солнцу"]],
-        [["Slanted rim", "Blocks off-axis solar glare"], ["Aperture door", "Flat hinged disc (closes in safe mode)"], ["Solar keep-out", "Never points within 50° of Sun"]],
-        "Передняя часть «Хаббла» — это гигантская светозащитная бленда со скошенным козырьком, отсекающим рассеянный свет Солнца, Луны и яркой Земли. Плоская откидная крышка защищает зеркала от пыли и мгновенно захлопнется по команде автоматики, если телескоп случайно начнёт поворачиваться к Солнцу.",
-        "Hubble's forward barrel is a giant beveled sun-shade lined with matte-black baffles to block Earth and solar glare. Its flat hinged aperture door seals the optics if onboard safing detects any risk of pointing toward the Sun.",
-        "optical_telescope", "NASA Hubble Technical Reference", "https://science.nasa.gov/mission/hubble/observatory/design/"
+        "Алюминиевый тубус с серебристой многослойной термозащитой, внутренняя чёрная светопоглощающая «гребёнка» и плоский алюминиевый диск крышки с золотистой внутренней теплоизоляцией на титановых петлях.",
+        "Aluminum baffle barrel in silver MLI, matte-black internal light baffles, and a flat hinged aluminum door with a gold inner liner on titanium hinge arms.",
+        [["Зачем скошен нос?", "Козырёк от боковых лучей Солнца и Земли"], ["Умная крышка", "Сама захлопнется при опасном повороте"], ["Запретная зона", "Не ближе 50° к Солнцу"]],
+        [["Why slanted?", "Sun-visor blocks off-axis solar glare"], ["Smart door", "Auto-closes if pointing nears Sun"], ["Keep-out zone", "Never aims within 50° of Sun"]],
+        "Передняя труба «Хаббла» — это гигантская светозащитная бленда, как на объективе фотоаппарата, только длиной с автобус. Скошенный козырёк и матово-чёрные рёбра внутри гасят рассеянный свет Солнца, Луны и яркой Земли. Плоская откидная крышка на петле сверху прикрывает зеркала при запуске и мгновенно захлопнется по команде автоматики, если телескоп случайно повернётся в опасную сторону Солнца.",
+        "Hubble's forward barrel is a bus-sized lens hood lined with matte-black baffles to suppress stray Earth and sunlight. Its flat hinged aperture door seals the optics if onboard safing ever detects a risk of pointing too close to the Sun.",
+        "optical_telescope", "NASA — Hubble Observatory Design", "https://science.nasa.gov/mission/hubble/observatory/design/"
       ),
       P(2, "optics",
-        "Оптика Ричи–Кретьена: Ø 2.4 м главное + Ø 0.3 м вторичное зеркало", "Ritchey–Chrétien Optics (Ø 2.4 m Primary + Ø 0.3 m Secondary)",
-        "Зеркало Ø 2.4 м", "2.4 m Main Mirror",
-        "Сверхнизкорасширяющееся титаносиликатное стекло Corning ULE (сотовое облегчение), алюминиевое покрытие 75 нм + защитный слой MgF₂ (25 нм) для УФ!",
-        "Corning ULE ultra-low-expansion honeycomb glass, 75 nm vapor-deposited aluminum + 25 nm MgF₂ UV overcoat",
-        [["Диаметр главного", "2.4 м (масса 828 кг, центр. отверстие 0.6 м)"], ["Вторичное зеркало", "Ø 0.305 м на 4-лучевой крестовине"], ["Гладкость полировки", "~10 нм (1/6000 толщины волоса!)"]],
-        [["Primary mirror", "2.4 m dia., 828 kg, 0.6 m center hole"], ["Secondary mirror", "0.305 m dia. on 4-vane spider"], ["Surface finish", "~10 nm smoothness!"]],
-        "Сердце легендарной обсерватории. Если бы главное зеркало «Хаббла» увеличили до размеров Земли, самая высокая неровность на нём не превышала бы 15 сантиметров! Тончайший слой фторида магния (MgF₂) поверх алюминия позволяет телескопу видеть далёкий ультрафиолет, недоступный с поверхности Земли.",
-        "The optical masterpiece at Hubble's heart. If the 2.4-meter mirror were scaled up to the diameter of Earth, its largest bump would be under 15 cm tall! Its MgF₂ overcoat preserves extreme ultraviolet reflectivity impossible from ground observatories.",
-        "optical_telescope", "NASA / STScI Optical Telescope Assembly", "https://science.nasa.gov/mission/hubble/observatory/design/optics/"
+        "Оптика Ричи–Кретьена: зеркала Ø 2,4 м и Ø 0,3 м", "Ritchey–Chrétien Optics (Ø 2.4 m & Ø 0.3 m Mirrors)",
+        "Главное зеркало 2,4 м", "2.4 m Main Mirror",
+        "Сверхнизкорасширяющееся титаносиликатное стекло Corning ULE с сотовым облегчением внутри, покрытое слоем алюминия (75 нм) и защитным слоем фторида магния MgF₂ (25 нм) для отражения ультрафиолета.",
+        "Corning ULE honeycomb ultra-low-expansion glass coated with 75 nm aluminum + 25 nm magnesium fluoride (MgF₂) for ultraviolet reflectivity.",
+        [["Главное зеркало", "Ø 2,4 м · масса 828 кг · отверстие 0,6 м"], ["Вторичное зеркало", "Ø 30,5 см на 4-лучевой крестовине"], ["Гладкость полировки", "~10 нанометров (идеальнее не бывает!)"]],
+        [["Primary mirror", "2.4 m dia., 828 kg, 0.6 m center hole"], ["Secondary mirror", "30.5 cm dia. on 4-vane spider"], ["Surface finish", "~10 nm smoothness!"]],
+        "Сердце легендарной обсерватории, заглянувшее в глубь Вселенной на 13,4 миллиарда лет. Свет далёких галактик падает на вогнутое 2,4-метровое главное зеркало, отражается вперёд на малое 30-сантиметровое зеркало (подвешенное на 4 тонких спицах) и возвращается назад сквозь круглое центральное отверстие прямо на научные камеры. Если увеличить зеркало «Хаббла» до размеров Земли, самая высокая «гора» на его поверхности не превысила бы 15 сантиметров!",
+        "The optical heart that looked 13.4 billion years back in cosmic time. Starlight bounces off the 2.4 m primary mirror up to the 30.5 cm secondary (held by 4 spider vanes) and straight back through the central hole to the science instruments. Scaled up to Earth's diameter, its largest surface bump would be under 15 cm tall!",
+        "optical_telescope", "NASA — Hubble Optics", "https://science.nasa.gov/mission/hubble/observatory/design/optics/"
       ),
       P(3, "science",
-        "Широкоугольная камера WFC3 (установлена в 2009 г.)", "Wide Field Camera 3 (WFC3, Installed 2009)",
+        "Широкоугольная камера WFC3 (установлена в 2009 г.)", "Wide Field Camera 3 (WFC3, 2009)",
         "Главная камера WFC3", "Main Camera WFC3",
-        "Радиальный приборный модуль размером с пианино, два независимых канала: ПЗС UVIS (200–1000 нм) и HgCdTe ИК-матрица (800–1700 нм)",
-        "Piano-sized radial instrument bay with dual channels: UVIS CCD (200–1000 nm) & HgCdTe NIR array (800–1700 nm)",
-        [["Установка", "Миссия STS-125 (май 2009)"], ["Разрешение", "0.04″/пикс (видит 10-коп. монету с 20 км)"], ["Диапазон", "От ближнего УФ до ближнего ИК"]],
-        [["Installed", "STS-125 Servicing Mission 4 (2009)"], ["Resolution", "0.04″/px across UV-Visible"], ["Coverage", "Near-UV through Near-Infrared"]],
-        "Главная фотокамера современного «Хаббла», установленная астронавтами во время финальной миссии шаттла в 2009 году. Именно WFC3 сделала культовые снимки «Столпов Творения» в ИК-свете, заглянула в галактики спустя 400 млн лет после Большого взрыва и регулярно снимает штормы на Юпитере и Сатурне.",
-        "Hubble's premier modern camera, installed by astronauts during the final Space Shuttle servicing mission (SM4) in 2009. Spanning UV to near-IR, WFC3 captured iconic images of the Pillars of Creation, extreme deep-field galaxies, and outer-planet storms.",
-        "optical_telescope", "STScI WFC3 Handbook", "https://www.stsci.edu/hst/instrumentation/wfc3"
+        "Модульный отсек размером с пианино, содержащий два независимых канала: ПЗС-матрицу (ультрафиолет + видимый свет) и инфракрасную матрицу из теллурида кадмия-ртути (HgCdTe).",
+        "Piano-sized radial instrument bay packing dual channels: UV-Visible CCD and HgCdTe near-infrared detector.",
+        [["Установлена", "Экипажем шаттла Atlantis в мае 2009 г."], ["Чёткость", "Различит монету на расстоянии 20 км!"], ["Диапазон", "От ближнего УФ до ближнего ИК"]],
+        [["Installed", "Space Shuttle Atlantis (SM4, May 2009)"], ["Sharpness", "Resolves a coin from 20 km away!"], ["Range", "Near-UV through Near-Infrared"]],
+        "Главная «фотокамера» современного «Хаббла», которую астронавты вручную вставили в этот боковой отсек во время финального ремонта телескопа в 2009 году. Именно WFC3 сняла культовые «Столпы Творения» в инфракрасном свете, увидела шлейфы водяных гейзеров на спутнике Юпитера Европе и нашла одни из самых древних галактик Вселенной.",
+        "Hubble's premier modern camera, swapped into this radial bay by astronauts during the final Shuttle servicing mission in 2009. WFC3 captured iconic infrared views of the Pillars of Creation, plumes on Europa, and infant galaxies from the dawn of time.",
+        "optical_telescope", "STScI — WFC3 Official Guide", "https://www.stsci.edu/hst/instrumentation/wfc3"
       ),
       P(4, "science",
         "Усовершенствованная обзорная камера ACS", "Advanced Camera for Surveys (ACS)",
         "Обзорная камера ACS", "Survey Camera ACS",
-        "Осевой модульный отсек с внешним радиатором, две 4096×2048 ПЗС-матрицы с минимальным количеством отражений (3 зеркала)",
-        "Axial modular bay with external radiator, twin 4096×2048 CCDs using a minimal 3-bounce optical train",
-        [["Установка", "Миссия STS-109 (март 2002)"], ["Поле зрения", "202″ × 202″ (в 2× шире WFC3)"], ["Знаменитый кадр", "Hubble Ultra Deep Field (HUDF)"]],
-        [["Installed", "STS-109 Servicing Mission 3B (2002)"], ["Field of view", "202″ × 202″ wide field"], ["Famous image", "Hubble Ultra Deep Field (HUDF)"]],
-        "Рекордсмен по чувствительности в видимом свете и скорости обзора неба. С помощью ACS были получены знаменитый «Сверхглубокий космос Хаббла» (10 000 галактик на участке неба размером с песчинку на вытянутой руке) и первые прямые карты тёмной материи через гравитационное линзирование.",
-        "Hubble's wide-field optical powerhouse, responsible for the iconic Hubble Ultra Deep Field (~10,000 galaxies in a grain-of-sand patch of sky) and precision weak-lensing maps of dark matter across galaxy clusters.",
-        "optical_telescope", "STScI ACS Handbook", "https://www.stsci.edu/hst/instrumentation/acs"
+        "Осевой модульный отсек с внешним белым радиатором охлаждения и двумя высокочувствительными 4K-матрицами с минимальными потерями света (всего 3 отражения).",
+        "Axial modular bay with external radiator and twin high-sensitivity 4096×2048 CCDs using a minimal 3-bounce optical path.",
+        [["Установлена", "Шаттлом Columbia в марте 2002 г."], ["Знаменитый снимок", "«Сверхглубокое поле Хаббла» (10 000 галактик!)"]],
+        [["Installed", "Shuttle Columbia (SM3B, March 2002)"], ["Iconic image", "Hubble Ultra Deep Field (10,000 galaxies!)"]],
+        "Рекордсмен по охвату неба и чувствительности в видимом свете. Именно камера ACS подарила человечеству знаменитый снимок Hubble Ultra Deep Field: на крошечном чёрном участке неба размером с песчинку на вытянутой руке она разглядела почти 10 000 целых галактик!",
+        "Hubble's wide-field optical workhorse, famous for the Hubble Ultra Deep Field — revealing nearly 10,000 galaxies inside a patch of sky the size of a grain of sand held at arm's length.",
+        "optical_telescope", "Wikipedia — Advanced Camera for Surveys", "https://en.wikipedia.org/wiki/Advanced_Camera_for_Surveys"
       ),
       P(5, "science",
         "Ультрафиолетовые спектрографы COS и STIS", "UV Spectrographs COS & STIS",
         "УФ-спектрографы", "UV Spectrographs",
-        "Осевые научные отсеки с дифракционными решётками и микроканальными детекторами дальнего УФ (90–320 нм)",
-        "Axial science bays housing holographic diffraction gratings & microchannel-plate far-UV detectors (90–320 nm)",
-        [["COS (2009)", "Сверхчувствительный дальний УФ (90–320 нм)"], ["STIS (1997 / ремонт 2009)", "Спектры + коронограф экзопланет"], ["Уникальность", "JWST не видит УФ — только «Хаббл»!"]],
-        [["COS (2009)", "Ultra-sensitive far-UV (90–320 nm)"], ["STIS (1997/2009)", "2D spectra + exoplanet coronagraph"], ["Unique edge", "JWST sees IR — only HST sees UV!"]],
-        "Два прибора, делающих «Хаббл» абсолютно незаменимым даже после запуска телескопа «Джеймс Уэбб» (который работает в ИК). COS и STIS раскладывают ультрафиолетовый свет в спектры, определяя химический состав атмосфер экзопланет, полярных сияний на Европе и Ганимеде и космической паутины межгалактического газа.",
-        "The two instruments that make Hubble irreplaceable even alongside JWST (which observes in infrared). COS and STIS dissect ultraviolet starlight to decode exoplanet atmospheres, Europa's auroras, and the intergalactic cosmic web.",
-        "particle_physics", "STScI COS & STIS", "https://www.stsci.edu/hst/instrumentation/cos"
+        "Два осевых научных отсека с голографическими дифракционными решётками и детекторами дальнего ультрафиолета (90–320 нм), недоступного земным телескопам.",
+        "Twin axial science bays housing holographic diffraction gratings and far-ultraviolet detectors (90–320 nm).",
+        [["COS (2009)", "Самый чувствительный УФ-спектрограф в истории"], ["Почему незаменимы?", "Новый «Джеймс Уэбб» видит ИК, а УФ — только «Хаббл»!"]],
+        [["COS (2009)", "Most sensitive far-UV spectrograph ever flown"], ["Why irreplaceable?", "JWST sees infrared — only Hubble sees UV!"]],
+        "Главное «секретное оружие», из-за которого «Хаббл» остаётся незаменимым даже рядом с новейшим телескопом «Джеймс Уэбб». Атмосфера Земли полностью блокирует ультрафиолет, а «Уэбб» настроен только на инфракрасный свет. COS и STIS раскладывают УФ-излучение в радугу-спектр, определяя химический состав атмосфер экзопланет и полярных сияний на Юпитере.",
+        "The instruments that keep Hubble irreplaceable alongside JWST. Earth's ozone blocks UV and JWST observes in infrared, leaving COS and STIS as humanity's sole high-resolution eyes into the ultraviolet cosmos — decoding exoplanet atmospheres and alien auroras.",
+        "particle_physics", "STScI — COS Official Guide", "https://www.stsci.edu/hst/instrumentation/cos"
       ),
       P(6, "guidance",
-        "3 датчика точного гидирования FGS (0.007 угл. сек!)", "3× Fine Guidance Sensors (FGS — 0.007″ Lock!)",
-        "Гидирование 0.007″", "Fine Guidance",
-        "Интерферометры Костерса на прецизионных призмах, установленные по окружности в фокальной плоскости главного зеркала",
-        "Koesters-prism optical interferometers spaced around the primary telescope's outer focal plane",
-        [["Точность удержания", "0.007 угловой секунды!"], ["Аналогия", "Удержать лазер на монете за 320 км"], ["Бонус", "Третий FGS служит астрометром"]],
-        [["Pointing lock", "0.007 arcseconds!"], ["Analogy", "Holding a laser on a coin 320 km away"], ["Bonus science", "3rd FGS measures stellar parallax"]],
-        "Секрет кристально чётких снимков с многочасовой выдержкой. Два из трёх интерферометров FGS «хватают» опорные звёзды на краю поля зрения главного зеркала и удерживают 11-тонный телескоп неподвижным с точностью 0.007 угловой секунды — это как целиться лазерной указкой в десятирублёвую монету в 320 километрах!",
-        "The secret behind razor-sharp multi-hour exposures. Two FGS interferometers lock onto guide stars at the edge of the primary mirror's field, holding the 11-ton observatory steady to 0.007 arcseconds — like aiming a laser at a dime 320 km away!",
-        "star_tracker", "STScI Fine Guidance Sensors", "https://www.stsci.edu/hst/instrumentation/fgs"
+        "3 датчика точного гидирования FGS (0,007″!)", "3× Fine Guidance Sensors (FGS — 0.007″ Lock!)",
+        "Сверхточное гидирование", "Fine Guidance",
+        "Три радиальных оптических интерферометра Костерса в золотистых кожухах, расположенных вокруг переходного кольца телескопа.",
+        "Three radial Koesters-prism optical interferometers housed in gold-MLI bays around the transition ring.",
+        [["Точность удержания", "0,007 угловой секунды!"], ["Наглядный пример", "Удержать лазер на монете за 320 км!"]],
+        [["Locking stability", "0.007 arcseconds!"], ["Real-world scale", "Holding a laser on a dime 320 km away!"]],
+        "Секрет того, почему снимки «Хаббла» с многочасовой выдержкой никогда не смазываются. Два из трёх приборов FGS намертво «хватают» опорные звёзды на краю поля зрения главного зеркала и удерживают 11-тонный телескоп неподвижным с точностью 0,007 угловой секунды — это как держать луч лазерной указки строго на десятирублёвой монете в другом городе за 320 километров!",
+        "The secret behind razor-sharp multi-hour exposures: two FGS interferometers lock onto guide stars at the edge of the main mirror's field, holding the 11-ton telescope steady to 0.007 arcseconds — like pinning a laser pointer onto a dime 320 km away!",
+        "star_tracker", "STScI — Fine Guidance Sensors", "https://www.stsci.edu/hst/instrumentation/fgs"
       ),
       P(7, "power",
-        "2 жёстких солнечных крыла SA3 (GaAs, замена 2002 г.)", "2× Rigid SA3 GaAs Solar Wings (SM3B 2002)",
+        "2 жёстких солнечных крыла SA3 (замена 2002 г.)", "2× Rigid SA3 GaAs Solar Wings (2002 Upgrade)",
         "Жёсткие крылья SA3", "Rigid SA3 Wings",
-        "Жёсткие алюминиево-углепластиковые панели с трёхкаскадными ячейками GaAs (модификация от крыльев Iridium, замена рулонных SA1/SA2)",
-        "Rigid Al-CFRP frames with triple-junction GaAs cells (derived from Iridium arrays, replacing flexible SA1/SA2)",
-        [["Установка", "STS-109 (март 2002)"], ["Мощность", "~5 700 Вт (на 27% выше SA2 при −33% площади!)"], ["Главный плюс", "Исчезло тепловое дрожание крыльев!"]],
-        [["Installed", "STS-109 (March 2002)"], ["Power output", "~5,700 W (+27% power, −33% drag!)"], ["Key fix", "Eliminated thermal-snap jitter!"]],
-        "Ранние гибкие рулонные крылья «Хаббла» при выходе из тени Земли «щёлкали» от резкого нагрева и трясли телескоп! В 2002 году астронавты заменили их на компактные жёсткие крылья SA3 на элементах GaAs: они меньше тормозятся атмосферой, не вибрируют и выдают на 27% больше мощности.",
-        "Hubble's original flexible roll-out arrays used to jitter every time the telescope crossed Earth's day/night terminator. In 2002 astronauts swapped them for rigid GaAs SA3 wings — cutting atmospheric drag by a third while boosting power by 27%.",
-        "solar_wing", "NASA Hubble Solar Arrays", "https://science.nasa.gov/mission/hubble/observatory/design/power/"
+        "Жёсткие алюминиево-углепластиковые панели с трёхкаскадными ячейками арсенида галлия (GaAs), заменившие прежние гибкие рулонные батареи.",
+        "Rigid Al-CFRP frames with triple-junction GaAs cells installed in 2002 to replace older flexible roll-out arrays.",
+        [["Мощность", "~5 700 Вт (+27% при площади на треть меньше!)"], ["Что исправили?", "Устранили тепловое дрожание на границе тени"]],
+        [["Power output", "~5,700 W (+27% power, −33% drag!)"], ["Key upgrade", "Eliminated thermal-snap jitter at day/night"]],
+        "Первые гибкие крылья «Хаббла» при каждом вылете из тени Земли щёлкали от резкого перепада температур и слегка трясли телескоп. В 2002 году астронавты шаттла заменили их на прочные жёсткие крылья SA3: они на треть меньше тормозятся воздухом, не дрожат и дают на 27% больше энергии.",
+        "Hubble's original flexible roll-out wings used to flex and jitter whenever crossing Earth's shadow boundary. Swapping them for rigid GaAs SA3 arrays in 2002 cut drag by a third while boosting power by 27%.",
+        "solar_wing", "NASA — Hubble Observatory Design", "https://science.nasa.gov/mission/hubble/observatory/design/"
       ),
       P(8, "comms",
-        "2 остронаправленные антенны HGA (связь через TDRSS)", "2× High-Gain Antennas (TDRSS Relay Dishes)",
-        "Антенны HGA", "TDRSS Dishes",
-        "Складные мачты с белыми параболическими рефлекторами S-диапазона на двухосевых электроприводах",
-        "Deployable booms with white S-band parabolic dishes on 2-axis motorized gimbals",
-        [["Ретрансляция", "Спутники TDRSS на ГСО (35 786 км)"], ["Скорость сброса", "до 1 Мбит/с (18 ГБ данных/неделю)"], ["Размещение", "На +Y и −Y (обзор на 360°)"]],
-        [["Relay network", "GEO TDRSS satellites (35,786 km)"], ["Downlink rate", "up to 1 Mbps (~18 GB/week)"], ["Placement", "Dorsal +Y & Ventral −Y masts"]],
-        "«Хаббл» передаёт свои снимки не напрямую на Землю, а «вверх» — на геостационарные спутники-ретрансляторы NASA TDRSS, которые мгновенно сбрасывают данные в центр Уайт-Сэндс, а оттуда — в Институт космического телескопа в Балтиморе.",
-        "Rather than waiting for ground stations below, Hubble beams its science data upward to NASA's geostationary TDRSS relay satellites, which immediately forward images to White Sands and on to STScI in Baltimore.",
-        "parabolic_dish", "NASA Hubble Comms", "https://science.nasa.gov/mission/hubble/observatory/design/communications/"
+        "2 тарелки связи HGA (ретрансляция через TDRSS)", "2× High-Gain Antennas (TDRSS Relay Dishes)",
+        "Связь через спутники", "TDRSS Dishes",
+        "Две титановые мачты сверху и снизу с поворотными белыми параболическими антеннами S-диапазона.",
+        "Dorsal and ventral titanium masts carrying steerable white S-band parabolic relay dishes.",
+        [["Куда шлют фото?", "Вверх, на геостационарные ретрансляторы TDRSS!"], ["Объём", "~18 гигабайт научных снимков в неделю"]],
+        [["Relay path", "Beams UP to GEO TDRSS satellites!"], ["Weekly volume", "~18 GB of science data per week"]],
+        "«Хаббл» передаёт свои кадры не вниз, а «наверх» — на высокие геостационарные спутники-ретрансляторы NASA (TDRSS на 35 786 км), откуда данные мгновенно летят в научный институт в Балтиморе. Две антенны с противоположных сторон гарантируют связь при любом наклоне телескопа.",
+        "Rather than waiting for ground antennas below, Hubble beams its imagery upward to NASA's geostationary TDRSS relay satellites at 35,786 km, ensuring continuous contact regardless of where the telescope points.",
+        "parabolic_dish", "NASA — Hubble Observatory Design", "https://science.nasa.gov/mission/hubble/observatory/design/"
       ),
       P(9, "structure",
-        "Корпус SSM, ЭВТИ NOBL, поручни ВКД и магниторкеры", "SSM Housing, NOBL Foil, EVA Handrails & Torquers",
-        "Корпус и безтопливное наведение", "SSM Bus & Torquers",
-        "Алюминиевый корпус с термозащитой из тонкой нержавеющей стали/тефлона (NOBL), 4 медных электромагнитных стержня (магниторкеры), 4 маховика",
-        "Aluminum SSM hull wrapped in stainless-steel/Teflon NOBL blankets, 4 copper magnetic torquer bars, 4 reaction wheels",
-        [["Двигателей НЕТ!", "Поворот только маховиками (закон сохр. импульса)"], ["Разгрузка", "4 магниторкера о магнитное поле Земли"], ["Обслуживание", "5 миссий шаттлов (1993–2009)"]],
-        [["Zero thrusters!", "Slews purely via reaction wheels"], ["Desaturation", "4 torquer bars vs Earth's B-field"], ["Servicing", "5 Shuttle EVA missions (1993–2009)"]],
-        "У «Хаббла» вообще нет ракетных двигателей — выхлоп загрязнил бы идеальные зеркала! Он поворачивается к галактикам исключительно за счёт 4 вращающихся маховиков (по третьему закону Ньютона), а накопленный момент сбрасывает с помощью 4 длинных электромагнитов, отталкиваясь от магнитного поля Земли.",
-        "Hubble has ZERO rocket thrusters — exhaust plumes would ruin its mirrors! Instead, four spinning reaction wheels slew the 11-ton observatory via Newton's Third Law, while four magnetic torquer bars push against Earth's magnetic field to dump excess momentum.",
-        "bus_structure", "NASA Hubble Pointing Control", "https://science.nasa.gov/mission/hubble/observatory/design/pointing-control/"
+        "Корпус SSM, стальная изоляция NOBL, поручни и магниторкеры", "SSM Bus, Steel NOBL Foil, Handrails & Torquers",
+        "Безтопливное наведение", "SSM Bus & Torquers",
+        "Алюминиевый корпус, обёрнутый блестящей фольгой NOBL (тончайшая нержавеющая сталь и тефлон), 4 длинных медных электромагнитных стержня (магниторкеры), золотистые поручни для астронавтов и кормовое кольцо захвата.",
+        "Aluminum Support Systems Module wrapped in stainless-steel/Teflon NOBL blankets, 4 copper magnetic torquer bars, gold EVA handrails, and aft soft-capture ring.",
+        [["Двигателей НЕТ!", "Поворот только маховиками (без выхлопа!)"], ["Медные стержни", "Отталкиваются от магнитного поля Земли"], ["5 ремонтов в космосе", "С 1993 по 2009 год экипажами шаттлов"]],
+        [["Zero thrusters!", "Slews purely via electric reaction wheels"], ["Copper bars", "Push against Earth's magnetic field"], ["Servicing", "5 Shuttle EVA upgrades (1993–2009)"]],
+        "У «Хаббла» вообще нет ракетных двигателей — малейший выхлоп газа мгновенно загрязнил бы идеальные зеркала! Он наводится на галактики за счёт 4 вращающихся электрических маховиков (по третьему закону Ньютона: маховик крутится вправо — телескоп поворачивается влево), а накопленное вращение сбрасывают 4 длинных медных электромагнита (магниторкера), мягко отталкиваясь от магнитного поля Земли. Вдоль всего корпуса тянутся золотистые поручни, за которые держались астронавты во время пяти исторических ремонтов в космосе.",
+        "Hubble has ZERO rocket thrusters — exhaust plumes would coat its pristine mirrors! Four electric reaction wheels slew the 11-ton observatory via Newton's Third Law, while four long copper magnetic torquer bars gently push against Earth's magnetic field to dump accumulated spin.",
+        "bus_structure", "NASA — Hubble Pointing Control", "https://science.nasa.gov/mission/hubble/observatory/design/pointing-control/"
       )
     ],
 
     // -------------------------------------------------------------------------
-    // 15. NASA LUNAR RECONNAISSANCE ORBITER (LRO) — 10 PARTS (ALL 7 REAL INSTRUMENTS!)
+    // 15. NASA LUNAR RECONNAISSANCE ORBITER (LRO) — 10 PARTS (ALL 7 INSTRUMENTS!)
     // -------------------------------------------------------------------------
     lunar_orbiter: [
       P(1, "optics",
-        "Камеры LROC (2 телескопа NAC + широкоугольная WAC)", "LROC Cameras (2× Narrow-Angle NAC + Wide WAC)",
-        "Фотокамеры 50 см", "50 cm Lunar Cameras",
-        "Два узкоугольных телескопа Ричи–Кретьена NAC (Ø 19.5 см, фокус 700 мм) в углепластиковых тубусах + 7-цветная камера WAC",
-        "Twin 19.5 cm Ritchey–Chrétien NAC telescopes (700 mm focal length) in CFRP barrels + 7-band WAC",
-        [["Разрешение NAC", "до 0.5 м/пикс с высоты 50 км!"], ["Знаменитые кадры", "Посадочные ступени и следы «Аполлонов»!"], ["Покрытие WAC", "99% Луны (100 м/пикс, 7 полос)"]],
-        [["NAC resolution", "0.5 m/px from 50 km altitude!"], ["Famous shots", "Apollo landers, rovers & boot tracks!"], ["WAC coverage", "99% of Moon (100 m/px, 7 bands)"]],
-        "Самые чёткие глаза человечества на орбите Луны. Пара длинных чёрных телескопов NAC с высоты 50 км снимает лунную поверхность с разрешением 50 сантиметров — достаточно, чтобы отчётливо видеть посадочные ступени «Аполлонов», луноходы, «Луноход-1/2» и даже следы астронавтов!",
-        "Humanity's sharpest eyes at the Moon. From 50 km altitude, LROC's twin narrow-angle telescopes resolve 50 cm details — sharp enough to image every Apollo lander, Soviet Lunokhod rovers, and individual astronaut boot tracks!",
-        "optical_telescope", "ASU LROC Official Specs", "https://www.lroc.asu.edu/about"
+        "Фотокамеры LROC (2 телескопа NAC + обзорная WAC)", "LROC Cameras (2× Narrow-Angle NAC + Wide WAC)",
+        "Фото Луны 50 см", "50 cm Lunar Cameras",
+        "Два длинных узкоугольных телескопа Ричи–Кретьена в чёрных углепластиковых тубусах (диаметр 19,5 см) и компактная 7-цветная широкоугольная камера между ними.",
+        "Twin narrow-angle 19.5 cm Ritchey–Chrétien telescopes in black CFRP tubes plus a compact 7-band wide-angle camera between them.",
+        [["Чёткость снимков", "до 50 см/пиксель с высоты 50 км!"], ["Что удалось снять", "Посадочные ступени «Аполлонов» и «Луноходы»!"]],
+        [["Sharpness", "0.5 m/px from 50 km altitude!"], ["Famous captures", "Apollo landers, rovers & boot tracks!"]],
+        "Самые зоркие «глаза» на лунной орбите! Два длинных чёрных телескопа NAC снимают Луну с разрешением полметра на пиксель — на их фотографиях отчётливо видны советские «Луноходы», посадочные ступени всех шести «Аполлонов», брошенные лунные роверы и даже цепочки следов астронавтов в лунной пыли!",
+        "Humanity's sharpest eyes at the Moon. From 50 km altitude, LROC's twin narrow-angle telescopes resolve 50 cm details — clearly photographing the Soviet Lunokhods, every Apollo lander, lunar rovers, and individual astronaut footprints!",
+        "optical_telescope", "ASU — LROC Official Portal", "https://www.lroc.asu.edu/about"
       ),
       P(2, "optics",
-        "Лазерный альтиметр LOLA (5 лучей)", "LOLA 5-Beam Laser Altimeter",
-        "Лазерный 3D-высотомер", "5-Beam Laser Lidar",
-        "Твердотельный Nd:YAG лазер (1064 нм, 28 Гц) с дифракционным делителем на 5 лучей и 5-канальным оптическим телескопом",
-        "28 Hz 1064 nm Nd:YAG laser split into 5 beams + 14 cm receiver telescope with 5 fiber detectors",
-        [["Точность высоты", "10 см по вертикали!"], ["Измерений", "> 7 миллиардов лазерных точек"], ["Результат", "Точнейшая 3D-карта Луны в истории"]],
-        [["Vertical accuracy", "10 cm elevation precision!"], ["Measurements", "> 7 billion laser altimetry points"], ["Result", "Highest-accuracy 3D Moon map ever"]],
-        "Лазерный 3D-сканер Луны. Посылая 28 импульсов в секунду, каждый из которых расщепляется на 5 лучей, LOLA измеряет время возвращения света с пикосекундной точностью, построив 3D-топографию Луны детальнее многих районов Земли и выявив кратеры вечной тени на Южном полюсе.",
-        "A 3D laser topographic scanner of the Moon. Firing 28 five-beam pulses per second, LOLA times each light return to 10 cm vertical accuracy, creating a global lunar elevation model and mapping permanently shadowed South Pole craters.",
-        "laser_isl", "NASA GSFC LOLA", "https://lola.gsfc.nasa.gov/"
+        "Лазерный 3D-высотомер LOLA (5 лучей)", "LOLA 5-Beam Laser Altimeter",
+        "Лазерная 3D-карта", "5-Beam Laser Lidar",
+        "Импульсный инфракрасный лазер (1064 нм, 28 выстрелов/с), расщепляемый на 5 тонких лучей, и оптический телескоп-приёмник с бирюзовой линзой.",
+        "28 Hz 1064 nm Nd:YAG laser split into 5 beams paired with a 5-fiber optical receiver telescope.",
+        [["Точность высоты", "10 сантиметров по вертикали!"], ["Собрано точек", "более 7 миллиардов лазерных замеров"]],
+        [["Height accuracy", "10 centimeters vertically!"], ["Data collected", "> 7 billion laser elevation points"]],
+        "Лазерный 3D-сканер рельефа Луны. Посылая вниз 28 пучков по 5 лучей каждую секунду и замеряя время возврата отражённого света, LOLA построила самую точную карту высот другого небесного тела в истории — именно её используют инженеры для выбора ровных посадочных площадок у Южного полюса.",
+        "A 3D laser topographic scanner firing 28 five-beam pulses every second. Timing each return to 10 cm vertical accuracy, LOLA mapped over 7 billion lunar points to pinpoint safe landing zones near the South Pole.",
+        "laser_isl", "NASA — LOLA Laser Altimeter", "https://lunar.gsfc.nasa.gov/lola.html"
       ),
       P(3, "optics",
-        "Радар синтезированной апертуры Mini-RF (SAR S/X)", "Mini-RF Synthetic Aperture Radar (S/X-Band)",
-        "Ледовый радар SAR", "Polar Ice Radar",
-        "Плоская прямоугольная волноводная антенная решётка двойного диапазона (S 2.38 ГГц и X 7.14 ГГц) на боковой грани",
-        "Flush side-mounted dual-band (S 2.38 GHz & X 7.14 GHz) rectangular SAR antenna panel",
-        [["Разрешение SAR", "до 15 м (в тёмных кратерах!)"], ["Метод поиска льда", "Коэффициент круговой поляризации (CPR)"], ["Бистатический режим", "Совместно с радиотелескопом Arecibo/Goldstone"]],
-        [["SAR resolution", "up to 15 m inside shadowed craters"], ["Ice signature", "Circular Polarization Ratio (CPR)"], ["Bistatic mode", "Paired with Goldstone Earth radar"]],
-        "В полярных кратерах Луны Солнце не заглядывало миллиарды лет, поэтому оптические камеры видят там лишь чёрную пустоту. Радар Mini-RF подсвечивает дно этих кратеров радиоволнами и анализирует их поляризацию, выявляя скрытые залежи водяного льда и структуру грунта.",
-        "Sunless lunar polar craters are invisible to regular cameras. Mini-RF illuminates their pitch-black floors with S- and X-band radar, analyzing circular polarization reflections to hunt for buried water-ice deposits and map crater-floor roughness.",
-        "sar_radar", "JHUAPL / NASA Mini-RF", "https://lunar.gsfc.nasa.gov/minirf.html"
+        "Боковой радар поиска льда Mini-RF (SAR)", "Mini-RF Synthetic Aperture Radar (S/X-Band)",
+        "Радар тёмных кратеров", "Polar Ice Radar",
+        "Плоская прямоугольная волноводная антенна радара двойного диапазона (S и X), закреплённая на титановых кронштейнах на теневом борту спутника.",
+        "Flush rectangular dual-band (S & X) SAR radar antenna panel bolted via titanium brackets on the anti-Sun flank.",
+        [["Чёткость радара", "до 15 метров в полной темноте!"], ["Зачем нужен", "Заглядывает на дно кратеров вечной тени"]],
+        [["Radar sharpness", "up to 15 m inside dark craters!"], ["Role", "Probes permanently shadowed craters for ice"]],
+        "На дно глубоких полярных кратеров Луны лучи Солнца не заглядывали миллиарды лет — обычные фотокамеры видят там лишь чёрное пятно. Плоский боковой радар Mini-RF подсвечивает эти бездны радиоволнами: водяной лёд отражает поляризованный радиосигнал иначе, чем сухие камни, выдавая скрытые залежи воды.",
+        "Sunlight hasn't touched deep lunar polar crater floors for billions of years. Mini-RF illuminates them with S- and X-band radar, analyzing circular polarization echoes to distinguish buried water ice from dry rock.",
+        "sar_radar", "NASA — Mini-RF Radar", "https://lunar.gsfc.nasa.gov/minirf.html"
       ),
       P(4, "science",
-        "Инфракрасный радиометр Diviner (9 каналов)", "Diviner Lunar Radiometer (9 Channels)",
+        "Инфракрасный тепловизор Луны Diviner (9 каналов)", "Diviner 9-Channel Thermal Radiometer",
         "Тепловизор Луны", "Thermal Radiometer",
-        "Сдвоенный поворотный ИК-телескоп в золотой термообшивке с 9 спектральными каналами (0.3 – 400 мкм)",
-        "Twin-barrel gimbaled IR telescope in gold MLI spanning 9 channels (0.3 to 400 µm)",
-        [["Рекорд холода", "26 К (−247 °C) в кратере Эрмит!"], ["Дневной пик", "до +120 °C на лунном экваторе"], ["Функция", "Карта температур, камней и минералов"]],
-        [["Coldest record", "26 K (−247 °C) in Hermite crater!"], ["Daytime peak", "up to +120 °C at lunar equator"], ["Maps", "Temperature, rockiness & silicates"]],
-        "Главный термометр Луны. Именно Diviner обнаружил на дне полярных кратеров Луны самые холодные места во всей Солнечной системе (−247 °C — холоднее поверхности Плутона!), где водяной лёд может сохраняться миллиарды лет, а также составил карту каменистости для безопасной посадки будущих миссий.",
-        "The Moon's thermal cartographer. Diviner discovered the coldest measured temperatures anywhere in the Solar System inside permanently shadowed lunar craters (−247 °C — colder than Pluto!), showing where water ice stays stable for billions of years.",
-        "optical_telescope", "UCLA / NASA Diviner", "https://www.diviner.ucla.edu/"
+        "Сдвоенный поворотный инфракрасный телескоп в золотистой фольге (9 каналов от 0,3 до 400 мкм).",
+        "Twin-barrel gimbaled infrared telescope wrapped in gold MLI spanning 9 bands (0.3–400 µm).",
+        [["Рекорд холода", "−247 °C в полярном кратере (холоднее Плутона!)"], ["Дневная жара", "+120 °C на лунном экваторе"]],
+        [["Coldest record", "−247 °C in polar craters (colder than Pluto!)"], ["Daytime peak", "+120 °C at the lunar equator"]],
+        "Главный термометр Луны. Именно Diviner обнаружил на дне лунных полярных кратеров самые холодные измеренные точки во всей Солнечной системе (−247 °C — холоднее поверхности далёкого Плутона!), доказав, что водяной лёд может сохраняться там в «вечной морозилке» миллиарды лет.",
+        "The Moon's thermal cartographer. Diviner recorded the coldest temperatures ever measured in the Solar System (−247 °C — colder than Pluto!) inside shadowed polar craters, proving water ice stays frozen there for billions of years.",
+        "optical_telescope", "UCLA — Diviner Radiometer", "https://www.diviner.ucla.edu/"
       ),
       P(5, "science",
         "Российский нейтронный детектор LEND (ИКИ РАН)", "LEND Neutron Detector (IKI RAS, Russia)",
         "Поиск воды (ИКИ РАН)", "Water-Ice Detector",
-        "Коллимированный детектор эпитепловых нейтронов с гелиевыми счётчиками ³He и защитным коллиматором из полиэтилена и бора-10",
-        "Collimated epithermal neutron spectrometer using ³He proportional counters inside a borated-polyethylene collimator",
-        [["Разработчик", "ИКИ РАН (Москва, рук. И. Митрофанов)"], ["Пространств. разр.", "~10 км (благодаря коллиматору!)"], ["Открытие", "Водород/лёд в кратерах Кабеус и др."]],
-        [["Developer", "IKI RAS (Moscow, PI I. Mitrofanov)"], ["Spatial res.", "~10 km (narrow collimator!)"], ["Discovery", "Subsurface hydrogen/ice at Cabeus"]],
-        "Гордость российской космической науки на борту флагманского зонда NASA! Космические лучи выбивают из лунного грунта нейтроны, но атомы водорода (вода H₂O!) резко замедляют их. Уникальный коллиматор ИКИ РАН сузил поле зрения прибора, позволив точно нанести на карту подземные залежи водорода на глубине до 1 метра.",
-        "A landmark Russian scientific instrument flying aboard NASA's flagship lunar orbiter. Cosmic rays knock neutrons out of lunar regolith, while hydrogen atoms (water ice!) strongly absorb them. IKI RAS's unique collimator narrowed the field of view to pinpoint subsurface water down to 1 m depth.",
-        "particle_physics", "ИКИ РАН / NASA LEND", "https://lunar.gsfc.nasa.gov/lend.html"
+        "Цилиндрический детектор нейтронов с гелиевыми счётчиками ³He внутри защитного коллиматора из полиэтилена и изотопа бора-10.",
+        "Collimated epithermal neutron spectrometer using ³He counters inside a borated-polyethylene collimator.",
+        [["Создатель", "Институт космических исследований РАН (Москва)"], ["Глубина «взгляда»", "Видит скрытую воду на глубине до 1 метра!"]],
+        [["Developer", "IKI RAS (Moscow, PI Igor Mitrofanov)"], ["Depth reach", "Detects subsurface ice down to 1 m depth!"]],
+        "Гордость российской космической науки на борту главного лунного зонда NASA! Космические лучи выбивают из лунного грунта нейтроны, но атомы водорода (главный признак воды H₂O!) резко их поглощают. Уникальный российский коллиматор сузил поле зрения прибора, позволив точно составить карту подземных запасов льда для будущих лунных баз.",
+        "A landmark Russian scientific instrument flying aboard NASA's flagship lunar orbiter. Cosmic rays knock neutrons out of lunar soil while hydrogen atoms (water ice!) absorb them. IKI RAS's unique collimator narrowed the view to map buried water down to 1 meter deep.",
+        "particle_physics", "NASA — LEND (IKI RAS)", "https://lunar.gsfc.nasa.gov/lend.html"
       ),
       P(6, "science",
         "Ультрафиолетовый спектрограф LAMP", "LAMP Far-UV Spectrograph",
         "УФ-поиск инея", "Far-UV Frost Mapper",
-        "Компактный телескоп дальнего ультрафиолета (57–196 нм) с защитной дверцей и детектором линии Лайман-альфа (121.6 нм)",
-        "Compact far-UV spectrograph (57–196 nm) imaging surface frost illuminated purely by starlight & Lyman-alpha glow",
-        [["Источник света", "Свет звёзд и межпланетного водорода!"], ["Задача", "Поиск поверхностного водяного инея"], ["Диапазон", "57 – 196 нм (дальний УФ)"]],
-        [["Light source", "Ambient starlight & interplanetary UV!"], ["Goal", "Surface water-frost detection"], ["Band", "57–196 nm (Far-UV)"]],
-        "Гениальная идея: даже в вечно тёмных полярных кратерах Луны есть слабейшее свечение — ультрафиолетовый свет далёких звёзд и линии водорода Лайман-альфа. Водяной иней отражает этот УФ иначе, чем сухая лунная пыль, позволяя LAMP «видеть» тончайшую корку льда в полной темноте.",
-        "An ingenious trick: even pitch-black polar craters receive faint far-UV starlight and interplanetary hydrogen Lyman-alpha glow. Because water frost reflects UV differently from dry regolith, LAMP spots thin ice films in permanent shadow.",
-        "optical_telescope", "SwRI / NASA LAMP", "https://lunar.gsfc.nasa.gov/lamp.html"
+        "Компактный телескоп дальнего ультрафиолета (57–196 нм) в алюминиевом корпусе на нижней приборной палубе.",
+        "Compact far-UV spectrograph (57–196 nm) imaging frost illuminated purely by ambient starlight.",
+        [["Источник «подсветки»", "Свет далёких звёзд и космического водорода!"], ["Задача", "Находит тончайшую корку инея в темноте"]],
+        [["Light source", "Faint starlight & interplanetary UV glow!"], ["Goal", "Spots thin surface water frost in shadow"]],
+        "Удивительно изящный прибор: даже внутри абсолютно тёмных кратеров Луны есть слабейшее ультрафиолетовое свечение далёких звёзд. Водяной иней отражает этот ультрафиолет иначе, чем сухая лунная пыль, позволяя LAMP разглядеть иней буквально «при свете звёзд».",
+        "An ingenious technique: even pitch-black polar craters catch faint far-UV starlight. Because water frost reflects UV differently from dry dust, LAMP detects surface frost literally by starlight alone.",
+        "optical_telescope", "NASA — LAMP Spectrograph", "https://lunar.gsfc.nasa.gov/lamp.html"
       ),
       P(7, "science",
-        "Телескоп космических лучей CRaTER", "CRaTER Cosmic Ray Radiation Telescope",
+        "Телескоп космической радиации CRaTER", "CRaTER Cosmic Ray Radiation Telescope",
         "Радиация для людей", "Crew Radiation",
-        "Три пары кремниевых детекторов, переслоенные дисками из тканеэквивалентного пластика (TEP — имитация тела человека!)",
-        "Three pairs of silicon detectors interleaved with Tissue-Equivalent Plastic (TEP) simulating human muscle!",
-        [["Имитация ткани", "Пластик TEP (аналог плоти человека)"], ["Задача", "Оценка дозы радиации для экипажей Artemis"], ["Двусторонний", "Сверху космос, снизу — альбедо Луны"]],
-        [["Tissue proxy", "TEP plastic simulating human flesh"], ["Mission", "Crew radiation safety for Artemis"], ["Dual view", "Deep-space rays + lunar albedo"]],
-        "Прибор, буквально измеряющий, что почувствуют клетки человеческого тела на Луне. Внутри цилиндра между кремниевыми счётчиками вставлены диски из пластика TEP, по химическому составу имитирующего ткани человека: так NASA измеряет опасность галактических космических лучей и солнечных вспышек.",
-        "Literally measures what human tissue experiences at the Moon. Between silicon radiation detectors sit slabs of Tissue-Equivalent Plastic matching human muscle chemistry, quantifying cosmic-ray and solar-storm hazards for Artemis astronauts.",
-        "particle_physics", "UNH / NASA CRaTER", "https://crater.sr.unh.edu/"
+        "Кремниевые детекторы, переслоенные дисками из тканеэквивалентного пластика (TEP) — материала, имитирующего ткани человеческого тела!",
+        "Silicon radiation detectors interleaved with Tissue-Equivalent Plastic (TEP) mimicking human muscle!",
+        [["Имитация тела", "Пластик TEP (аналог мышц человека)"], ["Для кого", "Безопасность будущих лунных экипажей"]],
+        [["Tissue proxy", "TEP plastic simulating human flesh"], ["Purpose", "Radiation safety for lunar astronauts"]],
+        "Прибор на верхней палубе, который буквально «подставляет» вместо человека искусственную ткань. Между кремниевыми счётчиками вставлены диски пластика, по химическому составу повторяющего человеческие мышцы — так медики точно измеряют опасность космической радиации на орбите Луны.",
+        "Literally measures what human tissue endures at the Moon: slabs of Tissue-Equivalent Plastic mimicking human flesh sit between silicon counters, quantifying cosmic-ray radiation doses for future lunar crews.",
+        "particle_physics", "NASA — CRaTER Instrument", "https://lunar.gsfc.nasa.gov/crater.html"
       ),
       P(8, "comms",
-        "Параболическая антенна HGA на двухосевой штанге", "High-Gain Parabolic Dish (HGA) on 2-Axis Boom",
+        "Параболическая антенна HGA на подвижной штанге", "High-Gain Parabolic Dish (HGA) on 2-Axis Boom",
         "Связь с Землёй", "Earth Comms Dish",
-        "Белый композитный параболический рефлектор Ø 0.76 м на титановой выдвижной штанге с двухосевым приводом, Ka + S диапазон",
-        "0.76 m white composite parabolic dish on articulated 2-axis titanium boom, Ka-band + S-band feed",
-        [["Скорость сброса", "до 100 Мбит/с (Ka-диапазон 25.6 ГГц)"], ["Дальность", "384 400 км до станций Земли"], ["Объём архива", "> 1.5 петабайта данных с Луны!"]],
-        [["Downlink speed", "up to 100 Mbps (25.6 GHz Ka-band)"], ["Distance", "384,400 km to Earth antennas"], ["Total archive", "> 1.5 petabytes from the Moon!"]],
-        "Рекордная магистраль дальнего космоса: высокоскоростная Ka-тарелка на подвижной штанге непрерывно отслеживает Землю (пока корпус LRO жёстко смотрит вниз на Луну), передав на Землю уже более полутора петабайтов данных — больше, чем все остальные межпланетные миссии вместе взятые!",
-        "A deep-space broadband champion: tracking Earth on its 2-axis boom while LRO stays locked nadir onto the Moon, this 100 Mbps Ka-band dish has returned over 1.5 petabytes of lunar data — more than all other planetary missions combined!",
-        "parabolic_dish", "NASA GSFC LRO Comms", "https://lunar.gsfc.nasa.gov/"
+        "Белый композитный параболический рефлектор диаметром 76 см на двухосевой титановой штанге (Ka и S диапазоны).",
+        "76 cm white composite parabolic dish on an articulated 2-axis titanium boom (Ka & S bands).",
+        [["Скорость с Луны", "до 100 Мбит/с с дистанции 384 400 км!"], ["Передано данных", "более 1,5 петабайта (мировой рекорд!)"]],
+        [["Lunar downlink", "up to 100 Mbps across 384,400 km!"], ["Total archive", "> 1.5 petabytes (planetary record!)"]],
+        "Рекордсмен связи дальнего космоса. Пока сам LRO жёстко смотрит вниз на лунные кратеры, эта белая тарелка на поворотной штанге непрерывно следит за Землёй — она передала уже больше полутора петабайт данных (больше, чем все остальные межпланетные миссии вместе взятые!).",
+        "A deep-space broadband champion: tracking Earth on its 2-axis boom while LRO stares down at the Moon, this 100 Mbps Ka-band dish has returned over 1.5 petabytes — more than every other planetary mission combined!",
+        "parabolic_dish", "NASA — LRO Mission Home", "https://lunar.gsfc.nasa.gov/"
       ),
       P(9, "power",
-        "Одностороннее 3-секционное крыло СБ (GaAs)", "Asymmetric Single 3-Panel GaAs Solar Wing",
-        "Асимметричное крыло", "Single Solar Wing",
-        "Три жёсткие углепластиковые панели с трёхкаскадными ячейками GaAs на двухосевом приводе слежения за Солнцем",
-        "Three rigid CFRP panels with triple-junction GaAs cells on a 2-axis solar-tracking gimbal",
-        [["Площадь крыла", "10.7 м² (мощность 1 850 Вт)"], ["Почему одно крыло?", "Вторая сторона освобождена для Mini-RF и холодных радиаторов!"], ["Накопитель", "Li-Ion батарея 80 А·ч"]],
-        [["Wing area", "10.7 m² (1,850 W output)"], ["Why one wing?", "Leaves anti-Sun flank free for Mini-RF & cryo radiators!"], ["Battery", "80 Ah Li-Ion pack"]],
-        "Характерная «однорукая» компоновка LRO! Инженеры NASA намеренно перенесли всю солнечную генерацию на одну сторону (+Z), чтобы противоположный теневой борт всегда смотрел в холодный космос — там разместились радар Mini-RF и пассивные радиаторы ИК-приборов.",
-        "LRO's unmistakable asymmetric silhouette! Consolidating all 10.7 m² of solar cells onto one wing keeps the opposite anti-Sun flank permanently unobstructed for the Mini-RF radar panel and deep-space thermal radiators.",
-        "solar_wing", "NASA LRO Spacecraft Spec", "https://lunar.gsfc.nasa.gov/spacecraft.html"
+        "Одностороннее 3-секционное солнечное крыло (GaAs)", "Asymmetric Single 3-Panel GaAs Solar Wing",
+        "Одностороннее крыло СБ", "Single Solar Wing",
+        "Три жёсткие углепластиковые панели с трёхкаскадными фотоэлементами арсенида галлия (GaAs), соединённые золотистыми шарнирами на двухосевом приводе.",
+        "Three rigid CFRP panels with triple-junction GaAs cells joined by gold hinge knuckles on a 2-axis solar drive.",
+        [["Площадь / Мощность", "10,7 м² · 1 850 Вт"], ["Почему крыло одно?", "Второй борт освобождён для радара Mini-RF!"]],
+        [["Area / Power", "10.7 m² · 1,850 W"], ["Why only one wing?", "Keeps opposite side clear for Mini-RF radar!"]],
+        "Характерная «однорукая» внешность зонда LRO! Инженеры специально перенесли все солнечные панели на один борт, чтобы противоположный теневой борт всегда смотрел в холодный космос — там свободно разместились радар Mini-RF и радиаторы охлаждения.",
+        "LRO's unmistakable asymmetric layout: putting all 10.7 m² of solar cells on one side keeps the opposite anti-Sun flank wide open for the Mini-RF radar panel and deep-space coolers.",
+        "solar_wing", "NASA — LRO Spacecraft", "https://lunar.gsfc.nasa.gov/spacecraft.html"
       ),
       P(10, "structure",
-        "Призматический корпус в ЭВТИ, радиатор и ДУ коррекции", "Prismatic MLI Bus, Radiator & Orbit-Insertion Engine",
-        "Корпус и ДУ Луны", "Lunar Bus & Engine",
-        "Алюминиевый сотовый корпус в золотой каптоновой ЭВТИ, верхний жалюзийный радиатор, гидразиновая ДУ (4 × 89 Н + 8 × 22 Н)",
-        "Aluminum honeycomb bus in gold Kapton MLI, zenith thermal radiator, monopropellant hydrazine propulsion (4 × 89 N + 8 × 22 N)",
-        [["Стартовая масса", "1 916 кг (898 кг топлива на торможение!)"], ["Запуск", "18 июня 2009 (работает > 17 лет!)"], ["Орбита", "Эллиптическая полярная ~50 × 150 км"]],
-        [["Launch mass", "1,916 kg (898 kg propellant!)"], ["Launched", "June 18, 2009 (17+ years active!)"], ["Orbit", "Elliptical polar ~50 × 150 km"]],
-        "Прочный модульный корпус, спроектированный NASA Goddard на 1 год работы, но безупречно исследующий Луну уже более 17 лет! Почти половину его стартовой массы заняло топливо для торможения у Луны и перехода на сверхнизкую 50-километровую картографическую орбиту.",
-        "Built in-house by NASA Goddard for a 1-year primary mission yet still exploring the Moon 17+ years later! Nearly half its launch mass was hydrazine propellant needed to brake into a tight 50 km mapping orbit.",
-        "chemical_engine", "NASA LRO Overview", "https://lunar.gsfc.nasa.gov/spacecraft.html"
+        "Корпус в золотой ЭВТИ, радиатор и двигатель торможения", "Gold-MLI Bus, Radiator & Orbit-Insertion Engine",
+        "Корпус и двигатель", "Lunar Bus & Engine",
+        "Восьмигранный алюминиевый сотовый корпус в золотистой каптоновой термоизоляции (ЭВТИ), верхний белый радиатор, кормовой гидразиновый двигатель торможения, 4 блока микродвигателей (RCS) и белый маячок на мачте.",
+        "Octagonal aluminum honeycomb bus in gold Kapton MLI, top radiator deck, aft hydrazine brake engine, 4 corner RCS pods, and zenith beacon.",
+        [["Стартовая масса", "1 916 кг (почти половина — топливо!)"], ["Рекорд долголетия", "Запущен на 1 год — работает уже >17 лет!"]],
+        [["Launch mass", "1,916 kg (nearly half was fuel!)"], ["Longevity", "Built for 1 year — still active 17+ years later!"]],
+        "Удивительно живучий корпус, собранный в Центре NASA Годдарда на один год основной работы, но безупречно исследующий Луну уже более 17 лет! Почти тонну его стартовой массы заняло топливо для торможения у Луны и перехода на сверхнизкую 50-километровую картографическую орбиту.",
+        "Built by NASA Goddard for a 1-year primary mission yet still mapping the Moon 17+ years later! Nearly half its launch mass was hydrazine needed to brake into a tight 50 km polar mapping orbit.",
+        "chemical_engine", "NASA — LRO Spacecraft", "https://lunar.gsfc.nasa.gov/spacecraft.html"
       )
     ],
 
@@ -1793,92 +1816,92 @@
     // -------------------------------------------------------------------------
     queqiao_relay: [
       P(1, "comms",
-        "4.2-м золотая зонтичная сетчатая парабола (X-band + VLBI)", "4.2 m Golden Molybdenum-Mesh Umbrella Dish",
-        "4.2-м зонтик-антенна", "4.2 m Mesh Dish",
-        "Золочёная молибденовая микросетка (толщина нити тоньше волоса!), 12 раскладных углепластиковых спиц, трёхопорный облучатель X/S",
-        "Gold-plated molybdenum wire mesh (finer than human hair!), 12 deployable CFRP umbrella ribs, tripod X/S feed",
-        [["Диаметр в космосе", "4.2 м (слож. как зонтик при запуске!)"], ["Частоты", "X-диапазон (к Луне) + S-band + VLBI"], ["Миссии", "«Чанъэ-4», «Чанъэ-6», «Чанъэ-7/8»"]],
-        [["Deployed diameter", "4.2 m (furls like an umbrella!)"], ["Frequencies", "X-band lunar relay + S-band + VLBI"], ["Missions served", "Chang'e-4, 6, 7 & 8"]],
-        "Культовый «золотой зонтик» лунной программы Китая. Луна всегда повёрнута к Земле одной стороной, поэтому аппараты на обратной стороне полностью отрезаны от прямой связи. Этот невесомый 4.2-метровый сетчатый рефлектор (самый крупный в истории глубокого космоса!) принимает слабые сигналы с обратной стороны Луны и Южного полюса.",
-        "The iconic golden umbrella of China's lunar program. Because the Moon's Far Side never faces Earth, landers like Chang'e-6 rely on this ultra-lightweight 4.2-meter gold-molybdenum mesh reflector — the largest ever deployed in deep space — to relay every command and video frame.",
-        "parabolic_dish", "CNSA / CAST Queqiao-2", "https://www.cnsa.gov.cn/"
+        "4,2-метровая золотая зонтичная антенна (X-band + VLBI)", "4.2 m Golden Molybdenum-Mesh Umbrella Dish",
+        "4,2-м золотой зонтик", "4.2 m Mesh Dish",
+        "Невесомая сетка из позолоченной молибденовой проволоки тоньше человеческого волоса, натянутая на 12 раскладных углепластиковых спиц, и медный облучатель на треноге.",
+        "Gold-plated molybdenum wire mesh finer than human hair stretched across 12 deployable CFRP umbrella ribs with a central tripod copper feed.",
+        [["Диаметр в космосе", "4,2 метра (рекорд дальнего космоса!)"], ["Как складывается?", "Как обычный зонтик под обтекателем"], ["Для кого", "«Чанъэ-4», «Чанъэ-6» и будущие базы"]],
+        [["Deployed width", "4.2 meters (deep-space record!)"], ["Stowage", "Furls like an umbrella inside fairing"], ["Serves", "Chang'e-4, Chang'e-6 & South Pole missions"]],
+        "Культовый «золотой зонтик» лунной программы Китая («Сорочий мост — 2»). Луна всегда повёрнута к Земле одной стороной, поэтому луноходы на её обратной стороне полностью отрезаны от прямой радиосвязи. Эта гигантская 4,2-метровая сетчатая тарелка (самая крупная за всю историю полётов к другим мирам!) ловит слабые сигналы с обратной стороны Луны и Южного полюса.",
+        "The iconic golden umbrella of China's lunar program ('Magpie Bridge 2'). Because the Moon's Far Side never faces Earth, landers like Chang'e-6 rely on this ultra-lightweight 4.2-meter gold-molybdenum mesh reflector — the largest ever deployed in deep space — for every command and video stream.",
+        "parabolic_dish", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       ),
       P(2, "comms",
-        "0.6-м парабола Ka-диапазона (100 Мбит/с на Землю)", "0.6 m Articulated Ka-Band Earth Dish (100 Mbps)",
+        "Поворотная 0,6-метровая тарелка Ka-связи с Землёй", "0.6 m Gimbaled Ka-Band Earth Dish (100 Mbps)",
         "Канал на Землю", "Earth Ka Downlink",
-        "Композитный параболический отражатель Ø 0.6 м на двухосевом кардановом приводе, тракт Ka/S-диапазона",
-        "0.6 m composite parabolic dish on 2-axis motorized gimbal, Ka/S-band transceivers",
-        [["Скорость к Земле", "до 100 Мбит/с (Ka-диапазон)"], ["Дальность", "до 400 000 км до антенн КНР"], ["Обеспечила", "Забор грунта «Чанъэ-6» (июнь 2024)"]],
-        [["Earth downlink", "up to 100 Mbps (Ka-band)"], ["Distance", "up to 400,000 km to Earth"], ["Supported", "Chang'e-6 Far Side sample return"]],
-        "Пока 4.2-метровый зонтик направлен вниз на обратную сторону Луны, эта компактная поворотная Ka-тарелка на боковой грани непрерывно смотрит на Землю, обеспечивая скоростной канал до 100 Мбит/с для прямой трансляции бурения и взлёта «Чанъэ-6».",
-        "While the 4.2 m golden umbrella stares down at the lunar Far Side, this 0.6 m gimbaled Ka-band dish tracks Earth continuously at up to 100 Mbps — streaming live telemetry from Chang'e-6's historic Far Side sample collection.",
-        "parabolic_dish", "CNSA Queqiao-2 Technical Report", "https://www.cnsa.gov.cn/"
+        "Белое композитное параболическое зеркало диаметром 60 см на боковом двухосевом поворотном подвесе.",
+        "60 cm white composite parabolic reflector mounted on a 2-axis side gimbal.",
+        [["Скорость на Землю", "до 100 Мбит/с с дистанции 400 000 км"], ["Историческая роль", "Трансляция забора грунта «Чанъэ-6» (2024)"]],
+        [["Earth downlink", "up to 100 Mbps across 400,000 km"], ["Milestone", "Relayed Chang'e-6 Far Side sample return"]],
+        "Пока большой золотой зонтик сверху смотрит на обратную сторону Луны, эта компактная белая тарелка сбоку непрерывно следит за Землёй — именно через неё в июне 2024 года на Землю передавались видео и команды первой в истории миссии по доставке грунта с обратной стороны Луны («Чанъэ-6»).",
+        "While the huge golden umbrella stares down at the lunar Far Side, this nimble 60 cm side dish tracks Earth at up to 100 Mbps — relaying live data from Chang'e-6's historic Far Side sample collection in June 2024.",
+        "parabolic_dish", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       ),
       P(3, "science",
-        "Экстремальная УФ-камера плазмосферы EUC", "Extreme Ultraviolet Camera (EUC)",
+        "Экстремальная УФ-камера плазмосферы Земли (EUC)", "Extreme Ultraviolet Camera (EUC)",
         "УФ-камера Земли", "Plasmasphere UV Cam",
-        "Оптическая система с многослойными зеркалами для линии ионизированного гелия He⁺ (30.4 нм), антибликовая бленда",
-        "Multilayer mirror optical system tuned to ionized helium He⁺ (30.4 nm) with stray-light baffle",
-        [["Длина волны", "30.4 нм (экстремальный УФ)"], ["Объект съёмки", "Плазмосфера Земли со стороны Луны!"], ["Научная цель", "Динамика магнитных бурь в глобальном масштабе"]],
-        [["Wavelength", "30.4 nm (Extreme UV)"], ["Target", "Earth's entire plasmasphere from Moon!"], ["Science goal", "Global geomagnetic storm dynamics"]],
-        "«Цюэцяо-2» — не только ретранслятор, но и научная обсерватория. С расстояния 384 000 км камера EUC снимает гигантский светящийся пузырь ионизированного гелия вокруг Земли (плазмосферу) целиком в одном кадре, отслеживая, как солнечный ветер сжимает магнитное поле нашей планеты.",
-        "More than a relay, Queqiao-2 is also a heliophysics observatory. From 384,000 km away, EUC photographs Earth's glowing ionized-helium plasmasphere in a single panoramic frame, watching solar storms sculpt our planet's magnetic shield.",
-        "optical_telescope", "NAOC / CNSA Queqiao-2 Payloads", "https://www.cnsa.gov.cn/"
+        "Оптическая камера с многослойными зеркалами, настроенными на линию свечения ионизированного гелия (30,4 нм) и чёрной блендой.",
+        "Multilayer-mirror camera tuned to ionized helium (30.4 nm EUV) with a stray-light baffle.",
+        [["Объект съёмки", "Магнитный «пузырь» вокруг всей Земли!"], ["Точка обзора", "С лунной орбиты Земля видна целиком"]],
+        [["Target", "Earth's entire glowing plasmasphere!"], ["Vantage point", "Full panoramic Earth view from the Moon"]],
+        "«Цюэцяо-2» — не только ретранслятор, но и научная обсерватория! С расстояния 384 000 км эта ультрафиолетовая камера фотографирует гигантское невидимое облако ионизированного гелия вокруг Земли (плазмосферу) целиком в одном кадре, наблюдая, как солнечные бури сжимают магнитный щит нашей планеты.",
+        "More than a relay, Queqiao-2 is a heliophysics observatory: from 384,000 km away, EUC photographs Earth's glowing ionized-helium plasmasphere in a single panoramic frame during solar storms.",
+        "optical_telescope", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       ),
       P(4, "science",
         "Анализатор нейтральных атомов ANAI", "Array Neutral Atom Imager (ANAI)",
         "Магнитохвост Земли", "Neutral Atom Imager",
-        "Коллимированный детектор энергетических нейтральных атомов (ENA, 4–200 кэВ) с электростатическим отсекателем ионов",
-        "Collimated Energetic Neutral Atom (ENA, 4–200 keV) imager with electrostatic charged-particle deflector",
-        [["Энергии частиц", "4 – 200 кэВ"], ["Объект", "Кольцевой ток и хвост магнитосферы Земли"], ["Почему Луна?", "Идеальная точка обзора снаружи магнитосферы"]],
-        [["Energy range", "4 – 200 keV neutral atoms"], ["Target", "Earth's ring current & magnetotail"], ["Vantage point", "Clear view from outside Earth's field"]],
-        "Регистрирует быстрые нейтральные атомы, вылетающие по прямой из зоны кольцевых токов и магнитного хвоста Земли во время геомагнитных бурь (на нейтральные атомы магнитное поле не действует, поэтому они долетают до орбиты Луны, сохраняя точную картину шторма).",
-        "Detects energetic neutral atoms escaping Earth's ring current and magnetotail during geomagnetic storms — because neutral atoms travel unaffected by magnetic fields, they form crisp distant images of invisible plasma storms.",
-        "particle_physics", "CNSA / CSSAR ANAI", "https://www.cnsa.gov.cn/"
+        "Коллимированный детектор быстрых нейтральных атомов (4–200 кэВ) в титановом корпусе на боковой стенке.",
+        "Collimated Energetic Neutral Atom (4–200 keV) detector housed in titanium on the side deck.",
+        [["Что ловит?", "Быстрые атомы, вылетающие из магнитных бурь"], ["Зачем у Луны?", "Свободный обзор снаружи магнитосферы Земли"]],
+        [["Detects", "Fast neutral atoms from geomagnetic storms"], ["Why at Moon?", "Clear vantage outside Earth's magnetosphere"]],
+        "Регистрирует быстрые электрически нейтральные атомы, вылетающие по прямой из зоны кольцевых токов Земли во время мощных магнитных бурь — на них не действует магнитное поле, поэтому они приносят к Луне чёткую «рентгеновскую» картину бури.",
+        "Detects energetic neutral atoms escaping Earth's ring current during solar storms — unaffected by magnetic fields, they carry crisp distant images of invisible space-weather storms straight to lunar orbit.",
+        "particle_physics", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       ),
       P(5, "science",
-        "Комплекс LOVEX / VLBI (водородный мазер и криоприёмник)", "LOVEX Space-VLBI Receiver & Hydrogen Maser",
-        "Космический радиотелескоп", "Space VLBI Radio",
-        "Криогенный малошумящий приёмник и сверхстабильный бортовой стандарт частоты, подключённый к 4.2-м параболе!",
-        "Cryogenic low-noise RF receiver & ultra-stable atomic frequency reference coupled to the 4.2 m dish!",
-        [["База интерферометра", "~384 000 км (Земля ↔ Луна!)"], ["Назначение", "Сверхвысокое угловое разрешение (РСДБ)"], ["Технология", "Отработка навигации в дальнем космосе"]],
-        [["Baseline length", "~384,000 km (Earth ↔ Moon!)"], ["Science", "Ultra-sharp VLBI radio interferometry"], ["Navigation", "Deep-space precision tracking tests"]],
-        "Потрясающий научный эксперимент! В паузах между сеансами связи с луноходами 4.2-метровая тарелка «Цюэцяо-2» объединяется с наземными радиотелескопами Земли в единый виртуальный радиотелескоп диаметром ~400 000 км (РСДБ / Space-VLBI) для изучения ядер далёких галактик и сверхточной лунной навигации!",
-        "An extraordinary science bonus: between lunar relay passes, Queqiao-2 links its 4.2 m dish with Earth radio telescopes via this VLBI receiver to form a ~400,000 km virtual radio telescope probing distant active galactic nuclei and testing deep-space astrometry!",
-        "particle_physics", "Shanghai Astronomical Observatory / CNSA", "https://www.cnsa.gov.cn/"
+        "Космический радиотелескоп LOVEX / VLBI", "LOVEX Space-VLBI Receiver & Hydrogen Maser",
+        "Радиотелескоп 400 тыс. км", "Space VLBI Radio",
+        "Криогенный сверхчувствительный радиоприёмник с белым радиатором и сверхточный атомный стандарт частоты, подключённый к 4,2-метровому зонтику!",
+        "Cryogenic low-noise RF receiver with white radiator and atomic frequency reference coupled to the 4.2 m dish!",
+        [["Виртуальная тарелка", "Диаметром ~400 000 км (Земля + Луна!)"], ["Научная цель", "Изучение далёких квазаров и лунная навигация"]],
+        [["Virtual dish size", "~400,000 km baseline (Earth + Moon!)"], ["Science goal", "Imaging distant quasars & deep-space nav"]],
+        "Фантастический научный бонус! В свободные часы между сеансами связи с луноходами 4,2-метровая тарелка «Цюэцяо-2» объединяется с радиотелескопами на Земле в единый гигантский интерферометр (РСДБ / VLBI) размером 400 000 километров — в 30 раз больше диаметра нашей планеты!",
+        "An extraordinary science bonus: between lunar relay passes, this cryogenic receiver links Queqiao-2's 4.2 m dish with Earth radio telescopes to form a ~400,000 km virtual radio telescope — 30× wider than Earth!",
+        "particle_physics", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       ),
       P(6, "comms",
-        "Антенны командного радиоканала S-band TT&C", "S-Band TT&C Command & Telemetry Antennas",
-        "Телеметрия S-band", "S-Band TT&C",
-        "Спиральная и всенаправленные антенны S-диапазона (2.0 / 2.2 ГГц) для гарантированной связи с ЦУП Пекина",
-        "Helical and omnidirectional S-band (2.0 / 2.2 GHz) command, ranging, and health telemetry antennas",
-        [["Функция", "Управление аппаратом и доплер-траектория"], ["Надёжность", "Работает при любом положении корпуса"], ["Диапазон", "S-band (глубокий космос)"]],
-        [["Function", "Commanding & Doppler orbit ranging"], ["Resilience", "Wide-beam safe-mode coverage"], ["Spectrum", "Deep-space S-band"]],
-        "Служебный командно-измерительный канал, принимающий команды коррекции орбиты от китайской сети дальней космической связи (CDSN) и передающий телеметрию здоровья всех систем аппарата.",
-        "Dedicated command-and-ranging link connecting Queqiao-2 with China's Deep Space Network (CDSN) for orbit maneuvers, health telemetry, and safe-mode recovery.",
-        "rf_navigation", "CNSA Queqiao-2", "https://www.cnsa.gov.cn/"
+        "Антенны служебного управления (S-диапазон)", "S-Band TT&C Command & Telemetry Antennas",
+        "Команды управления", "S-Band TT&C",
+        "Медная спиральная и всенаправленные антенны S-диапазона (2,0 / 2,2 ГГц) под корпусом.",
+        "Copper helical and omnidirectional S-band (2.0/2.2 GHz) command and ranging antennas.",
+        [["Роль", "Команды из Пекина и точный замер орбиты"]],
+        [["Role", "Commanding & Doppler orbit tracking"]],
+        "Надёжная командно-измерительная линия, связывающая аппарат с китайской сетью дальней космической связи (CDSN) для передачи манёвров и телеметрии состояния бортовых систем.",
+        "Dedicated command-and-ranging link connecting Queqiao-2 to China's Deep Space Network for maneuver uplinks and health monitoring.",
+        "rf_navigation", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       ),
       P(7, "power",
-        "2 трёхсекционных крыла СБ и платформа CAST2000", "Twin 3-Panel Solar Wings & CAST2000 Bus",
+        "Корпус CAST2000 и 2 трёхсекционных крыла СБ", "CAST2000 Gold-MLI Bus & Twin 3-Panel Solar Wings",
         "Корпус и батареи", "CAST2000 & Solar",
-        "Кубический корпус CAST2000 в золотистой каптоновой ЭВТИ с белыми радиаторами + 2 трёхсекционных крыла GaAs",
-        "CAST2000 cubic gold-MLI bus with white side radiators + twin 3-panel GaAs articulated solar wings",
-        [["Стартовая масса", "~1 200 кг"], ["Запуск", "20 марта 2024 (Чанчжэн-8)"], ["Срок работы", "Не менее 8 лет на орбите Луны"]],
-        [["Launch mass", "~1,200 kg"], ["Launched", "March 20, 2024 (Long March 8)"], ["Design life", "8+ years at the Moon"]],
-        "Компактная, высоконадёжная платформа Китайской академии космических технологий (CAST) с двумя симметричными крыльями СБ, обеспечивающая питание ретрансляторов и криоприёмников даже во время длительных затмений Луной.",
-        "High-reliability CAST spacecraft bus wrapped in gold Kapton MLI with twin symmetrical 3-panel GaAs wings keeping relay transponders and scientific payloads powered across lunar eclipses.",
-        "solar_wing", "CAST / CNSA", "https://www.cnsa.gov.cn/"
+        "Кубический корпус платформы CAST2000 в золотистой каптоновой термоизоляции (ЭВТИ), белые боковые радиаторы, два 3-секционных крыла на элементах GaAs с золотыми шарнирами и белый маячок.",
+        "Cubic CAST2000 bus in gold Kapton MLI, white side radiators, twin 3-panel GaAs solar wings with gold inter-panel hinges, and orientation beacon.",
+        [["Стартовая масса", "~1 200 кг (запуск 20 марта 2024)"], ["Срок работы", "Не менее 8 лет у Луны"]],
+        [["Launch mass", "~1,200 kg (launched March 20, 2024)"], ["Design life", "8+ years in lunar orbit"]],
+        "Проверенный кубический корпус Китайской академии космических технологий с двумя симметричными крыльями солнечных батарей, питающий мощные ретрансляторы и криоприёмник даже во время длительных лунных затмений.",
+        "Proven CAST spacecraft bus wrapped in gold Kapton MLI with twin symmetrical 3-panel GaAs wings powering relay transponders and science instruments across lunar eclipses.",
+        "solar_wing", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       ),
       P(8, "propulsion",
-        "ДУ коррекции 24-часовой «замороженной» лунной орбиты", "Frozen Lunar Orbit Propulsion & RCS Unit",
-        "Двигатель коррекции", "Lunar Orbit Engine",
-        "Жидкостный маршевый двигатель торможения/коррекции с титановым соплом + 4 блока микродвигателей ориентации RCS",
-        "Bi-propellant lunar orbit-insertion & maintenance thruster with titanium bell + 4 corner RCS quads",
-        [["Орбита", "300 × 16 940 км (период 24 часа!)"], ["Особенность", "«Замороженная» орбита (почти не требует топлива!)"], ["Связь с Южным полюсом", "> 16 часов из каждых 24 ч"]],
-        [["Orbit", "300 × 16,940 km (24-hour period!)"], ["Physics", "'Frozen' elliptical orbit (minimal fuel!)"], ["South Pole link", "> 16 hours out of every 24 h"]],
-        "Умнейшее баллистическое решение: гравитационное поле Луны крайне неоднородно (масконы), из-за чего обычные орбиты быстро разрушаются. Этот двигатель вывел «Цюэцяо-2» на специальную наклонную «замороженную» 24-часовую орбиту с апоселением над Южным полюсом — спутник «висит» над обратной стороной Луны почти без затрат топлива!",
-        "Clever orbital mechanics: lunar gravity is lumpy (mascons) and quickly destabilizes naive orbits. This engine inserted Queqiao-2 into a tilted 24-hour 'frozen' elliptical orbit with apolune over the South Pole — loitering over the Far Side for >16 hours daily with almost zero fuel.",
-        "chemical_engine", "CNSA Lunar Relay Mission", "https://www.cnsa.gov.cn/"
+        "Двигатель коррекции 24-часовой «замороженной» орбиты", "Frozen 24-Hour Lunar Orbit Propulsion Unit",
+        "Двигатель орбиты", "Lunar Orbit Engine",
+        "Жидкостный маршевый двигатель с титановым колоколообразным соплом снизу и 4 угловых блока микродвигателей ориентации (RCS).",
+        "Bi-propellant main engine with titanium bell nozzle plus 4 corner attitude thruster quads (RCS).",
+        [["Орбита", "300 × 16 940 км (период ровно 24 часа!)"], ["Связь с Южным полюсом", "Свыше 16 часов из каждых 24 часов!"], ["Уникальность", "«Замороженная» орбита почти не тратит топливо"]],
+        [["Orbit", "300 × 16,940 km (24-hour period!)"], ["South Pole link", "> 16 hours out of every 24 hours!"], ["Ballistics", "'Frozen' orbit needs minimal station-keeping"]],
+        "Гравитация Луны очень «бугристая» из-за плотных масконов под корой — обычные лунные орбиты быстро деформируются и падают. Этот двигатель вывел «Цюэцяо-2» на хитро рассчитанную «замороженную» 24-часовую эллиптическую орбиту: почти не расходуя топливо, спутник по 16 часов в сутки медленно «висит» высоко над Южным полюсом и обратной стороной Луны!",
+        "Because lunar gravity is lumpy (mascons), ordinary orbits destabilize quickly. This engine placed Queqiao-2 into a cleverly tilted 24-hour 'frozen' elliptical orbit that lets it loiter over the South Pole and Far Side for >16 hours daily with minimal fuel.",
+        "chemical_engine", "Wikipedia — Queqiao-2", "https://en.wikipedia.org/wiki/Queqiao-2"
       )
     ]
   };

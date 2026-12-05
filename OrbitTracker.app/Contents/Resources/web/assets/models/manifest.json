@@ -3,8 +3,8 @@
   "models": {
     "iss": {
       "file": "iss.glb",
-      "triangles": 22246,
-      "bytes": 906988,
+      "triangles": 23316,
+      "bytes": 949296,
       "boundRadius": 4.6737,
       "baseScale": 1.5
     },
@@ -17,8 +17,8 @@
     },
     "tiangong": {
       "file": "tiangong.glb",
-      "triangles": 6492,
-      "bytes": 252580,
+      "triangles": 6516,
+      "bytes": 253616,
       "boundRadius": 3.2631,
       "baseScale": 1.32
     },
@@ -39,7 +39,7 @@
     "leo_flat_comms": {
       "file": "leo_flat_comms.glb",
       "triangles": 5872,
-      "bytes": 285368,
+      "bytes": 285364,
       "boundRadius": 2.85,
       "baseScale": 1.02
     },
@@ -52,8 +52,8 @@
     },
     "glonass": {
       "file": "glonass.glb",
-      "triangles": 7100,
-      "bytes": 335776,
+      "triangles": 7112,
+      "bytes": 336288,
       "boundRadius": 3.3086,
       "baseScale": 1.05
     },
@@ -66,8 +66,8 @@
     },
     "meteor_m": {
       "file": "meteor_m.glb",
-      "triangles": 5696,
-      "bytes": 301192,
+      "triangles": 5804,
+      "bytes": 306584,
       "boundRadius": 3.2081,
       "baseScale": 1.05
     },
@@ -80,8 +80,8 @@
     },
     "cubesat": {
       "file": "cubesat.glb",
-      "triangles": 1138,
-      "bytes": 69472,
+      "triangles": 1186,
+      "bytes": 72832,
       "boundRadius": 1.85,
       "baseScale": 0.9
     },
@@ -94,22 +94,22 @@
     },
     "telescope": {
       "file": "telescope.glb",
-      "triangles": 7200,
-      "bytes": 321024,
+      "triangles": 7224,
+      "bytes": 322084,
       "boundRadius": 2.6609,
       "baseScale": 1.12
     },
     "lunar_orbiter": {
       "file": "lunar_orbiter.glb",
-      "triangles": 4248,
-      "bytes": 197000,
+      "triangles": 4396,
+      "bytes": 205144,
       "boundRadius": 2.95,
       "baseScale": 1.08
     },
     "queqiao_relay": {
       "file": "queqiao_relay.glb",
-      "triangles": 5028,
-      "bytes": 264384,
+      "triangles": 5124,
+      "bytes": 271780,
       "boundRadius": 3.15,
       "baseScale": 1.15
     }
@@ -118,7 +118,7 @@
   "evaInfo": {
     "file": "cosmonaut_orlan.glb",
     "triangles": 13640,
-    "bytes": 518332,
+    "bytes": 518328,
     "parts": 11
   }
 }

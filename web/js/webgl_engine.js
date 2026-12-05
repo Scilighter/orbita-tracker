@@ -346,6 +346,14 @@
         "uViewProj", "uModel", "uSolarAngle", "uSolarPivot", "uOverridePartId"
       ]);
 
+      this.progOutline = this._compile(G.OUTLINE_VS, G.OUTLINE_FS);
+      this.uOutline = this._uniforms(this.progOutline, [
+        "uPickTex", "uTexelSize", "uHoverPartId", "uSelectedPartId", "uTimeSec"
+      ]);
+      gl.useProgram(this.progOutline);
+      gl.uniform1i(this.uOutline.uPickTex, 5);
+      this._outlineVao = gl.createVertexArray();
+
       gl.useProgram(this.progSkybox);
       gl.uniform1i(this.uSkybox.uSkyCube, 4);
     }
@@ -1217,8 +1225,9 @@
 
     _ensurePickFBO() {
       const gl = this.gl;
-      const w = Math.max(2, Math.round(this.canvas.width * 0.5));
-      const h = Math.max(2, Math.round(this.canvas.height * 0.5));
+      const scale = this.canvas.width > 1600 ? (1600 / this.canvas.width) : 1.0;
+      const w = Math.max(2, Math.round(this.canvas.width * scale));
+      const h = Math.max(2, Math.round(this.canvas.height * scale));
       if (this._pickFbo && this._pickW === w && this._pickH === h) return;
       if (this._pickFbo) gl.deleteFramebuffer(this._pickFbo);
       if (this._pickTex) gl.deleteTexture(this._pickTex);
@@ -1234,6 +1243,8 @@
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this._pickTex, 0);
 
       this._pickDepth = gl.createRenderbuffer();
@@ -1243,16 +1254,9 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
 
-    /** Pixel-exact offscreen WebGL2 anatomical part picking in 3D Hangar */
-    pickHangarPart(clientX, clientY) {
-      if (this.viewMode !== "hangar" || this.contextLost || !this.progPick) return 0;
+    /** Render Hangar anatomical part IDs into offscreen _pickFbo (leaves _pickFbo bound for optional readPixels) */
+    _renderHangarPickBuffer() {
       const gl = this.gl;
-      const rect = this.canvas.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return 0;
-      const nx = (clientX - rect.left) / rect.width;
-      const ny = 1.0 - (clientY - rect.top) / rect.height;
-      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return 0;
-
       this._ensurePickFBO();
       gl.bindFramebuffer(gl.FRAMEBUFFER, this._pickFbo);
       gl.viewport(0, 0, this._pickW, this._pickH);
@@ -1292,14 +1296,30 @@
           }
         }
       }
+    }
 
+    /** Read one pixel partId from the currently bound _pickFbo */
+    _readPickPixel(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return 0;
+      const nx = (clientX - rect.left) / rect.width;
+      const ny = 1.0 - (clientY - rect.top) / rect.height;
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return 0;
       const px = Math.min(this._pickW - 1, Math.max(0, Math.floor(nx * this._pickW)));
       const py = Math.min(this._pickH - 1, Math.max(0, Math.floor(ny * this._pickH)));
-      gl.readPixels(px, py, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, this._pickPixel);
+      this.gl.readPixels(px, py, 1, 1, this.gl.RGBA, this.gl.UNSIGNED_BYTE, this._pickPixel);
+      return this._pickPixel[0];
+    }
 
+    /** Pixel-exact offscreen WebGL2 anatomical part picking in 3D Hangar */
+    pickHangarPart(clientX, clientY) {
+      if (this.viewMode !== "hangar" || this.contextLost || !this.progPick) return 0;
+      const gl = this.gl;
+      this._renderHangarPickBuffer();
+      const pid = this._readPickPixel(clientX, clientY);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-      return this._pickPixel[0];
+      return pid;
     }
 
     _initMapPinVAO() {
@@ -2430,14 +2450,40 @@
           }
         }
 
-        // Process deferred Hangar hover picking once per frame (0 cost when mouse is stationary!)
-        if (this._hangarHoverDirty) {
-          this._hangarHoverDirty = false;
-          const pid = this.pickHangarPart(this._hangarHoverX, this._hangarHoverY);
-          this.hangarHoverPartId = pid;
-          this.canvas.style.cursor = pid > 0 ? "pointer" : "grab";
-          if (this.onHangarPartHover) {
-            this.onHangarPartHover(this.hangarModelKey, pid, this._hangarHoverX, this._hangarHoverY);
+        // Render shared offscreen ID buffer ONCE per frame when hovering or displaying a silhouette contour!
+        const needPick = this._hangarHoverDirty || this.hangarHoverPartId > 0 || this.hangarSelectedPartId > 0;
+        if (needPick && this.progPick) {
+          this._renderHangarPickBuffer();
+          if (this._hangarHoverDirty) {
+            this._hangarHoverDirty = false;
+            const pid = this._readPickPixel(this._hangarHoverX, this._hangarHoverY);
+            this.hangarHoverPartId = pid;
+            this.canvas.style.cursor = pid > 0 ? "pointer" : "grab";
+            if (this.onHangarPartHover) {
+              this.onHangarPartHover(this.hangarModelKey, pid, this._hangarHoverX, this._hangarHoverY);
+            }
+          }
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+
+          // Screen-space glowing silhouette contour outline strictly around hovered / selected part!
+          if ((this.hangarHoverPartId > 0 || this.hangarSelectedPartId > 0) && this.progOutline && this._pickTex) {
+            gl.disable(gl.DEPTH_TEST);
+            gl.depthMask(false);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.useProgram(this.progOutline);
+            gl.activeTexture(gl.TEXTURE5);
+            gl.bindTexture(gl.TEXTURE_2D, this._pickTex);
+            gl.uniform2f(this.uOutline.uTexelSize, 1.0 / this._pickW, 1.0 / this._pickH);
+            gl.uniform1f(this.uOutline.uHoverPartId, this.hangarHoverPartId);
+            gl.uniform1f(this.uOutline.uSelectedPartId, this.hangarSelectedPartId);
+            gl.uniform1f(this.uOutline.uTimeSec, timeSec);
+            gl.bindVertexArray(this._outlineVao);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            gl.bindVertexArray(null);
+            gl.depthMask(true);
+            gl.enable(gl.DEPTH_TEST);
           }
         }
         return selState;
