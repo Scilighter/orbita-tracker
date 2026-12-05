@@ -346,13 +346,18 @@
         "uViewProj", "uModel", "uSolarAngle", "uSolarPivot", "uOverridePartId"
       ]);
 
-      this.progOutline = this._compile(G.OUTLINE_VS, G.OUTLINE_FS);
-      this.uOutline = this._uniforms(this.progOutline, [
-        "uPickTex", "uTexelSize", "uHoverPartId", "uSelectedPartId", "uTimeSec"
-      ]);
-      gl.useProgram(this.progOutline);
-      gl.uniform1i(this.uOutline.uPickTex, 5);
-      this._outlineVao = gl.createVertexArray();
+      try {
+        this.progOutline = this._compile(G.OUTLINE_VS, G.OUTLINE_FS);
+        this.uOutline = this._uniforms(this.progOutline, [
+          "uPickTex", "uTexelSize", "uHoverPartId", "uSelectedPartId", "uTimeSec"
+        ]);
+        gl.useProgram(this.progOutline);
+        gl.uniform1i(this.uOutline.uPickTex, 7);
+        this._outlineVao = gl.createVertexArray();
+      } catch (outlineErr) {
+        console.warn("[ORBITA] Outline shader fallback:", outlineErr);
+        this.progOutline = null;
+      }
 
       gl.useProgram(this.progSkybox);
       gl.uniform1i(this.uSkybox.uSkyCube, 4);
@@ -2473,7 +2478,7 @@
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
             gl.useProgram(this.progOutline);
-            gl.activeTexture(gl.TEXTURE5);
+            gl.activeTexture(gl.TEXTURE7);
             gl.bindTexture(gl.TEXTURE_2D, this._pickTex);
             gl.uniform2f(this.uOutline.uTexelSize, 1.0 / this._pickW, 1.0 / this._pickH);
             gl.uniform1f(this.uOutline.uHoverPartId, this.hangarHoverPartId);

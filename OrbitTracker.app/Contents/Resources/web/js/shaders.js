@@ -1265,6 +1265,7 @@
 
   // Crisp 2D screen-space silhouette contour outline pass for 3D Hangar (0 interior fill!)
   const OUTLINE_VS = `#version 300 es
+  precision highp float;
   out vec2 vUv;
   void main() {
     vec2 pos = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
@@ -1286,30 +1287,48 @@
     return floor(texture(uPickTex, clamp(uv, vec2(0.0), vec2(1.0))).r * 255.0 + 0.5);
   }
 
+  float matchAt(vec2 dir, float radius, float targetId) {
+    float n = sampleId(vUv + dir * uTexelSize * radius);
+    return (abs(n - targetId) < 0.25) ? 1.0 : 0.0;
+  }
+
   vec2 evalContour(float targetId, float cId) {
     if (targetId < 0.5) return vec2(0.0);
     bool inside = abs(cId - targetId) < 0.25;
 
-    // 8-direction crisp core contour (1.4 px) + soft outer halo (3.2 px)
-    const vec2 dirs[8] = vec2[8](
-      vec2( 1.0,  0.0), vec2(-1.0,  0.0), vec2( 0.0,  1.0), vec2( 0.0, -1.0),
-      vec2( 0.707,  0.707), vec2(-0.707,  0.707), vec2( 0.707, -0.707), vec2(-0.707, -0.707)
-    );
-
     float coreHit = 0.0;
     float haloHit = 0.0;
     if (!inside) {
-      for (int i = 0; i < 8; i++) {
-        float n1 = sampleId(vUv + dirs[i] * uTexelSize * 1.45);
-        if (abs(n1 - targetId) < 0.25) coreHit = 1.0;
-        float n2 = sampleId(vUv + dirs[i] * uTexelSize * 3.1);
-        if (abs(n2 - targetId) < 0.25) haloHit += 0.14;
-      }
+      float r1 = 1.45;
+      float r2 = 3.10;
+      float d = 0.70710678;
+
+      coreHit = max(coreHit, matchAt(vec2( 1.0,  0.0), r1, targetId));
+      coreHit = max(coreHit, matchAt(vec2(-1.0,  0.0), r1, targetId));
+      coreHit = max(coreHit, matchAt(vec2( 0.0,  1.0), r1, targetId));
+      coreHit = max(coreHit, matchAt(vec2( 0.0, -1.0), r1, targetId));
+      coreHit = max(coreHit, matchAt(vec2(  d,    d),  r1, targetId));
+      coreHit = max(coreHit, matchAt(vec2( -d,    d),  r1, targetId));
+      coreHit = max(coreHit, matchAt(vec2(  d,   -d),  r1, targetId));
+      coreHit = max(coreHit, matchAt(vec2( -d,   -d),  r1, targetId));
+
+      haloHit += matchAt(vec2( 1.0,  0.0), r2, targetId);
+      haloHit += matchAt(vec2(-1.0,  0.0), r2, targetId);
+      haloHit += matchAt(vec2( 0.0,  1.0), r2, targetId);
+      haloHit += matchAt(vec2( 0.0, -1.0), r2, targetId);
+      haloHit += matchAt(vec2(  d,    d),  r2, targetId);
+      haloHit += matchAt(vec2( -d,    d),  r2, targetId);
+      haloHit += matchAt(vec2(  d,   -d),  r2, targetId);
+      haloHit += matchAt(vec2( -d,   -d),  r2, targetId);
+      haloHit *= 0.14;
     } else {
       // Razor-thin 1px inner border so recessed parts inside a hull still get a crisp closed contour
-      for (int i = 0; i < 4; i++) {
-        float n0 = sampleId(vUv + dirs[i] * uTexelSize * 1.05);
-        if (abs(n0 - targetId) > 0.25) coreHit = 0.78;
+      float r0 = 1.05;
+      if (matchAt(vec2( 1.0,  0.0), r0, targetId) < 0.5 ||
+          matchAt(vec2(-1.0,  0.0), r0, targetId) < 0.5 ||
+          matchAt(vec2( 0.0,  1.0), r0, targetId) < 0.5 ||
+          matchAt(vec2( 0.0, -1.0), r0, targetId) < 0.5) {
+        coreHit = 0.78;
       }
     }
     return vec2(coreHit, clamp(haloHit, 0.0, 0.55));
