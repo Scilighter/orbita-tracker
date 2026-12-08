@@ -1443,16 +1443,17 @@
     float sizeLenMult = mix(1.0, satSz, 0.72);
     float sizeWidthMult = mix(1.0, satSz, 0.55);
 
-    // Distance-based wake length for dot-mode satellites
-    float baseLen = 0.0175 * pow(max(0.05, camDist), 0.75) + 0.019 * closeBoost;
+    // Distance-based wake length for dot-mode satellites (-15% trimmer across the board)
+    float baseLen = (0.0175 * pow(max(0.05, camDist), 0.75) + 0.019 * closeBoost) * 0.85;
     float closeClamp = mix(0.46, 1.0, smoothstep(0.03, 0.55, camDist));
     float dotTrailLen = baseLen * closeClamp * sizeLenMult * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
 
     float trailLen = dotTrailLen;
     if (is3DModel) {
       float worldR = -aSatSize;
-      // Sleek 1:1 coupling to rendered 3D model radius (~2.15x worldR: clearly clears the aft hull, never gigantic!)
-      float modelLen = worldR * 2.15 * (isSel ? 1.38 : (isIss ? 1.22 : 1.0));
+      // -15% shorter tail for normal/large 3D satellites, while tiny anti-collision-shrunk satellites keep 100% of their tail
+      float nonTinyTrim = mix(1.0, 0.85, smoothstep(0.014, 0.030, worldR));
+      float modelLen = worldR * 2.15 * nonTinyTrim * (isSel ? 1.38 : (isIss ? 1.22 : 1.0));
       trailLen = max(modelLen, dotTrailLen * 0.65);
     }
 
