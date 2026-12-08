@@ -100,6 +100,14 @@
       this.camTarget = new Float32Array([0, 0, 0]);
       this.camEye = new Float32Array([0, 0, 15.6]);
 
+      // Free Camera Pan (focus offset from planet/satellite/hangar center + Hand mode toggle)
+      this.panOffset = new Float32Array([0, 0, 0]);
+      this.targetPanOffset = new Float32Array([0, 0, 0]);
+      this.panMode = false;
+      this.isPanning = false;
+      this.onPanStateChange = null;
+      this._lastNotifiedPanned = false;
+
       this.viewMode = "globe"; // "globe" | "follow" | "hangar"
       this.activeBody = (orbitalSystem && orbitalSystem.bodyId) || "earth"; // "earth" | "moon"
       this.hoveredCompanion = null;
@@ -1570,6 +1578,85 @@
       return Math.max(0, (rUnits - 1.0) * bodyR);
     }
 
+    _getMaxPanRadius() {
+      if (this.viewMode === "hangar") {
+        const m = this.meshVAOsMax[this.hangarModelKey] || this.meshVAOsMax.iss;
+        return Math.max(1.8, (m && m.boundRadius ? m.boundRadius : 2.5) * 1.25);
+      }
+      if (this.viewMode === "follow") {
+        const mdlKey = this.selectedIdx >= 0 ? (this.sys.modelKeys[this.selectedIdx] || "buro1440") : "buro1440";
+        const m = this.meshVAOsMax[mdlKey] || this.meshVAOsMax.buro1440;
+        const worldR = this._getFollowHeroScale(mdlKey) * (m && m.boundRadius ? m.boundRadius : 2.5);
+        return Math.max(0.12, worldR * 3.8);
+      }
+      return this.activeBody === "moon" ? 5.5 : 7.5;
+    }
+
+    isPanned() {
+      const thresh = this.viewMode === "follow" ? 0.004 : 0.035;
+      const p = this.targetPanOffset;
+      return (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]) > (thresh * thresh);
+    }
+
+    _notifyPanState(force = false) {
+      const panned = this.isPanned();
+      if (force || panned !== this._lastNotifiedPanned) {
+        this._lastNotifiedPanned = panned;
+        if (this.onPanStateChange) this.onPanStateChange(panned, this.panMode);
+      }
+    }
+
+    setPanMode(enabled) {
+      this.panMode = !!enabled;
+      if (this.canvas && !this.pinPickMode) {
+        this.canvas.style.cursor = this.panMode ? "grab" : "";
+      }
+      this._notifyPanState(true);
+    }
+
+    resetPan(instant = false) {
+      this.targetPanOffset[0] = 0;
+      this.targetPanOffset[1] = 0;
+      this.targetPanOffset[2] = 0;
+      if (instant) {
+        this.panOffset[0] = 0;
+        this.panOffset[1] = 0;
+        this.panOffset[2] = 0;
+      }
+      this._notifyPanState();
+    }
+
+    _applyScreenPan(dxPx, dyPx) {
+      if (this.bodyTransition) return;
+      const h = Math.max(1, this.viewportH || window.innerHeight || 800);
+      const fovRad = ((this._fovDeg || 40.0) * Math.PI) / 180.0;
+      const worldPerPx = (2.0 * this.camDist * Math.tan(fovRad * 0.5)) / h;
+
+      const cy = Math.cos(this.camYaw), sy = Math.sin(this.camYaw);
+      const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
+
+      // Camera right = (cy, 0, -sy), camera up = (-sy*sp, cp, -cy*sp)
+      const moveX = -dxPx * worldPerPx;
+      const moveY = dyPx * worldPerPx;
+
+      let nx = this.targetPanOffset[0] + cy * moveX + (-sy * sp) * moveY;
+      let ny = this.targetPanOffset[1] + cp * moveY;
+      let nz = this.targetPanOffset[2] + (-sy) * moveX + (-cy * sp) * moveY;
+
+      const maxR = this._getMaxPanRadius();
+      const len = Math.hypot(nx, ny, nz);
+      if (len > maxR && len > 1e-6) {
+        const s = maxR / len;
+        nx *= s;
+        ny *= s;
+        nz *= s;
+      }
+      this.targetPanOffset[0] = nx;
+      this.targetPanOffset[1] = ny;
+      this.targetPanOffset[2] = nz;
+      this._notifyPanState();
+    }
+
     _applyZoomFactor(factor) {
       if (this.bodyTransition) return;
       if (this.viewMode === "follow") {
@@ -1577,10 +1664,13 @@
         const minFollow = this._getFollowMinDist(mdlKey);
         this.targetDist = Math.max(minFollow, Math.min(2.8, this.targetDist * factor));
       } else if (this.viewMode === "hangar") {
-        this.targetDist = Math.max(0.72, Math.min(8.5, this.targetDist * factor));
+        this.targetDist = Math.max(0.55, Math.min(8.5, this.targetDist * factor));
       } else {
         const issIdx = this.sys.noradToIndex.has(25544) ? this.sys.noradToIndex.get(25544) : -1;
-        const minGlobe = this.selectedIdx === issIdx ? 1.155 : 1.12;
+        const panR = Math.hypot(this.targetPanOffset[0], this.targetPanOffset[1], this.targetPanOffset[2]);
+        const baseMin = this.selectedIdx === issIdx ? 1.155 : 1.12;
+        // When focus is panned off-planet, allow zooming closely into orbital shells in cross-section!
+        const minGlobe = panR > 1.08 ? Math.max(0.28, baseMin - (panR - 1.08) * 0.85) : baseMin;
         const maxGlobe = this.activeBody === "moon" ? 68.0 : 22.0;
         this.targetDist = Math.max(minGlobe, Math.min(maxGlobe, this.targetDist * factor));
       }
@@ -1589,10 +1679,12 @@
     _bindControls() {
       const c = this.canvas;
       let dragging = false;
+      let dragAction = "rotate"; // "rotate" | "pan"
       let moved = false;
       let startX = 0, startY = 0, lastX = 0, lastY = 0;
       const activePointers = new Map();
       let lastPinchDist = 0;
+      let lastMidX = 0, lastMidY = 0;
 
       c.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
@@ -1602,19 +1694,31 @@
         this.contextLost = false;
       });
 
+      // Suppress native context menu on 3D canvas so Right-Click Drag smoothly pans the camera
+      c.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+      });
+
       c.addEventListener("pointerdown", (e) => {
-        if (e.button !== 0 && e.pointerType === "mouse") return;
+        if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1 && e.button !== 2) return;
         activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (activePointers.size === 1) {
           dragging = true;
           moved = false;
+          const wantPan = (e.button === 2 || e.button === 1 || e.shiftKey || (e.button === 0 && this.panMode));
+          dragAction = wantPan ? "pan" : "rotate";
+          this.isPanning = wantPan;
+          if (wantPan) c.style.cursor = "grabbing";
           startX = lastX = e.clientX;
           startY = lastY = e.clientY;
         } else if (activePointers.size === 2) {
           dragging = false;
           moved = true;
+          this.isPanning = true;
           const pts = Array.from(activePointers.values());
           lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+          lastMidX = (pts[0].x + pts[1].x) * 0.5;
+          lastMidY = (pts[0].y + pts[1].y) * 0.5;
         }
         if (typeof c.setPointerCapture === "function") c.setPointerCapture(e.pointerId);
       });
@@ -1626,10 +1730,19 @@
         if (activePointers.size === 2) {
           const pts = Array.from(activePointers.values());
           const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+          const midX = (pts[0].x + pts[1].x) * 0.5;
+          const midY = (pts[0].y + pts[1].y) * 0.5;
           if (lastPinchDist > 1) {
             this._applyZoomFactor(lastPinchDist / d);
           }
+          const mdx = midX - lastMidX;
+          const mdy = midY - lastMidY;
+          if (Math.abs(mdx) > 0.25 || Math.abs(mdy) > 0.25) {
+            this._applyScreenPan(mdx, mdy);
+          }
           lastPinchDist = d;
+          lastMidX = midX;
+          lastMidY = midY;
           return;
         }
 
@@ -1640,9 +1753,13 @@
           lastY = e.clientY;
           if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) moved = true;
 
-          const sens = this.viewMode === "globe" ? 0.0052 * Math.min(1.2, this.camDist * 0.36) : 0.0068;
-          this.targetYaw -= dx * sens;
-          this.targetPitch = Math.max(-1.48, Math.min(1.48, this.targetPitch + dy * sens));
+          if (dragAction === "pan") {
+            this._applyScreenPan(dx, dy);
+          } else {
+            const sens = this.viewMode === "globe" ? 0.0052 * Math.min(1.2, this.camDist * 0.36) : 0.0068;
+            this.targetYaw -= dx * sens;
+            this.targetPitch = Math.max(-1.48, Math.min(1.48, this.targetPitch + dy * sens));
+          }
         } else if (this.viewMode === "hangar") {
           this._hangarHoverDirty = true;
           this._hangarHoverX = e.clientX;
@@ -1650,6 +1767,8 @@
         } else if (this.viewMode !== "hangar") {
           if (this.pinPickMode) {
             c.style.cursor = "crosshair";
+          } else if (this.panMode) {
+            c.style.cursor = "grab";
           } else {
             // Defer pickSatellite to the next animation frame (1x/frame instead of 500Hz raw mouse events!)
             this._hoverDirty = true;
@@ -1663,9 +1782,18 @@
 
       const endDrag = (e) => {
         activePointers.delete(e.pointerId);
-        if (activePointers.size < 2) lastPinchDist = 0;
+        if (activePointers.size < 2) {
+          lastPinchDist = 0;
+          if (!dragging) this.isPanning = false;
+        }
         if (!dragging) return;
+        const wasRightOrMid = (e.pointerType === "mouse" && e.button !== 0);
         dragging = false;
+        this.isPanning = false;
+        if (!this.pinPickMode) {
+          c.style.cursor = this.panMode ? "grab" : (this.viewMode === "hangar" ? "grab" : "");
+        }
+        if (wasRightOrMid) return;
         if (!moved && this.viewMode === "hangar") {
           const pid = this.pickHangarPart(e.clientX, e.clientY);
           this.hangarSelectedPartId = pid > 0 ? pid : 0;
@@ -1703,12 +1831,30 @@
       c.addEventListener("pointercancel", (e) => {
         activePointers.delete(e.pointerId);
         dragging = false;
+        this.isPanning = false;
         lastPinchDist = 0;
+      });
+
+      // Double-click on empty space smoothly re-centers panned camera focus
+      c.addEventListener("dblclick", (e) => {
+        if (!this.isPanned() || this.bodyTransition) return;
+        if (this.viewMode === "hangar") {
+          const pid = this.pickHangarPart(e.clientX, e.clientY);
+          if (pid > 0) return;
+        } else {
+          if (this.pickSatellite(e.clientX, e.clientY, 18) >= 0) return;
+          if (this.pickGroundCenter(e.clientX, e.clientY, 18) >= 0) return;
+          if (this.pickCompanionBody(e.clientX, e.clientY)) return;
+        }
+        this.resetPan(false);
+        if (this.onPanRecenter) this.onPanRecenter();
       });
 
       c.addEventListener("wheel", (e) => {
         e.preventDefault();
-        this._applyZoomFactor(Math.exp(e.deltaY * 0.0011));
+        // Keep macOS trackpad 2-finger swipe = Zoom, and support trackpad pinch (ctrlKey) cleanly
+        const mult = e.ctrlKey ? 0.0048 : 0.0011;
+        this._applyZoomFactor(Math.exp(e.deltaY * mult));
       }, { passive: false });
 
       window.addEventListener("resize", () => this.resize());
@@ -1759,6 +1905,7 @@
 
     setMode(mode, satIndex = -1) {
       this.viewMode = mode;
+      this.resetPan(mode === "hangar");
       if (mode === "follow" && satIndex >= 0) {
         this.selectedIdx = satIndex;
         const mdlKey = this.sys.modelKeys[satIndex] || "buro1440";
@@ -1777,6 +1924,7 @@
     /** Switch central celestial body ("earth" <-> "moon") & swap orbital catalog buffers */
     setActiveBody(bodyId, newSys) {
       this.activeBody = bodyId === "moon" ? "moon" : "earth";
+      this.resetPan(true);
       if (newSys) this.sys = newSys;
       this.selectedIdx = -1;
       this.hoveredIdx = -1;
@@ -1792,6 +1940,7 @@
     flyToBody(targetBody, onMidpointSwap) {
       if (targetBody === this.activeBody && !this.bodyTransition) return;
       if (this.viewMode === "follow" || this.viewMode === "hangar") this.viewMode = "globe";
+      this.resetPan(false);
 
       // Aim camera directly toward the distant companion body during Stage 1 approach!
       const jd = this.lastRenderJd;
@@ -1840,6 +1989,7 @@
     flyToGeoLocation(latDeg, lonDeg, jd) {
       this.userLocation = { latDeg, lonDeg };
       if (this.viewMode === "follow" || this.viewMode === "hangar") this.viewMode = "globe";
+      this.resetPan(false);
       const spinRad = this.sys.getBodyRotationRad ? this.sys.getBodyRotationRad(jd) : window.OrbitalMath.gmstFromJd(jd);
       const lat = (latDeg * Math.PI) / 180.0;
       const lonEci = (lonDeg * Math.PI) / 180.0 + spinRad;
@@ -1852,6 +2002,7 @@
     /** Gently rotate & zoom to a geographic landmark without overwriting the observer Pin */
     focusOnGeoLocation(latDeg, lonDeg, jd, dist = 2.65) {
       if (this.viewMode === "follow" || this.viewMode === "hangar") this.viewMode = "globe";
+      this.resetPan(false);
       const spinRad = this.sys.getBodyRotationRad ? this.sys.getBodyRotationRad(jd) : window.OrbitalMath.gmstFromJd(jd);
       const lat = (latDeg * Math.PI) / 180.0;
       const lonEci = (lonDeg * Math.PI) / 180.0 + spinRad;
@@ -1926,6 +2077,7 @@
 
     resetOrientation(jd) {
       if (this.viewMode === "follow") this.viewMode = "globe";
+      this.resetPan(false);
       if (this.viewMode === "hangar") {
         this.targetYaw = normalizeAngleDiff(-0.62, this.camYaw);
         this.targetPitch = 0.34;
@@ -1944,6 +2096,7 @@
     focusOnSatellite(satIndex, enterFollow = false) {
       if (satIndex < 0 || satIndex >= this.sys.count) return;
       this.selectedIdx = satIndex;
+      this.resetPan(false);
       const p3 = satIndex * 3;
       const px = this.sys.positions[p3], py = this.sys.positions[p3 + 1], pz = this.sys.positions[p3 + 2];
       const r = Math.sqrt(px * px + py * py + pz * pz) || 1.1;
@@ -2332,18 +2485,52 @@
         selState = this.sys.getSatelliteState(this.selectedIdx, jd);
       }
 
+      // Soft auto-centering when zooming far out (prevents losing the planet/spacecraft at overview scale!)
+      if (!this.isPanning && !this.bodyTransition) {
+        const tp = this.targetPanOffset;
+        const tpLenSq = tp[0] * tp[0] + tp[1] * tp[1] + tp[2] * tp[2];
+        if (tpLenSq > 1e-8) {
+          let decayRate = 0.0;
+          if (this.viewMode === "globe") {
+            const softStart = this.activeBody === "moon" ? 9.0 : 12.5;
+            const softFull = this.activeBody === "moon" ? 19.0 : 20.5;
+            if (this.targetDist > softStart) {
+              const t = Math.min(1.0, (this.targetDist - softStart) / (softFull - softStart));
+              decayRate = 1.1 + 4.8 * t * t;
+            }
+          } else if (this.viewMode === "hangar" && this.targetDist > 6.2) {
+            const t = Math.min(1.0, (this.targetDist - 6.2) / 2.3);
+            decayRate = 1.4 + 4.0 * t * t;
+          }
+          if (decayRate > 0.0) {
+            const pull = Math.exp(-dtRealSec * decayRate);
+            tp[0] *= pull;
+            tp[1] *= pull;
+            tp[2] *= pull;
+            if (tp[0] * tp[0] + tp[1] * tp[1] + tp[2] * tp[2] < 1.6e-5) {
+              tp[0] = tp[1] = tp[2] = 0;
+            }
+            this._notifyPanState();
+          }
+        }
+      }
+
+      this.panOffset[0] += (this.targetPanOffset[0] - this.panOffset[0]) * dampT;
+      this.panOffset[1] += (this.targetPanOffset[1] - this.panOffset[1]) * dampT;
+      this.panOffset[2] += (this.targetPanOffset[2] - this.panOffset[2]) * dampT;
+
       if (this.viewMode === "follow" && selState) {
-        this.camTarget[0] = selState.pos[0];
-        this.camTarget[1] = selState.pos[1];
-        this.camTarget[2] = selState.pos[2];
+        this.camTarget[0] = selState.pos[0] + this.panOffset[0];
+        this.camTarget[1] = selState.pos[1] + this.panOffset[1];
+        this.camTarget[2] = selState.pos[2] + this.panOffset[2];
       } else if (this.viewMode === "hangar") {
-        this.camTarget[0] = 0.0;
-        this.camTarget[1] = 0.0;
-        this.camTarget[2] = 0.0;
+        this.camTarget[0] = this.panOffset[0];
+        this.camTarget[1] = this.panOffset[1];
+        this.camTarget[2] = this.panOffset[2];
       } else {
-        this.camTarget[0] += (0 - this.camTarget[0]) * dampT;
-        this.camTarget[1] += (0 - this.camTarget[1]) * dampT;
-        this.camTarget[2] += (0 - this.camTarget[2]) * dampT;
+        this.camTarget[0] += (this.panOffset[0] - this.camTarget[0]) * dampT;
+        this.camTarget[1] += (this.panOffset[1] - this.camTarget[1]) * dampT;
+        this.camTarget[2] += (this.panOffset[2] - this.camTarget[2]) * dampT;
       }
 
       const cp = Math.cos(this.camPitch), sp = Math.sin(this.camPitch);
@@ -2351,6 +2538,18 @@
       this.camEye[0] = this.camTarget[0] + this.camDist * cp * sy;
       this.camEye[1] = this.camTarget[1] + this.camDist * sp;
       this.camEye[2] = this.camTarget[2] + this.camDist * cp * cy;
+
+      // Surface collision guard: camera eye smoothly glides above Earth/Moon atmosphere, never clips inside!
+      if (this.viewMode !== "hangar") {
+        const eyeR = Math.hypot(this.camEye[0], this.camEye[1], this.camEye[2]);
+        const minEyeR = 1.045;
+        if (eyeR < minEyeR && eyeR > 1e-5) {
+          const push = minEyeR / eyeR;
+          this.camEye[0] *= push;
+          this.camEye[1] *= push;
+          this.camEye[2] *= push;
+        }
+      }
 
       const aspect = (this.canvas.width || 1) / (this.canvas.height || 1);
       const zNear = this.viewMode === "follow" ? 0.002 : (this.camDist < 1.9 ? 0.003 : 0.030);

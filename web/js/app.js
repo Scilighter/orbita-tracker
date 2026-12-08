@@ -258,8 +258,15 @@
       if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
       if (e.key === "h" || e.key === "H" || e.key === "р" || e.key === "Р") {
         toggleZenMode();
+      } else if ((e.key === "r" || e.key === "R" || e.key === "к" || e.key === "К") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (engine.isPanned()) {
+          engine.resetPan(false);
+          showToast(isEn() ? "⌖ Camera focus re-centered" : "⌖ Фокус камеры возвращён в центр");
+        }
       } else if (e.key === "Escape") {
-        if (document.body.classList.contains("zen-mode")) {
+        if (engine.panMode) {
+          engine.setPanMode(false);
+        } else if (document.body.classList.contains("zen-mode")) {
           toggleZenMode();
         } else if (skyDomeCard.classList.contains("expanded")) {
           skyDomeCard.classList.remove("expanded");
@@ -520,6 +527,38 @@
     // -------------------------------------------------------------------------
     const btnMyLoc = document.getElementById("btn-my-location");
     const btnAlignNorth = document.getElementById("btn-align-north");
+    const btnPanMode = document.getElementById("btn-pan-mode");
+    const btnRecenterPan = document.getElementById("btn-recenter-pan");
+
+    engine.onPanStateChange = (isPanned, panMode) => {
+      if (btnRecenterPan) btnRecenterPan.classList.toggle("visible", !!isPanned);
+      if (btnPanMode) btnPanMode.classList.toggle("pan-active", !!panMode);
+    };
+    engine.onPanRecenter = () => {
+      showToast(isEn() ? "⌖ Camera focus re-centered" : "⌖ Фокус камеры возвращён в центр");
+    };
+
+    if (btnPanMode) {
+      btnPanMode.addEventListener("click", () => {
+        const next = !engine.panMode;
+        engine.setPanMode(next);
+        showToast(next
+          ? (isEn()
+              ? "✋ Free pan mode ON — drag to shift focus (click again or Esc to rotate)"
+              : "✋ Свободный сдвиг ВКЛ — тяните, чтобы сместить обзор (повторный клик или Esc — вращение)")
+          : (isEn()
+              ? "🔄 Orbit rotation mode restored"
+              : "🔄 Возвращён режим вращения камеры"));
+      });
+    }
+
+    if (btnRecenterPan) {
+      btnRecenterPan.addEventListener("click", () => {
+        engine.resetPan(false);
+        if (engine.panMode) engine.setPanMode(false);
+        showToast(isEn() ? "⌖ Camera focus re-centered" : "⌖ Фокус камеры возвращён в центр");
+      });
+    }
 
     function fallbackLocationByTimezone() {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
@@ -1753,6 +1792,7 @@
       engine.hangarModelKey = selectedKey;
       engine.targetDist = HANGAR_CAM_DIST[selectedKey] || 3.55;
       if (!preservePart || modelChanged) {
+        if (modelChanged) engine.resetPan(false);
         engine.hangarHoverPartId = 0;
         hideHangarTooltip();
         closeHangarAnatomyDrawer();

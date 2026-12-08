@@ -216,6 +216,8 @@
     "btn-zen-mode": "Clean screen — hide / show UI (H key)",
     "btn-more-menu": "Language, graphics, ambient music, orbit sync & sharing",
     "btn-layers-menu": "Toggle visual map & orbital altitude layers",
+    "btn-recenter-pan": "Re-center camera focus (or double-click empty space / press R)",
+    "btn-pan-mode": "Free camera hand mode: drag to pan focus · Right-drag, Shift+drag & 2-finger pan always work",
     "btn-my-location": "My location — fly camera to me and align Earth",
     "btn-align-north": "Align view to North (reset panoramic Earth view)",
     "btn-zoom-in": "Zoom camera in (hold for smooth zoom)",

@@ -759,6 +759,55 @@ body.zen-mode .zen-toggle-btn:hover {
     0 0 16px rgba(0, 229, 255, 0.32);
 }
 
+.fab-btn.pan-active {
+  background: rgba(0, 229, 255, 0.22);
+  border-color: rgba(0, 229, 255, 0.72);
+  color: #ffffff;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.52),
+    0 0 18px rgba(0, 229, 255, 0.42);
+}
+
+.fab-btn.fab-recenter {
+  font-size: 20px;
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.52);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.42),
+    0 0 16px rgba(251, 191, 36, 0.28);
+  max-height: 0;
+  height: 0;
+  margin-bottom: -9px;
+  padding: 0;
+  border-width: 0;
+  opacity: 0;
+  transform: scale(0.72);
+  pointer-events: none;
+  overflow: hidden;
+  transition:
+    opacity 0.24s var(--ease-spring),
+    transform 0.24s var(--ease-spring),
+    height 0.24s var(--ease-spring),
+    max-height 0.24s var(--ease-spring),
+    margin-bottom 0.24s var(--ease-spring);
+}
+
+.fab-btn.fab-recenter.visible {
+  max-height: 42px;
+  height: 42px;
+  margin-bottom: 0;
+  border-width: 1px;
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.fab-btn.fab-recenter.visible:hover {
+  background: rgba(251, 191, 36, 0.20);
+  border-color: rgba(251, 191, 36, 0.80);
+  transform: scale(1.08);
+}
+
 /* Joined two-circle oval pill for + / - zoom */
 .fab-zoom-pill {
   width: 42px;
