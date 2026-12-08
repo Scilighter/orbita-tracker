@@ -3442,8 +3442,10 @@
             const sc = Math.min(desiredScale, maxCamScale, maxSafeScale);
             if (sc < 0.00003) continue;
 
-            if (this.trailBaseSize && this.trailSizeBuf && desiredScale > 1e-6 && sc < desiredScale * 0.96) {
-              this.trailSizeBuf[satIdx] = Math.max(0.42, this.trailBaseSize[satIdx] * (sc / desiredScale));
+            if (this.trailBaseSize && this.trailSizeBuf) {
+              // Negative value signals TRAIL_VS that this satellite is rendered as a 3D model with exact world radius = sc * boundRadius!
+              // Guarantees trail ALWAYS scales 1:1 with the actual 3D model (incl. anti-collision) and is never swallowed by the hull.
+              this.trailSizeBuf[satIdx] = -(sc * mesh.boundRadius);
               this.trailSizeDirty = true;
               this._hadTrailSizeOverride = true;
             }

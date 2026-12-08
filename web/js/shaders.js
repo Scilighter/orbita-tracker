@@ -1437,17 +1437,26 @@
     float closeBoost = pow(1.0 - smoothstep(0.12, 2.15, camDist), 1.9);
     float farFactor  = smoothstep(2.6, 10.0, camDist);
 
-    // Correlation with spacecraft visual size: compact/anti-collision sats have slightly shorter wakes (still vivid!),
-    // while larger & high-orbit platforms (OneWeb, GLONASS, GEO, stations) get noticeably fuller wakes
-    float satSz = clamp(aSatSize, 0.42, 1.90);
-    float sizeLenMult = mix(1.0, satSz, 0.80);
-    float sizeWidthMult = mix(1.0, satSz, 0.62);
-    float sizeAlphaBoost = mix(0.96, 1.24, smoothstep(0.65, 1.75, satSz));
+    // Dot-mode baseline (positive aSatSize = model class factor) vs 3D-model mode (negative aSatSize = -actual 3D worldRadius!)
+    bool is3DModel = (aSatSize < 0.0);
+    float satSz = is3DModel ? 1.0 : clamp(aSatSize, 0.55, 1.85);
+    float sizeLenMult = mix(1.0, satSz, 0.72);
+    float sizeWidthMult = mix(1.0, satSz, 0.55);
 
-    // Distance-based wake length (same apparent scale for LEO, GEO & HEO at equal distance from camera)
+    // Distance-based wake length for dot-mode satellites
     float baseLen = 0.0175 * pow(max(0.05, camDist), 0.75) + 0.019 * closeBoost;
     float closeClamp = mix(0.46, 1.0, smoothstep(0.03, 0.55, camDist));
-    float trailLen = baseLen * closeClamp * sizeLenMult * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
+    float dotTrailLen = baseLen * closeClamp * sizeLenMult * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
+
+    float trailLen = dotTrailLen;
+    if (is3DModel) {
+      float worldR = -aSatSize;
+      // Exact 1:1 coupling to rendered 3D model radius (incl. anti-collision!):
+      // Always extends ~3.5x past the spacecraft tail so large models (GEO, Jilin, Qianfan, OneWeb) never swallow their own trail,
+      // while anti-collision-shrunk satellites shrink their trails proportionally!
+      float modelLen = worldR * 4.4 * (isSel ? 1.45 : (isIss ? 1.25 : 1.0));
+      trailLen = max(modelLen, dotTrailLen * 0.70);
+    }
 
     // Curved orbital arc behind the spacecraft (2nd-order circular/Keplerian tangent+curvature)
     float t = aSeg.x;
@@ -1464,10 +1473,16 @@
     sideVec = sideLen > 1e-4 ? (sideVec / sideLen) : radDir;
 
     float wPow = pow(max(0.04, camDist), 0.46);
-    float baseHalfW = wPow * (isSel ? 0.0042 : (isIss ? 0.0036 : 0.00205));
-    // Extra close-up fullness when inspecting a 3D spacecraft, slimmed down at mid & Earth-framing zoom
-    baseHalfW *= mix(0.74, 1.45, closeBoost) * sizeWidthMult;
-    baseHalfW = clamp(baseHalfW, 0.00075, 0.024);
+    float dotHalfW = wPow * (isSel ? 0.0042 : (isIss ? 0.0036 : 0.00205));
+    dotHalfW *= mix(0.74, 1.45, closeBoost) * sizeWidthMult;
+    dotHalfW = clamp(dotHalfW, 0.00075, 0.018);
+
+    float baseHalfW = dotHalfW;
+    if (is3DModel) {
+      float worldR = -aSatSize;
+      float modelHalfW = clamp(worldR * (isSel ? 0.34 : (isIss ? 0.30 : 0.24)), 0.00085, 0.036);
+      baseHalfW = max(modelHalfW, dotHalfW * 0.65);
+    }
     float plumeSpread = mix(0.55, 1.52, pow(t, 0.70));
     vec3 worldPos = centerPos + sideVec * (side * baseHalfW * plumeSpread);
 
@@ -1479,13 +1494,16 @@
       lit = smoothstep(0.97, 1.03, length(perp));
     }
 
-    vec3 baseCol = isSel ? vec3(1.0, 0.94, 0.62) : (isIss ? vec3(1.0, 0.88, 0.42) : mix(aSatCol, vec3(0.84, 0.94, 1.0), 0.35));
-    vColor = mix(baseCol * vec3(0.52, 0.68, 0.95), baseCol * vec3(1.08, 1.04, 1.0), lit);
+    // Lift darker group colors slightly toward luminous cyan-white so blue/violet trails (Qianfan, Jilin, GEO) read as clearly as white Starlink
+    vec3 baseCol = isSel ? vec3(1.0, 0.94, 0.62) : (isIss ? vec3(1.0, 0.88, 0.42) : mix(aSatCol, vec3(0.86, 0.95, 1.0), 0.44));
+    vColor = mix(baseCol * vec3(0.56, 0.72, 0.96), baseCol * vec3(1.08, 1.04, 1.0), lit);
 
-    // Restore vivid close-up opacity for all satellites, plus a gentle boost for large/high-orbit satellites
-    float regularAlpha = mix(0.175, 0.56, pow(closeBoost, 0.85)) * mix(1.0, 0.80, farFactor) * sizeAlphaBoost;
-    float heroAlpha = mix(isSel ? 0.50 : 0.40, isSel ? 0.78 : 0.68, closeBoost);
-    float litAlpha = mix(0.45, 1.0, lit);
+    // Vivid, balanced opacity: dot-mode stays airy at Earth overview, while 3D-mode satellites ALWAYS keep a crisp visible wake!
+    float regularAlpha = is3DModel
+      ? mix(0.42, 0.62, pow(closeBoost, 0.85))
+      : (mix(0.18, 0.56, pow(closeBoost, 0.85)) * mix(1.0, 0.82, farFactor));
+    float heroAlpha = mix(isSel ? 0.54 : 0.44, isSel ? 0.80 : 0.70, closeBoost);
+    float litAlpha = mix(0.56, 1.0, lit);
     float nearCamFade = smoothstep(0.012, 0.055, camDist);
     vAlpha = clamp(((isSel || isIss) ? heroAlpha : regularAlpha) * litAlpha * nearCamFade, 0.0, 0.88);
     vUv = aSeg;
