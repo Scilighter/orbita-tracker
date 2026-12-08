@@ -816,23 +816,23 @@
       gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
       gl.vertexAttribDivisor(4, 1);
 
-      // Per-satellite visual size factor for Motion Trails (correlates trail scale with spacecraft size)
+      // Per-satellite visual size factor for Motion Trails (strongly correlates trail scale with spacecraft size)
       const MODEL_TRAIL_SIZE = {
-        cubesat: 0.68,
-        cubesat_ais: 0.68,
-        starlink: 0.86,
-        leo_flat_comms: 0.88,
-        buro1440: 1.05,
-        lunar_orbiter: 1.12,
-        oneweb: 1.12,
-        glonass: 1.15,
-        telescope: 1.18,
-        russian_eo: 1.22,
-        meteor_m: 1.24,
-        queqiao_relay: 1.25,
-        geo_comms: 1.38,
-        tiangong: 1.42,
-        iss: 1.60
+        cubesat: 0.58,
+        cubesat_ais: 0.58,
+        starlink: 0.80,
+        leo_flat_comms: 0.84,
+        buro1440: 1.08,
+        lunar_orbiter: 1.18,
+        oneweb: 1.22,
+        glonass: 1.24,
+        telescope: 1.28,
+        russian_eo: 1.32,
+        meteor_m: 1.34,
+        queqiao_relay: 1.36,
+        geo_comms: 1.65,
+        tiangong: 1.62,
+        iss: 1.85
       };
       this.trailBaseSize = new Float32Array(this.sys.count);
       this.trailSizeBuf = new Float32Array(this.sys.count);
@@ -3438,7 +3438,8 @@
             if (sc < 0.00003) continue;
 
             if (this.trailBaseSize && this.trailSizeBuf && desiredScale > 1e-6 && sc < desiredScale * 0.96) {
-              this.trailSizeBuf[satIdx] = Math.max(0.48, this.trailBaseSize[satIdx] * (sc / desiredScale));
+              const ratio = sc / desiredScale;
+              this.trailSizeBuf[satIdx] = Math.max(0.18, this.trailBaseSize[satIdx] * Math.pow(ratio, 0.85));
               this.trailSizeDirty = true;
               this._hadTrailSizeOverride = true;
             }
