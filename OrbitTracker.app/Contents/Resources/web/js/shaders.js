@@ -1437,16 +1437,17 @@
     float closeBoost = pow(1.0 - smoothstep(0.12, 2.15, camDist), 1.9);
     float farFactor  = smoothstep(2.6, 10.0, camDist);
 
-    // Strong, clearly visible correlation with actual rendered spacecraft size (incl. anti-collision scale!)
-    float satSz = clamp(aSatSize, 0.18, 1.95);
-    float sizeLenMult = pow(satSz, 0.92);
-    float sizeWidthMult = mix(0.28, 1.0, smoothstep(0.18, 1.0, satSz)) * mix(1.0, satSz, 0.55);
-    float sizeAlphaMult = clamp(mix(0.42, 1.32, (satSz - 0.18) / 1.45), 0.38, 1.35);
+    // Correlation with spacecraft visual size: compact/anti-collision sats have slightly shorter wakes (still vivid!),
+    // while larger & high-orbit platforms (OneWeb, GLONASS, GEO, stations) get noticeably fuller wakes
+    float satSz = clamp(aSatSize, 0.42, 1.90);
+    float sizeLenMult = mix(1.0, satSz, 0.80);
+    float sizeWidthMult = mix(1.0, satSz, 0.62);
+    float sizeAlphaBoost = mix(0.96, 1.24, smoothstep(0.65, 1.75, satSz));
 
     // Distance-based wake length (same apparent scale for LEO, GEO & HEO at equal distance from camera)
-    float baseLen = 0.0185 * pow(max(0.05, camDist), 0.76) + 0.020 * closeBoost;
+    float baseLen = 0.0175 * pow(max(0.05, camDist), 0.75) + 0.019 * closeBoost;
     float closeClamp = mix(0.46, 1.0, smoothstep(0.03, 0.55, camDist));
-    float trailLen = baseLen * closeClamp * sizeLenMult * (isSel ? 1.55 : (isIss ? 1.35 : 1.0));
+    float trailLen = baseLen * closeClamp * sizeLenMult * (isSel ? 1.55 : (isIss ? 1.38 : 1.0));
 
     // Curved orbital arc behind the spacecraft (2nd-order circular/Keplerian tangent+curvature)
     float t = aSeg.x;
@@ -1463,10 +1464,10 @@
     sideVec = sideLen > 1e-4 ? (sideVec / sideLen) : radDir;
 
     float wPow = pow(max(0.04, camDist), 0.46);
-    float baseHalfW = wPow * (isSel ? 0.0044 : (isIss ? 0.0038 : 0.00225));
+    float baseHalfW = wPow * (isSel ? 0.0042 : (isIss ? 0.0036 : 0.00205));
     // Extra close-up fullness when inspecting a 3D spacecraft, slimmed down at mid & Earth-framing zoom
-    baseHalfW *= mix(0.76, 1.48, closeBoost) * sizeWidthMult;
-    baseHalfW = clamp(baseHalfW, 0.00055, 0.024);
+    baseHalfW *= mix(0.74, 1.45, closeBoost) * sizeWidthMult;
+    baseHalfW = clamp(baseHalfW, 0.00075, 0.024);
     float plumeSpread = mix(0.55, 1.52, pow(t, 0.70));
     vec3 worldPos = centerPos + sideVec * (side * baseHalfW * plumeSpread);
 
@@ -1479,13 +1480,12 @@
     }
 
     vec3 baseCol = isSel ? vec3(1.0, 0.94, 0.62) : (isIss ? vec3(1.0, 0.88, 0.42) : mix(aSatCol, vec3(0.84, 0.94, 1.0), 0.35));
-    vColor = mix(baseCol * vec3(0.56, 0.72, 0.96), baseCol * vec3(1.08, 1.04, 1.0), lit);
+    vColor = mix(baseCol * vec3(0.52, 0.68, 0.95), baseCol * vec3(1.08, 1.04, 1.0), lit);
 
-    // Non-linear opacity curve scaled by spacecraft size so large/high-orbit satellites (OneWeb, GEO) stay crisp
-    // while dense anti-collision-shrunk satellites gracefully shrink & soften their wakes
-    float regularAlpha = mix(0.24, 0.62, pow(closeBoost, 0.85)) * mix(1.0, 0.86, farFactor) * sizeAlphaMult;
-    float heroAlpha = mix(isSel ? 0.54 : 0.44, isSel ? 0.80 : 0.70, closeBoost);
-    float litAlpha = mix(0.58, 1.0, lit);
+    // Restore vivid close-up opacity for all satellites, plus a gentle boost for large/high-orbit satellites
+    float regularAlpha = mix(0.175, 0.56, pow(closeBoost, 0.85)) * mix(1.0, 0.80, farFactor) * sizeAlphaBoost;
+    float heroAlpha = mix(isSel ? 0.50 : 0.40, isSel ? 0.78 : 0.68, closeBoost);
+    float litAlpha = mix(0.45, 1.0, lit);
     float nearCamFade = smoothstep(0.012, 0.055, camDist);
     vAlpha = clamp(((isSel || isIss) ? heroAlpha : regularAlpha) * litAlpha * nearCamFade, 0.0, 0.88);
     vUv = aSeg;
