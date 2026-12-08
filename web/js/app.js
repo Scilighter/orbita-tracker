@@ -261,7 +261,7 @@
       } else if ((e.key === "r" || e.key === "R" || e.key === "к" || e.key === "К") && !e.metaKey && !e.ctrlKey && !e.altKey) {
         if (engine.isPanned()) {
           engine.resetPan(false);
-          showToast(isEn() ? "🎯 Camera focus re-centered" : "🎯 Фокус камеры возвращён в центр");
+          showToast(isEn() ? "🏠 Camera focus re-centered" : "🏠 Фокус камеры возвращён в центр");
         }
       } else if (e.key === "Escape") {
         if (engine.panMode) {
@@ -538,7 +538,7 @@
       }
     };
     engine.onPanRecenter = () => {
-      showToast(isEn() ? "🎯 Camera focus re-centered" : "🎯 Фокус камеры возвращён в центр");
+      showToast(isEn() ? "🏠 Camera focus re-centered" : "🏠 Фокус камеры возвращён в центр");
     };
 
     if (btnPanMode) {
@@ -547,8 +547,8 @@
         engine.setPanMode(next);
         showToast(next
           ? (isEn()
-              ? "✋ Free pan mode ON — drag to shift focus (click again or Esc to rotate & center)"
-              : "✋ Свободный сдвиг ВКЛ — тяните, чтобы сместить обзор (клик или Esc — возврат и центровка)")
+              ? "✋ Free pan ON — drag to shift · Hold Space/Shift to rotate"
+              : "✋ Свободный сдвиг ВКЛ — тяните сцену · Удерживайте Пробел/Shift для вращения")
           : (isEn()
               ? "🔄 Orbit mode — camera re-centered"
               : "🔄 Обычный режим — камера отцентрирована"));
@@ -559,7 +559,7 @@
       btnRecenterPan.addEventListener("click", () => {
         engine.resetPan(false);
         if (engine.panMode) engine.setPanMode(false);
-        showToast(isEn() ? "🎯 Camera focus re-centered" : "🎯 Фокус камеры возвращён в центр");
+        showToast(isEn() ? "🏠 Camera focus re-centered" : "🏠 Фокус камеры возвращён в центр");
       });
     }
 
@@ -570,18 +570,28 @@
       const getFabTipText = (id) => {
         const en = isEn();
         if (id === "btn-recenter-pan") {
-          return en ? "🎯 Re-center camera focus (or double-click / R)" : "🎯 Вернуть фокус камеры в центр (или двойной клик / R)";
+          return en
+            ? "🏠 Return camera focus to center (or double-click space / press R)"
+            : "🏠 Вернуть фокус камеры в центр (или двойной клик / клавиша R)";
         }
         if (id === "btn-pan-mode") {
           return engine.panMode
-            ? (en ? "✋ Free pan active · Click for orbit rotation & auto-center" : "✋ Свободный сдвиг · Нажмите для обычного режима и центровки")
-            : (en ? "🔄 Orbit rotation · Click to switch to ✋ Free pan" : "🔄 Обычное вращение · Нажмите для ✋ свободного сдвига");
+            ? (en
+                ? "✋ Free pan mode · Hold Space or Shift to rotate without switching · Click to re-center"
+                : "✋ Свободный сдвиг · Держите Пробел или Shift для вращения без переключения · Клик — в центр")
+            : (en
+                ? "🔄 Orbit rotation · Hold Space or Shift while dragging to pan (or click for ✋ mode)"
+                : "🔄 Обычное вращение · Держите Пробел или Shift при движении для сдвига (или клик для ✋)");
         }
         if (id === "btn-my-location") {
-          return en ? "📍 My location — fly camera to me & open sky passes" : "📍 Моё местоположение — навести камеру на меня";
+          return en
+            ? "📍 My location — fly camera to me and open sky passes"
+            : "📍 Моё местоположение — навести камеру на меня и открыть пролёты";
         }
         if (id === "btn-align-north") {
-          return en ? "🧭 Align North — reset tilt & center camera" : "🧭 Выровнять вид по Северу и отцентрировать";
+          return en
+            ? "🧭 Align view to North and re-center the camera"
+            : "🧭 Выровнять вид по Северу и вернуть камеру в центр";
         }
         return "";
       };

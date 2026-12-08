@@ -1686,10 +1686,30 @@
       let dragging = false;
       let dragAction = "rotate"; // "rotate" | "pan"
       let moved = false;
+      let spaceHeld = false;
       let startX = 0, startY = 0, lastX = 0, lastY = 0;
       const activePointers = new Map();
       let lastPinchDist = 0;
       let lastMidX = 0, lastMidY = 0;
+
+      // Hold Spacebar for instant Figma/Photoshop-style hand panning on MacBook trackpads!
+      window.addEventListener("keydown", (e) => {
+        if (e.code !== "Space") return;
+        const tag = e.target && e.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "SELECT") return;
+        e.preventDefault();
+        if (!spaceHeld) {
+          spaceHeld = true;
+          if (!dragging && !this.pinPickMode) c.style.cursor = this.panMode ? "" : "grab";
+        }
+      });
+      window.addEventListener("keyup", (e) => {
+        if (e.code === "Space") {
+          spaceHeld = false;
+          if (!dragging && !this.pinPickMode) c.style.cursor = this.panMode ? "grab" : "";
+        }
+      });
+      window.addEventListener("blur", () => { spaceHeld = false; });
 
       c.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
@@ -1710,7 +1730,8 @@
         if (activePointers.size === 1) {
           dragging = true;
           moved = false;
-          const wantPan = (e.button === 2 || e.button === 1 || e.shiftKey || (e.button === 0 && this.panMode));
+          const modPressed = e.shiftKey || e.altKey || spaceHeld;
+          const wantPan = (e.button === 2 || e.button === 1) ? true : (this.panMode ? !modPressed : modPressed);
           dragAction = wantPan ? "pan" : "rotate";
           this.isPanning = wantPan;
           if (wantPan) c.style.cursor = "grabbing";
