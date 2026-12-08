@@ -261,7 +261,7 @@
       } else if ((e.key === "r" || e.key === "R" || e.key === "к" || e.key === "К") && !e.metaKey && !e.ctrlKey && !e.altKey) {
         if (engine.isPanned()) {
           engine.resetPan(false);
-          showToast(isEn() ? "⌖ Camera focus re-centered" : "⌖ Фокус камеры возвращён в центр");
+          showToast(isEn() ? "🎯 Camera focus re-centered" : "🎯 Фокус камеры возвращён в центр");
         }
       } else if (e.key === "Escape") {
         if (engine.panMode) {
@@ -532,10 +532,13 @@
 
     engine.onPanStateChange = (isPanned, panMode) => {
       if (btnRecenterPan) btnRecenterPan.classList.toggle("visible", !!isPanned);
-      if (btnPanMode) btnPanMode.classList.toggle("pan-active", !!panMode);
+      if (btnPanMode) {
+        btnPanMode.classList.toggle("pan-active", !!panMode);
+        btnPanMode.textContent = panMode ? "✋" : "🔄";
+      }
     };
     engine.onPanRecenter = () => {
-      showToast(isEn() ? "⌖ Camera focus re-centered" : "⌖ Фокус камеры возвращён в центр");
+      showToast(isEn() ? "🎯 Camera focus re-centered" : "🎯 Фокус камеры возвращён в центр");
     };
 
     if (btnPanMode) {
@@ -544,11 +547,11 @@
         engine.setPanMode(next);
         showToast(next
           ? (isEn()
-              ? "✋ Free pan mode ON — drag to shift focus (click again or Esc to rotate)"
-              : "✋ Свободный сдвиг ВКЛ — тяните, чтобы сместить обзор (повторный клик или Esc — вращение)")
+              ? "✋ Free pan mode ON — drag to shift focus (click again or Esc to rotate & center)"
+              : "✋ Свободный сдвиг ВКЛ — тяните, чтобы сместить обзор (клик или Esc — возврат и центровка)")
           : (isEn()
-              ? "🔄 Orbit rotation mode restored"
-              : "🔄 Возвращён режим вращения камеры"));
+              ? "🔄 Orbit mode — camera re-centered"
+              : "🔄 Обычный режим — камера отцентрирована"));
       });
     }
 
@@ -556,7 +559,52 @@
       btnRecenterPan.addEventListener("click", () => {
         engine.resetPan(false);
         if (engine.panMode) engine.setPanMode(false);
-        showToast(isEn() ? "⌖ Camera focus re-centered" : "⌖ Фокус камеры возвращён в центр");
+        showToast(isEn() ? "🎯 Camera focus re-centered" : "🎯 Фокус камеры возвращён в центр");
+      });
+    }
+
+    // Delayed concise hover explanation for all 4 dock buttons (420 ms hover pause)
+    const fabHoverTip = document.getElementById("fab-hover-tip");
+    if (fabHoverTip) {
+      let tipTimer = null;
+      const getFabTipText = (id) => {
+        const en = isEn();
+        if (id === "btn-recenter-pan") {
+          return en ? "🎯 Re-center camera focus (or double-click / R)" : "🎯 Вернуть фокус камеры в центр (или двойной клик / R)";
+        }
+        if (id === "btn-pan-mode") {
+          return engine.panMode
+            ? (en ? "✋ Free pan active · Click for orbit rotation & auto-center" : "✋ Свободный сдвиг · Нажмите для обычного режима и центровки")
+            : (en ? "🔄 Orbit rotation · Click to switch to ✋ Free pan" : "🔄 Обычное вращение · Нажмите для ✋ свободного сдвига");
+        }
+        if (id === "btn-my-location") {
+          return en ? "📍 My location — fly camera to me & open sky passes" : "📍 Моё местоположение — навести камеру на меня";
+        }
+        if (id === "btn-align-north") {
+          return en ? "🧭 Align North — reset tilt & center camera" : "🧭 Выровнять вид по Северу и отцентрировать";
+        }
+        return "";
+      };
+      const hideFabTip = () => {
+        if (tipTimer) { clearTimeout(tipTimer); tipTimer = null; }
+        fabHoverTip.classList.remove("visible");
+        fabHoverTip.setAttribute("aria-hidden", "true");
+      };
+      [btnRecenterPan, btnPanMode, btnMyLoc, btnAlignNorth].forEach((btn) => {
+        if (!btn) return;
+        btn.addEventListener("pointerenter", () => {
+          hideFabTip();
+          tipTimer = setTimeout(() => {
+            const text = getFabTipText(btn.id);
+            if (!text) return;
+            fabHoverTip.textContent = text;
+            fabHoverTip.style.top = `${btn.offsetTop + btn.offsetHeight * 0.5}px`;
+            fabHoverTip.classList.add("visible");
+            fabHoverTip.setAttribute("aria-hidden", "false");
+          }, 420);
+        });
+        btn.addEventListener("pointerleave", hideFabTip);
+        btn.addEventListener("pointerdown", hideFabTip);
       });
     }
 

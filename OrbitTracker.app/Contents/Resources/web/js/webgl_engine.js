@@ -1607,7 +1607,12 @@
     }
 
     setPanMode(enabled) {
-      this.panMode = !!enabled;
+      const next = !!enabled;
+      const turnedOff = this.panMode && !next;
+      this.panMode = next;
+      if (turnedOff) {
+        this.resetPan(false);
+      }
       if (this.canvas && !this.pinPickMode) {
         this.canvas.style.cursor = this.panMode ? "grab" : "";
       }
