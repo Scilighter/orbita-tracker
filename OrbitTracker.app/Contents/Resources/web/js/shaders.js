@@ -1451,11 +1451,9 @@
     float trailLen = dotTrailLen;
     if (is3DModel) {
       float worldR = -aSatSize;
-      // Exact 1:1 coupling to rendered 3D model radius (incl. anti-collision!):
-      // Always extends ~3.5x past the spacecraft tail so large models (GEO, Jilin, Qianfan, OneWeb) never swallow their own trail,
-      // while anti-collision-shrunk satellites shrink their trails proportionally!
-      float modelLen = worldR * 4.4 * (isSel ? 1.45 : (isIss ? 1.25 : 1.0));
-      trailLen = max(modelLen, dotTrailLen * 0.70);
+      // Sleek 1:1 coupling to rendered 3D model radius (~2.15x worldR: clearly clears the aft hull, never gigantic!)
+      float modelLen = worldR * 2.15 * (isSel ? 1.38 : (isIss ? 1.22 : 1.0));
+      trailLen = max(modelLen, dotTrailLen * 0.65);
     }
 
     // Curved orbital arc behind the spacecraft (2nd-order circular/Keplerian tangent+curvature)
@@ -1480,7 +1478,7 @@
     float baseHalfW = dotHalfW;
     if (is3DModel) {
       float worldR = -aSatSize;
-      float modelHalfW = clamp(worldR * (isSel ? 0.34 : (isIss ? 0.30 : 0.24)), 0.00085, 0.036);
+      float modelHalfW = clamp(worldR * (isSel ? 0.19 : (isIss ? 0.16 : 0.12)), 0.00075, 0.016);
       baseHalfW = max(modelHalfW, dotHalfW * 0.65);
     }
     float plumeSpread = mix(0.55, 1.52, pow(t, 0.70));
@@ -1498,10 +1496,10 @@
     vec3 baseCol = isSel ? vec3(1.0, 0.94, 0.62) : (isIss ? vec3(1.0, 0.88, 0.42) : mix(aSatCol, vec3(0.86, 0.95, 1.0), 0.44));
     vColor = mix(baseCol * vec3(0.56, 0.72, 0.96), baseCol * vec3(1.08, 1.04, 1.0), lit);
 
-    // Vivid, balanced opacity: dot-mode stays airy at Earth overview, while 3D-mode satellites ALWAYS keep a crisp visible wake!
+    // Airy, sleek opacity: dot-mode stays delicate at Earth overview, 3D-mode stays crisp without cluttering the sky
     float regularAlpha = is3DModel
-      ? mix(0.42, 0.62, pow(closeBoost, 0.85))
-      : (mix(0.18, 0.56, pow(closeBoost, 0.85)) * mix(1.0, 0.82, farFactor));
+      ? mix(0.32, 0.50, pow(closeBoost, 0.85))
+      : (mix(0.18, 0.52, pow(closeBoost, 0.85)) * mix(1.0, 0.82, farFactor));
     float heroAlpha = mix(isSel ? 0.54 : 0.44, isSel ? 0.80 : 0.70, closeBoost);
     float litAlpha = mix(0.56, 1.0, lit);
     float nearCamFade = smoothstep(0.012, 0.055, camDist);
